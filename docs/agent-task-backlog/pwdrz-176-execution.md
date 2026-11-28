@@ -26,7 +26,8 @@
 The user subsequently approved the specific production focus correction identified
 below. Additional affected files are `frontend/src/pages/post/ui/PostInsights.tsx`
 and its adjacent `__tests__/PostInsights.test.tsx`; the unchanged real-stack recovery
-test in `e2e/tests/post-insights.spec.ts` remains the browser acceptance case.
+test in `e2e/tests/post-insights.spec.ts` remains the browser acceptance case; it
+only gains a screenshot attachment after its unchanged focus assertion succeeds.
 
 No API, generated DTO, database migration, UI composition/style or CI gate was changed.
 The separately approved correction changes only recovery focus timing.
