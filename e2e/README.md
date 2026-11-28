@@ -166,6 +166,20 @@ No screenshot/trace or `artifacts/` output belongs in Git.
 
 The launcher builds the SPA into the gateway image from a secret-free source snapshot. Production requires no Next/Vite process or host `dist`. `spa.spec.ts` adds direct route/reload, query pagination/history, guest/user/admin guards, cookie attributes, asset MIME/cache/fallback boundaries, browser/CSP errors and desktop/mobile screenshots. All original browser and HTTP assertions remain. See the [spike evidence](../docs/spikes/pwdrz-160-vite-spa/results.md) for actual results; definitions alone are not proof of a passing gate.
 
+## PWDRZ-176 forum-to-analytics journey
+
+`forum-analytics-journey.spec.ts` assembles the original Sprint 8 path on two synthetic
+accounts: browser publication, reader feed entry/vote/comment, author summaries and
+7/30-day opening tables, then guest public activity and ranking navigation. Read-only
+PostgreSQL evidence checks the saved post, vote, comment and opening-day counts;
+statistics reads add no openings. Public daily changes use a before/after baseline,
+so the test does not assume an otherwise empty suite database. A draft is only a
+private control fixture. No opening, publication, vote or accepted comment is injected
+through a setup API. Account switching and direct author-API denial are included.
+The Sprint 9 continuation is excluded by the user's approved scope decision; this
+does not accept that expanded Jira scope. Results and limitations are recorded in
+[`pwdrz-176-execution.md`](../docs/agent-task-backlog/pwdrz-176-execution.md).
+
 ## PWDRZ-104 notification acceptance
 
 `realtime-notifications.spec.ts` drives an already-open center over WebSocket, XHR streaming and
