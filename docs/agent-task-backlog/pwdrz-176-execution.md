@@ -2,7 +2,7 @@
 
 ## Agreed scope and tracking
 
-- Status: in_progress — the user approved the bounded retry-focus correction; final gates are being verified.
+- Status: done — approved Sprint 8 journey and separately approved retry-focus correction verified; both final full gates passed.
 - Owner: Codex, working with Ruslan 82179.
 - Updated: 2026-11-28.
 - Jira: [PWDRZ-176](https://project-wdrz.atlassian.net/browse/PWDRZ-176).
@@ -67,8 +67,10 @@ the global npm installation is not changed. Logs are ignored under
 
 `NX_DAEMON=false`, `NX_TUI=false` and `NX_ISOLATE_PLUGINS=false` are process-local
 settings. The last avoids the Windows sandbox's named-socket path error; it does
-not disable checks or change repository configuration. No timeout, retry or coverage
-threshold was raised. Service builds also run in the managed Docker launcher;
+not disable checks or change repository configuration. No existing timeout, retry
+or coverage threshold was raised. The new multistep journey declares a 120-second
+test timeout from its initial implementation; the failing recovery assertion keeps
+its original 10 seconds. Service builds also run in the managed Docker launcher;
 backend verify builds/repackages the application. Remote CI has not been asserted.
 
 ## Managed attempts and reproducibility
@@ -90,7 +92,7 @@ worker-fetch timeouts and one 5-second route-test timeout. It failed and supplie
 passing coverage gate. The full isolated rerun above passed with the original
 timeouts. Neither failure is silently counted as success.
 
-Final test source revision: `6632d300bfd9e3fa195f21e4f68efc49a680a729`.
+Journey source revision before the focus correction: `6632d300bfd9e3fa195f21e4f68efc49a680a729`.
 It strengthens metric selection with native radio Space plus checked/header assertions,
 checks that guest dashboard reads issue no owner requests, and captures visible viewports
 instead of oversized cards whose screenshots can include fixed navigation across them.
@@ -137,9 +139,10 @@ Read-only evidence from the first final run, stored as `observed-run-1.json`, sh
 | Both public windows                   | one added public post and comment; draft excluded | posts 7 → 8, comments 28 → 29 for 7d and 30d                       |
 | Unauthorized author summary/series    | B gets 404, guest gets 401                        | all assertions passed                                              |
 
-## Remaining full-gate findings
+## Pre-correction full-gate findings
 
-The unchanged `post-insights.spec.ts:322` fails in both final full runs: after a
+At revision `6632d30`, the existing `post-insights.spec.ts:322` assertion failed in both
+pre-correction full runs: after a
 real aborted author-summary request, keyboard activation of **Try again** restores
 the data and renders **Expand**, but Expand does not receive focus within the
 existing 10-second assertion. The textarea draft remains on the page. This is
@@ -181,7 +184,52 @@ another failed retry, partial request failure and the existing no-focus-stealing
 `focus-check.log`: root lint/typecheck/format passed (10 tasks, six cached), including
 the affected frontend. Focused run `1795900127908-b0794623` passed both the new journey
 (10.0s) and the unchanged browser retry/recovery case (2.4s), then cleaned up with exit 0.
-Full frontend coverage and full E2E repeat results are pending.
+Both full E2E repeat checks after the correction are complete and passed.
+
+The first complete post-correction run, `1795900490774-1208488f`, passed all 99 tests
+on revision `523805da285c6f18d5386ca2dc859a4b67c73329`, with zero retries/skips and
+launcher exit 0. The journey took 9.784s and the unchanged recovery case took 2.625s.
+`focus-observed-1.json` contains the report's saved counts and recovery-image path.
+The restored 3px keyboard focus outline on Expand was inspected directly in
+`report/data/1a9dd4b4eadcdafda28bc34f56ee45cad88169ab.png`; the same screenshot shows
+the preserved unsent comment draft. Normal stack teardown completed.
+
+| Final full run           | Source revision                            | Result                                 | Journey / retry-recovery duration |
+| ------------------------ | ------------------------------------------ | -------------------------------------- | --------------------------------- |
+| `1795900490774-1208488f` | `523805da285c6f18d5386ca2dc859a4b67c73329` | 99/99 passed; exit 0; no retries/skips | 9.784s / 2.625s                   |
+| `1795900742457-3bd317f0` | `523805da285c6f18d5386ca2dc859a4b67c73329` | 99/99 passed; exit 0; no retries/skips | 8.785s / 2.448s                   |
+
+`focus-observed-1.json` and `focus-observed-2.json` extracted from the actual reports
+have equal post/vote/comment/opening-day counts and equal 7d/30d public baseline
+changes. Both new journeys and the formerly failing focus case passed independently.
+The Windows worker crash did not recur in either final successful full run.
+
+After the successful runs, exact-project filters found no containers, networks or
+image tags for either final project; their exact runtime directories are absent.
+The temporary 3199 preview is stopped. The initial six user-owned file hashes still
+match (the task's own committed README section is excluded from that comparison).
+No user cleanup change was included in the task commits.
+
+After the correction, `focus-frontend-coverage.log` records a complete fresh frontend
+gate: 144 files / 1639 tests passed, statements 97.72%, branches 93.92%, functions
+97.13%, lines 98.42%, with all original thresholds and timeouts. The earlier gateway
+and backend gates remain applicable to their unchanged source.
+
+The focused browser check used the working-tree correction later committed as
+`f1baee71cd28c3a0ec759e7fc65e0e6e34a39e17`. The source for the final full checks,
+including the new focus screenshot attachment, is
+`523805da285c6f18d5386ca2dc859a4b67c73329`.
+
+Visual fixtures were rerendered separately under
+`.workspace-artifacts/pwdrz-176-focus-design/`. Compared with the pre-fix Chromium
+captures, 25 of 26 PNGs are byte-identical. The remaining `author-zero` capture has
+the same 297×906 geometry and differs at nine edge pixels (x24–26, y634–696);
+the pair was reviewed directly. `before-after.json` preserves the exact outcome,
+without masks or a passing pixel threshold. No composition/style change was observed.
+The Figma handoff was also reread: its Focus states/order and success-focus-target
+annotations (`400:4169`, `400:4175`, `400:4225`) apply to the recovered control.
+The real-stack recovery screenshot records the resulting keyboard focus ring.
+This does not erase the pre-existing reference-renderer/font differences listed below.
 
 ## Acceptance approach
 
@@ -204,7 +252,8 @@ matrices. Their API setup fixtures are not evidence of the new browser journey.
 ## Design and accessibility boundaries
 
 Existing references: discussion `197:1759`, dashboard `25:1715`, insights handoff
-`400:3797` in Figma file `J2k3T1a2db6v51UckdUyEU`. No production UI is changed here.
+`400:3797` in Figma file `J2k3T1a2db6v51UckdUyEU`. The approved focus behavior changes
+without changing production composition, styles, labels or controls.
 
 The existing controlled visual fixture and comparison scripts were copied into ignored
 `.workspace-artifacts/pwdrz-176-design/`, with only artifact-directory and workspace
