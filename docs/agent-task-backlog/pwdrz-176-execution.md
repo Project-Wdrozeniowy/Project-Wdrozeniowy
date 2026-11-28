@@ -40,12 +40,14 @@ Branch: `PWDRZ-176-forum-analytics-journey`, tracking its same-named origin bran
 An existing local branch was an ancestor of develop with no unique commits; it was
 advanced by fast-forward, without force-pushing or rewriting commits.
 
-Pre-existing uncommitted cleanup changes remain user-owned: `e2e/README.md`,
+The pre-existing cleanup changes were initially kept separate: `e2e/README.md`,
 `e2e/package.json`, `e2e/scripts/run.mjs`, root `package.json`, and new
 `e2e/scripts/cleanup.mjs` / `cleanup.test.mjs`. Their initial patch and SHA-256
 hashes are saved in ignored `e2e/artifacts/pwdrz-176/`. Tests exercise that working
-tree, including the cleanup changes. They must not be described as clean-commit-only
-verification or be included in PWDRZ-176 commits.
+tree, including the cleanup changes. The recorded runs therefore include these
+changes, rather than only the committed revision. The user subsequently explicitly
+requested that all six files be included in this branch; they are now included in
+a separate cleanup commit without changing their implementation.
 
 ## Commands and completed service checks
 
@@ -208,7 +210,12 @@ After the successful runs, exact-project filters found no containers, networks o
 image tags for either final project; their exact runtime directories are absent.
 The temporary 3199 preview is stopped. The initial six user-owned file hashes still
 match (the task's own committed README section is excluded from that comparison).
-No user cleanup change was included in the task commits.
+No user cleanup change was included in the initial task commits through `3eff72d`.
+After the user's explicit request, the six cleanup files are included in a separate
+commit. Their contents passed a fresh infrastructure test run (20/20), Prettier
+checks and `git diff --check`; the cleanup command itself was not executed for
+this follow-up. These same cleanup contents were present during both successful
+99/99 E2E runs recorded above.
 
 After the correction, `focus-frontend-coverage.log` records a complete fresh frontend
 gate: 144 files / 1639 tests passed, statements 97.72%, branches 93.92%, functions

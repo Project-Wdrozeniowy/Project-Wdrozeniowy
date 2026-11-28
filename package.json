@@ -19,6 +19,7 @@
     "check": "nx run-many -t lint,typecheck,format-check --projects=frontend,gateway,e2e,tooling --parallel=3",
     "test": "nx run-many -t coverage --projects=frontend,gateway,backend --parallel=3",
     "test:e2e": "nx run e2e:test",
+    "test:cleanup": "node e2e/scripts/cleanup.mjs",
     "test:tooling": "nx run-many -t infra-test --projects=e2e,tooling",
     "validate": "nx run tooling:validate",
     "graph": "nx graph",

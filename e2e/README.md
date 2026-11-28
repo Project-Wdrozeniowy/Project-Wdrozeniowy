@@ -86,6 +86,22 @@ to identify only the `orbita-e2e-<run-id>` resources, and do not run global Dock
 prune/down commands. A conflicting leftover service makes the next run fail
 rather than reuse an unverified stack. GitHub hosted runners are ephemeral.
 
+Managed runs now record their launcher PID and hostname. Before starting another stack, the
+launcher recovers abandoned runs from this checkout whose launcher no longer exists, verifying
+the run record and Compose project/config/runtime labels together. Active launchers, foreign
+checkouts/hosts and legacy records without ownership evidence are left untouched. PID reuse
+can defer cleanup rather than cause deletion of an active run. No test database is reused.
+After a force kill, run `npm run test:cleanup` at the repository root (or `npm run cleanup` in
+`e2e/`) to recover without launching any tests. Recovery removes only the verified containers,
+their anonymous volumes, empty project networks and exact runtime child; it preserves test
+results/logs and records `cleanup-recovery.json`. It also removes the exact backend/gateway image
+tags labelled with that verified project, after confirming that no container references them.
+Images are removed without force or parent pruning; shared base images, other tags and named
+data volumes remain intact. An image deletion failure retains the runtime for another recovery.
+Failed normal teardown retains the runtime inputs for recovery. An operating-system crash can
+still leave resources until this command or the next managed run executes; no immediate cleanup
+after SIGKILL is promised. Inspect legacy runs manually using their exact `run.json` project.
+
 Direct `npx playwright test` is intentionally rejected without the managed-run
 environment. `storageState` from another authenticated session is not reused.
 No token is placed in localStorage/sessionStorage or read from `document.cookie`.
