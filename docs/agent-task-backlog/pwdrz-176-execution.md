@@ -2,7 +2,7 @@
 
 ## Agreed scope and tracking
 
-- Status: in_progress.
+- Status: blocked — implementation is present, but the unchanged full E2E gate fails on existing retry-focus behavior.
 - Owner: Codex, working with Ruslan 82179.
 - Updated: 2026-11-28.
 - Jira: [PWDRZ-176](https://project-wdrz.atlassian.net/browse/PWDRZ-176).
@@ -23,7 +23,7 @@
 | `e2e/tests/dashboard-guest.spec.ts`         | Reference for public table and window assertions                                                                    |
 | `e2e/scripts/run.mjs`, `compose.yml`        | Reused real-stack lifecycle and migrated PostgreSQL                                                                 |
 
-No production API, generated DTO, database migration, UI or CI gate change is planned.
+No production API, generated DTO, database migration, UI or CI gate was changed.
 Wire types are imported from generated models, not redeclared in the new test.
 
 ## Source and local changes
@@ -40,16 +40,119 @@ hashes are saved in ignored `e2e/artifacts/pwdrz-176/`. Tests exercise that work
 tree, including the cleanup changes. They must not be described as clean-commit-only
 verification or be included in PWDRZ-176 commits.
 
-## Verification in progress
+## Commands and completed service checks
 
-- Node 24.15.0, bundled npm 11.12.1 (explicit CLI path; global npm is not changed).
-- E2E typecheck and formatting passed.
-- Infrastructure: 20/20 tests passed, including the pre-existing cleanup tests.
-- API drift: all 102 generated files matched the committed contract.
-- Initial managed attempt `1795883105830-05c3443a` stopped before stack startup:
-  Docker Engine was not running. `result.json` records exit 1. No browser assertion ran.
-  Docker Desktop was then started through its CLI for the approved managed checks.
-- Full-suite, repeatability, visual checks and final cleanup results remain pending.
+Node 24.15.0, bundled npm 11.12.1, Java 17.0.19 and Docker Engine 29.4.3.
+Commands below use the bundled CLI explicitly as
+`node "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js"` in place of `npm`;
+the global npm installation is not changed. Logs are ignored under
+`e2e/artifacts/pwdrz-176/`.
+
+| Check                              | Command / outcome                                                                                                                                          | Log                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Root typecheck, lint, format       | `npm run check -- --output-style=static`: passed; 10 Nx tasks, two cached                                                                                  | `check.log`                    |
+| E2E infrastructure                 | `npm run test:infra --workspace orbita-e2e`: 20/20 passed, including the user-owned cleanup tests                                                          | included in managed-run logs   |
+| Generated contract drift           | `npm run api:check`: all 102 files match                                                                                                                   | included in managed-run logs   |
+| Codegen negative/determinism suite | `npm run test:codegen --workspace frontend`: passed                                                                                                        | `codegen.log`                  |
+| Gateway coverage                   | `npm run test:coverage --workspace gateway -- --runInBand`: 10 suites / 87 tests; statements 98.70%, branches 88.88%, functions 96.00%, lines 98.67%       | `gateway-coverage.log`         |
+| Backend verify                     | `node tools/workspace/backendTest.mjs`: 389 tests, zero failures/errors/skips; LINE 1797/1840 = 97.66%, BRANCH 624/716 = 87.15%, all JaCoCo gates passed   | `backend-verify.log`           |
+| Frontend coverage, isolated rerun  | `npm run test:coverage --workspace frontend -- --maxWorkers=1`: 144 files / 1638 tests; statements 97.71%, branches 93.87%, functions 97.13%, lines 98.42% | `frontend-coverage-serial.log` |
+
+`NX_DAEMON=false`, `NX_TUI=false` and `NX_ISOLATE_PLUGINS=false` are process-local
+settings. The last avoids the Windows sandbox's named-socket path error; it does
+not disable checks or change repository configuration. No timeout, retry or coverage
+threshold was raised. Service builds also run in the managed Docker launcher;
+backend verify builds/repackages the application. Remote CI has not been asserted.
+
+## Managed attempts and reproducibility
+
+Normal gate: `npm run test:e2e -- --output-style=static` from the repository root,
+without `E2E_TEST_GREP`. One worker, Chromium, zero retries, fresh migrated DB.
+The diagnostic selection was `E2E_TEST_GREP="journey: browser publication"`.
+
+| Run                      | Observed outcome                                                                                                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1795883105830-05c3443a` | Exit 1 before stack startup: Docker Engine was not running; no browser test ran. Docker Desktop was started through its CLI.                                                                                          |
+| `1795883197612-dd8559da` | Exit 1: the anchored diagnostic grep matched no complete Playwright title. Stack teardown completed.                                                                                                                  |
+| `1795883280960-740ea314` | Exit 1: publication worked, but the new read-only SQL helper used reserved alias `day`; changed to `utc_day`. Teardown completed.                                                                                     |
+| `1795883358327-61bf2369` | Focused journey passed in 31.8s; result exit 0 and teardown completed. This preceded the strengthened radio assertions and viewport capture.                                                                          |
+| `1795883595845-55959681` | First full attempt on `46f15b3`: 36 passed / 63 failed. Docker became unavailable during the run; subsequent tests received connection refused and teardown could not contact the daemon. This is not a passing gate. |
+
+The earlier frontend coverage run, concurrent with other heavy checks, recorded two
+worker-fetch timeouts and one 5-second route-test timeout. It failed and supplied no
+passing coverage gate. The full isolated rerun above passed with the original
+timeouts. Neither failure is silently counted as success.
+
+Final test source revision: `6632d300bfd9e3fa195f21e4f68efc49a680a729`.
+It strengthens metric selection with native radio Space plus checked/header assertions,
+checks that guest dashboard reads issue no owner requests, and captures visible viewports
+instead of oversized cards whose screenshots can include fixed navigation across them.
+The new journey passed on both independent full runs at this source revision:
+10.216s in `1795899339206-12537217` and 9.463s in
+`1795899591417-a8c65071`. The first full run finished 97 passed / 2 failed; the
+second finished 98 passed / 1 failed, reproducing the same retry-focus failure.
+Both launchers correctly exited 1, with zero retries and no skipped tests.
+`observed-run-1.json` and `observed-run-2.json` were extracted from the reports:
+the owned post/event/vote/comment day counts and both public before/after counts
+are equal across the two independent runs. Repeatability of this new journey is
+verified; a successful complete gate is not.
+
+## Cleanup verification
+
+Normal teardown completed in both final full runs despite their assertion failures.
+After completion, exact-project Docker filters found no containers, networks or
+image tags for `orbita-e2e-1795899339206-12537217` and
+`orbita-e2e-1795899591417-a8c65071`; both exact `.runtime/<run-id>` directories
+are absent. The backend verification's owned `orbita-unit-1795883363522-69186131`
+container is absent as well. The temporary visual preview was stopped.
+
+The earlier Docker-interrupted run `1795883595845-55959681` was recovered by the
+user-owned guarded cleanup on the next managed startup. Its
+`cleanup-recovery.json` records the four removed container IDs and the exact two
+project image tags. Unverified legacy runs were left untouched. No developer DB,
+unrelated container or global Docker prune was used.
+
+## Concrete input and observed output
+
+Two generated synthetic accounts use the existing account fixtures. The author
+publishes the fixed body "A browser publication whose response is inspected through
+real analytics." and the reader enters "A reader response created in the browser
+journey." through the UI. Only the additional private draft uses API setup.
+Read-only evidence from the first final run, stored as `observed-run-1.json`, shows:
+
+| Observation                           | Expected                                          | Observed                                                           |
+| ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| Reader detail entry                   | one opening                                       | one opening                                                        |
+| Author detail entry                   | two cumulative openings                           | `viewCount=2`, daily event count 2 on 2026-11-28                   |
+| Statistics refresh / window selection | no new opening                                    | before/after SQL evidence equal; browser opening requests remain 2 |
+| Vote/comment persistence              | score +1, one vote and one visible comment        | `voteScore=1`, `votes=1`, `commentCount=1`, `visibleComments=1`    |
+| Deliberate second reader entry        | three cumulative openings                         | public summary `viewCount=3`                                       |
+| Both public windows                   | one added public post and comment; draft excluded | posts 7 → 8, comments 28 → 29 for 7d and 30d                       |
+| Unauthorized author summary/series    | B gets 404, guest gets 401                        | all assertions passed                                              |
+
+## Remaining full-gate findings
+
+The unchanged `post-insights.spec.ts:322` fails in both final full runs: after a
+real aborted author-summary request, keyboard activation of **Try again** restores
+the data and renders **Expand**, but Expand does not receive focus within the
+existing 10-second assertion. The textarea draft remains on the page. This is
+an existing PWDRZ-169 frontend acceptance path, not an assertion of the new test.
+
+`PostInsights.tsx:92` schedules conditional focus from `retry()` using
+`requestAnimationFrame` and an `expandButton` ref. A render/focus timing issue is a
+technical hypothesis; the exact cause is not claimed proven by source inspection.
+The current unit tests pass, including retry focus and preserving an intentionally
+moved focus, so any fix must retain both behaviors and reproduce the browser failure.
+No test, focus assertion, timeout or product behavior was weakened to make the gate green.
+
+The first final run also had a Playwright worker exit with Windows code 3221226505
+while starting the password-revocation notification test (zero test-body duration).
+That unchanged test passed in the second final run. This is retained as run evidence,
+not represented as a product failure proven by that crash.
+
+The approved plan expressly excludes production UI changes. A bounded correction to
+the existing retry-focus behavior requires the user's scope approval (or a return to
+PWDRZ-169 ownership); the integration task is not marked done while the full gate fails.
 
 ## Acceptance approach
 
@@ -72,14 +175,37 @@ matrices. Their API setup fixtures are not evidence of the new browser journey.
 ## Design and accessibility boundaries
 
 Existing references: discussion `197:1759`, dashboard `25:1715`, insights handoff
-`400:3797` in Figma file `J2k3T1a2db6v51UckdUyEU`. No UI is implemented here.
-Browser captures, keyboard/table/320–390px assertions and paired reference review
-must be recorded separately from functional success. Existing known visual
-limitations in PWDRZ-169's design execution record are not waived by this task.
-An ARIA snapshot is not a claim of manual screen-reader speech verification.
+`400:3797` in Figma file `J2k3T1a2db6v51UckdUyEU`. No production UI is changed here.
+
+The existing controlled visual fixture and comparison scripts were copied into ignored
+`.workspace-artifacts/pwdrz-176-design/`, with only artifact-directory and workspace
+module-resolution adjustments. A temporary Vite preview on 127.0.0.1:3199 rendered all
+26 existing insights cases with equivalent sample content, date, font and widths.
+Reference PNGs were copied from the existing PWDRZ-169 reference set; its original
+artifacts were preserved. These mocked visual fixtures are explicitly not backend
+or browser-journey success evidence.
+
+`manifest.json`, `comparison.json` and `*-pair.png` keep unmasked comparisons. All
+26 widths match; 24 heights match exactly, while two table captures round 934.5/1038.5px
+to 935/1039px. Six pairs were reviewed directly: public desktop compact, public mobile
+expanded, author desktop expanded, author partially-measured table, author mobile
+30-day and author mobile partially-measured. Composition is retained, with visible
+text rasterization and table-font fallback differences. No permissive threshold,
+masking or automatic visual pass was introduced. The other 20 pairs were generated,
+not individually signed off. `visual-review.json` records that distinction.
+
+Consequently this E2E delivery does not certify strict 1:1 acceptance of the existing
+frontend or waive PWDRZ-169's documented visual limitations. The old dashboard reference
+also contains unsupported sample blocks intentionally absent under PWDRZ-174; those
+are not reinstated by a testing task. Real-stack screenshots and numeric table/keyboard/
+320–390px assertions are separate evidence. Manual screen-reader speech and a separate
+dark-theme Figma comparison were not run.
 
 ## Targeted provisional review
 
-Pending final exact-key and adjacent-feature check. Sprint 9 profile/privacy
-guards, APIs and design work remain outside the approved scope. No dependency
-owner has been notified and no Jira/Figma resource has been changed.
+Exact-key and adjacent marker searches covered the new journey, E2E support, post UI,
+engagement/opening query hooks, the production opening hook and relevant hidden
+instructions. No expired PWDRZ-176 guard or unticketed provisional mechanism needed
+enabling/removal. No production change was made. Sprint 9 profile/privacy guards,
+APIs and design work remain outside the approved scope. No other owner's task is
+declared unblocked, no owner has been notified and no Jira/Figma resource was changed.
