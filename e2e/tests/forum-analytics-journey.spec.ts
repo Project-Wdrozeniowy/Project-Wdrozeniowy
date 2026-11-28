@@ -158,7 +158,8 @@ test('journey: browser publication becomes reader engagement, author insights an
       const path = new URL(call.url()).pathname;
       if (path === openingPath && call.method() === 'POST')
         openings.push(JSON.parse(call.postData() ?? '{}').openingId);
-      if (path.startsWith('/api/analytics/me/')) ownerReads.push(call.url());
+      if (path === '/api/analytics/me' || path.startsWith('/api/analytics/me/'))
+        ownerReads.push(call.url());
     });
     const opened = () =>
       page.waitForResponse(
@@ -298,8 +299,14 @@ test('journey: browser publication becomes reader engagement, author insights an
           contentType: 'application/json',
         });
       }
+      // Viewport captures keep fixed navigation in its real position. An oversized locator
+      // screenshot can place the fixed header across a tall card and obscure valid values.
+      await card.evaluate((element) => {
+        element.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -88);
+      });
       await testInfo.attach('author-desktop.png', {
-        body: await card.screenshot(),
+        body: await page.screenshot(),
         contentType: 'image/png',
       });
       for (const width of [390, 320]) {
@@ -309,8 +316,12 @@ test('journey: browser publication becomes reader engagement, author insights an
           true
         );
       }
+      await card.evaluate((element) => {
+        element.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -88);
+      });
       await testInfo.attach('author-mobile.png', {
-        body: await card.screenshot(),
+        body: await page.screenshot(),
         contentType: 'image/png',
       });
       await testInfo.attach('author-accessibility.txt', {
@@ -362,6 +373,7 @@ test('journey: browser publication becomes reader engagement, author insights an
 
     await test.step('guest dashboard reflects the known public daily changes and opens a ranked publication', async () => {
       const stored = persisted(post!.id);
+      const privateReadsBefore = ownerReads.length;
       for (const period of periods) {
         const before = baseline.get(period)!;
         const answer = page.waitForResponse(
@@ -389,7 +401,11 @@ test('journey: browser publication becomes reader engagement, author insights an
         const toggle = chart.getByRole('button', { name: 'Data table', exact: true });
         if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.press('Enter');
         for (const name of ['Posts', 'Comments']) {
-          await chart.getByRole('radio', { name, exact: true }).press('Enter');
+          const radio = chart.getByRole('radio', { name, exact: true });
+          await radio.focus();
+          await page.keyboard.press('Space');
+          await expect(radio).toBeChecked();
+          await expect(chart.getByRole('columnheader', { name, exact: true })).toBeVisible();
           const values = activity.days.map((day) =>
             String(name === 'Posts' ? day.posts : day.comments)
           );
@@ -409,6 +425,8 @@ test('journey: browser publication becomes reader engagement, author insights an
           contentType: 'application/json',
         });
       }
+      expect(ownerReads).toHaveLength(privateReadsBefore);
+      await page.evaluate(() => window.scrollTo(0, 0));
       await testInfo.attach('guest-dashboard.png', {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
