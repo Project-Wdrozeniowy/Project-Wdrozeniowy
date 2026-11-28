@@ -2,7 +2,7 @@
 
 ## Agreed scope and tracking
 
-- Status: blocked — implementation is present, but the unchanged full E2E gate fails on existing retry-focus behavior.
+- Status: in_progress — the user approved the bounded retry-focus correction; final gates are being verified.
 - Owner: Codex, working with Ruslan 82179.
 - Updated: 2026-11-28.
 - Jira: [PWDRZ-176](https://project-wdrz.atlassian.net/browse/PWDRZ-176).
@@ -23,7 +23,13 @@
 | `e2e/tests/dashboard-guest.spec.ts`         | Reference for public table and window assertions                                                                    |
 | `e2e/scripts/run.mjs`, `compose.yml`        | Reused real-stack lifecycle and migrated PostgreSQL                                                                 |
 
-No production API, generated DTO, database migration, UI or CI gate was changed.
+The user subsequently approved the specific production focus correction identified
+below. Additional affected files are `frontend/src/pages/post/ui/PostInsights.tsx`
+and its adjacent `__tests__/PostInsights.test.tsx`; the unchanged real-stack recovery
+test in `e2e/tests/post-insights.spec.ts` remains the browser acceptance case.
+
+No API, generated DTO, database migration, UI composition/style or CI gate was changed.
+The separately approved correction changes only recovery focus timing.
 Wire types are imported from generated models, not redeclared in the new test.
 
 ## Source and local changes
@@ -150,9 +156,31 @@ while starting the password-revocation notification test (zero test-body duratio
 That unchanged test passed in the second final run. This is retained as run evidence,
 not represented as a product failure proven by that crash.
 
-The approved plan expressly excludes production UI changes. A bounded correction to
-the existing retry-focus behavior requires the user's scope approval (or a return to
-PWDRZ-169 ownership); the integration task is not marked done while the full gate fails.
+The original approved plan excluded production UI changes. At that point a bounded
+correction required scope approval (or a return to PWDRZ-169 ownership); that approval
+was subsequently obtained as recorded below. A failing full gate was not waived.
+
+## Approved retry-focus correction
+
+The user explicitly approved that bounded correction after the preceding findings
+were reported. The original frame-based implementation was first exercised with a
+new unit regression that runs the frame before the recovery button is committed.
+`focus-unit-red.log` records the expected failure at the focus assertion, not a setup
+failure. The other 21 tests were filtered out for that diagnostic red run.
+
+The implementation now keeps a pending recovery focus target and restores focus from
+a layout effect after the actual recovery commit, when the button ref is available.
+It consumes that target once, drops it on a new retry, and does not move focus if
+the reader has selected a different element while waiting. The card's existing
+post/account key and unmount guard retain their isolation behavior. No frame delay,
+timeout, extra visible control or layout change was introduced.
+
+`focus-unit-green.log`: all 22 insights unit tests passed, including the new regression,
+another failed retry, partial request failure and the existing no-focus-stealing case.
+`focus-check.log`: root lint/typecheck/format passed (10 tasks, six cached), including
+the affected frontend. Focused run `1795900127908-b0794623` passed both the new journey
+(10.0s) and the unchanged browser retry/recovery case (2.4s), then cleaned up with exit 0.
+Full frontend coverage and full E2E repeat results are pending.
 
 ## Acceptance approach
 
@@ -206,6 +234,7 @@ dark-theme Figma comparison were not run.
 Exact-key and adjacent marker searches covered the new journey, E2E support, post UI,
 engagement/opening query hooks, the production opening hook and relevant hidden
 instructions. No expired PWDRZ-176 guard or unticketed provisional mechanism needed
-enabling/removal. No production change was made. Sprint 9 profile/privacy guards,
+enabling/removal. The only production change is the separately approved focus correction.
+Sprint 9 profile/privacy guards,
 APIs and design work remain outside the approved scope. No other owner's task is
 declared unblocked, no owner has been notified and no Jira/Figma resource was changed.
