@@ -62,6 +62,28 @@ class UserServiceTest {
     }
 
     @Test
+    void visibilityDefaultsToPrivateAndUpdatesOnlyTheCurrentAccount() {
+        when(currentUser.currentUser()).thenReturn(principal);
+        assertThat(userService.getAnalyticsVisibility().enabled()).isFalse();
+        when(userRepository.setAnalyticsSummaryPublic(1L, true)).thenReturn(1);
+
+        assertThat(userService.updateAnalyticsVisibility(true).enabled()).isTrue();
+
+        verify(userRepository).setAnalyticsSummaryPublic(1L, true);
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void visibilityUpdateCannotSucceedWhenTheAccountIsNoLongerActive() {
+        when(currentUser.currentUser()).thenReturn(principal);
+        when(userRepository.setAnalyticsSummaryPublic(1L, true)).thenReturn(0);
+
+        assertThatThrownBy(() -> userService.updateAnalyticsVisibility(true))
+                .isInstanceOfSatisfying(AppException.class,
+                        error -> assertThat(error.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
     void getCurrentProfileReturnsTheFullProfile() {
         when(currentUser.currentUser()).thenReturn(principal);
 

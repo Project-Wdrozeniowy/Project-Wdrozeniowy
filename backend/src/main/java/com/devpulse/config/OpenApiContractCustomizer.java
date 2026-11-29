@@ -95,9 +95,11 @@ public class OpenApiContractCustomizer implements OpenApiCustomizer {
         openApi.getComponents().addSchemas(PROBLEM_DETAIL, problemDetailSchema());
         operations(openApi).forEach(operation -> operation.getResponses().forEach((code, response) -> {
             if (isError(code)) {
+                String problemJson = org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE;
+                MediaType media = response.getContent() == null ? new MediaType()
+                        : response.getContent().getOrDefault(problemJson, new MediaType());
                 response.setContent(new Content().addMediaType(
-                        org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                        new MediaType().schema(new Schema<>().$ref(SCHEMA_REF_PREFIX + PROBLEM_DETAIL))));
+                        problemJson, media.schema(new Schema<>().$ref(SCHEMA_REF_PREFIX + PROBLEM_DETAIL))));
             }
         }));
     }
