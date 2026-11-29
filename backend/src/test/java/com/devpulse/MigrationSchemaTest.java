@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -88,6 +89,43 @@ class MigrationSchemaTest {
     void migrationsRunOnStartup() {
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied()).isNotEmpty();
+    }
+
+    @Test
+    void profileAnalyticsVisibilityDefaultsToPrivateAndRoundTrips() {
+        User owner = userRepository.saveAndFlush(user("visibility-default", Role.USER));
+        entityManager.clear();
+        assertThat(userRepository.findById(owner.getId()).orElseThrow().isAnalyticsSummaryPublic()).isFalse();
+
+        for (boolean enabled : new boolean[] {true, false}) {
+            assertThat(userRepository.setAnalyticsSummaryPublic(owner.getId(), enabled)).isEqualTo(1);
+            entityManager.clear();
+            assertThat(userRepository.findById(owner.getId()).orElseThrow().isAnalyticsSummaryPublic())
+                    .isEqualTo(enabled);
+        }
+    }
+
+    @Test
+    void profileAnalyticsMigrationKeepsAnExistingAccountPrivate() throws Exception {
+        String schema = "analytics_upgrade_" + UUID.randomUUID().toString().replace("-", "");
+        var config = Flyway.configure().dataSource(jdbc.getDataSource()).schemas(schema).cleanDisabled(false);
+        Flyway upgrade = config.load();
+        try {
+            config.target("12").load().migrate();
+            try (var connection = jdbc.getDataSource().getConnection(); var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO " + schema + ".users (username, email, password_hash) "
+                        + "VALUES ('legacy', 'legacy@example.test', 'hash')");
+            }
+            upgrade.migrate();
+            try (var connection = jdbc.getDataSource().getConnection(); var statement = connection.createStatement();
+                 var result = statement.executeQuery("SELECT analytics_summary_public FROM " + schema
+                         + ".users WHERE username = 'legacy'")) {
+                assertThat(result.next()).isTrue();
+                assertThat(result.getBoolean("analytics_summary_public")).isFalse();
+            }
+        } finally {
+            upgrade.clean();
+        }
     }
 
     /** V11 records when the collection of openings started. */

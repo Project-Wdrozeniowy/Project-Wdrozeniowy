@@ -39,6 +39,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> lockById(@Param("id") Long id);
 
+    @Modifying
+    @Query(value = """
+            UPDATE users SET analytics_summary_public = :enabled
+            WHERE id = :userId AND status = 'ACTIVE'
+            """, nativeQuery = true)
+    int setAnalyticsSummaryPublic(@Param("userId") Long userId, @Param("enabled") boolean enabled);
+
     /**
      * Checks whether a username is already taken.
      * Used during registration validation before saving to the database.

@@ -116,6 +116,11 @@ public class User {
     @Builder.Default
     private Integer commentCount = 0;
 
+    /** Whether to publish the restricted profile analytics summary. */
+    @Column(name = "analytics_summary_public", nullable = false)
+    @Builder.Default
+    private boolean analyticsSummaryPublic = false;
+
     /** Timestamp of account creation — set automatically, immutable. */
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

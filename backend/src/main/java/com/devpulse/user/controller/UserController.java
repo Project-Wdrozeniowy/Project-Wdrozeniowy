@@ -1,12 +1,18 @@
 package com.devpulse.user.controller;
 
+import com.devpulse.exception.AppException;
+import com.devpulse.user.dto.AnalyticsVisibilityDto;
 import com.devpulse.user.dto.ChangePasswordRequest;
 import com.devpulse.user.dto.MyProfileDto;
+import com.devpulse.user.dto.UpdateAnalyticsVisibilityRequest;
 import com.devpulse.user.dto.UpdateProfileRequest;
 import com.devpulse.user.dto.UserProfileDto;
 import com.devpulse.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -64,6 +70,38 @@ public class UserController {
     @PatchMapping("/me")
     public MyProfileDto updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateProfile(request);
+    }
+
+    @GetMapping("/me/analytics-visibility")
+    @Operation(summary = "Get own public analytics visibility", security = @SecurityRequirement(name = "sessionAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Saved preference. Defaults to false for all accounts",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = AnalyticsVisibilityDto.class),
+                        examples = {
+                            @ExampleObject(name = "Private by default", value = "{\"enabled\":false}"),
+                            @ExampleObject(name = "Published", value = "{\"enabled\":true}")
+                        })),
+        @ApiResponse(responseCode = "401", description = "Not authenticated")
+    })
+    public AnalyticsVisibilityDto getAnalyticsVisibility() {
+        return userService.getAnalyticsVisibility();
+    }
+
+    @PutMapping("/me/analytics-visibility")
+    @Operation(summary = "Set own public analytics visibility", security = @SecurityRequirement(name = "sessionAuth"),
+            description = "Changes only the caller's saved preference. Setting false revokes access to the public "
+                    + "summary for subsequent requests. Own analytics is independent of this preference.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Saved preference"),
+        @ApiResponse(responseCode = "400", description = "A boolean enabled field is required"),
+        @ApiResponse(responseCode = "401", description = "Not authenticated")
+    })
+    public AnalyticsVisibilityDto updateAnalyticsVisibility(@RequestBody UpdateAnalyticsVisibilityRequest request) {
+        if (request.enabled() == null || !request.enabled().isBoolean()) {
+            throw new AppException("Validation failed", HttpStatus.BAD_REQUEST,
+                    java.util.Map.of("enabled", "A boolean value is required"));
+        }
+        return userService.updateAnalyticsVisibility(request.enabled().asBoolean());
     }
 
     /**

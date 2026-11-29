@@ -577,6 +577,103 @@
         "tags" : [ "Analytics" ]
       }
     },
+    "/analytics/public/profiles/{username}/summary" : {
+      "get" : {
+        "description" : "For an active profile with publication enabled. Retrospective counts by creation time of currently public authored posts and reachable visible authored comments. The period starts at UTC midnight of its first calendar day (inclusive), includes today's partial day, and ends at generatedAt (exclusive).",
+        "operationId" : "getPublicProfileAnalytics",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "7d", "30d" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "Published summary with no contributions" : {
+                    "description" : "Published summary with no contributions",
+                    "value" : {
+                      "period" : "7d",
+                      "windowStart" : "2026-11-23T00:00:00Z",
+                      "windowEnd" : "2026-11-29T15:00:00Z",
+                      "generatedAt" : "2026-11-29T15:00:00Z",
+                      "postCount" : 0,
+                      "commentCount" : 0
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicProfileAnalyticsDto"
+                }
+              }
+            },
+            "description" : "Published summary. Zero counts are valid",
+            "headers" : {
+              "Cache-Control" : {
+                "schema" : {
+                  "example" : "no-store"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unsupported period"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "Unavailable summary" : {
+                    "description" : "Unavailable summary",
+                    "value" : {
+                      "type" : "about:blank",
+                      "title" : "Not Found",
+                      "status" : 404,
+                      "detail" : "Public profile analytics summary unavailable",
+                      "instance" : "/api/analytics/public/profiles"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Summary unavailable. Missing, private and inactive profiles return the same response",
+            "headers" : {
+              "Cache-Control" : {
+                "schema" : {
+                  "example" : "no-store"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "summary" : "Get a published profile analytics summary",
+        "tags" : [ "Analytics" ]
+      }
+    },
     "/analytics/summary" : {
       "get" : {
         "operationId" : "getPlatformSummary",
@@ -2825,6 +2922,114 @@
         "tags" : [ "Users" ]
       }
     },
+    "/users/me/analytics-visibility" : {
+      "get" : {
+        "operationId" : "getAnalyticsVisibility",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "Private by default" : {
+                    "description" : "Private by default",
+                    "value" : {
+                      "enabled" : false
+                    }
+                  },
+                  "Published" : {
+                    "description" : "Published",
+                    "value" : {
+                      "enabled" : true
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalyticsVisibilityDto"
+                }
+              }
+            },
+            "description" : "Saved preference. Defaults to false for all accounts"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          }
+        },
+        "security" : [ {
+          "sessionAuth" : [ ]
+        } ],
+        "summary" : "Get own public analytics visibility",
+        "tags" : [ "Users" ]
+      },
+      "put" : {
+        "description" : "Changes only the caller's saved preference. Setting false revokes access to the public summary for subsequent requests. Own analytics is independent of this preference.",
+        "operationId" : "updateAnalyticsVisibility",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateAnalyticsVisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalyticsVisibilityDto"
+                }
+              }
+            },
+            "description" : "Saved preference"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A boolean enabled field is required"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "CSRF validation failed or access is forbidden"
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ],
+          "sessionAuth" : [ ]
+        } ],
+        "summary" : "Set own public analytics visibility",
+        "tags" : [ "Users" ]
+      }
+    },
     "/users/me/password" : {
       "post" : {
         "operationId" : "changePassword",
@@ -3056,6 +3261,15 @@
           }
         },
         "required" : [ "data", "metric", "period", "total" ]
+      },
+      "AnalyticsVisibilityDto" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ]
       },
       "AuthRequest" : {
         "type" : "object",
@@ -4382,6 +4596,35 @@
         },
         "required" : [ "collectedFrom", "commentCount", "postId", "viewCount", "voteScore" ]
       },
+      "PublicProfileAnalyticsDto" : {
+        "type" : "object",
+        "properties" : {
+          "commentCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "generatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "postCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "windowEnd" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "windowStart" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "commentCount", "generatedAt", "period", "postCount", "windowEnd", "windowStart" ]
+      },
       "RecommendedPostDto" : {
         "type" : "object",
         "description" : "A public post recommended to the caller, with the rule that placed it",
@@ -4615,6 +4858,16 @@
           }
         },
         "required" : [ "count", "date" ]
+      },
+      "UpdateAnalyticsVisibilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean",
+            "example" : true
+          }
+        },
+        "required" : [ "enabled" ]
       },
       "UpdateCategoryRequest" : {
         "type" : "object",

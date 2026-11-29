@@ -79,6 +79,8 @@ as guests. Existing service ownership checks remain authoritative.
 | GET `/forum/categories`, `/forum/categories/{slug}`, `/forum/posts`, `/forum/posts/{slug}`, `/forum/posts/{slug}/comments`, `/forum/tags` | Public/optional authentication                                        |
 | GET `/search`, `/recommendations/posts`, `/recommendations/tags`, `/analytics/trending-posts`, `/users/{username}`                        | Public; `/users/me` takes precedence over the public username matcher |
 | GET/PATCH `/users/me`; POST `/users/me/password`; GET `/users/me/subscriptions`                                                           | Current authenticated account only                                    |
+| GET/PUT `/users/me/analytics-visibility`                                                                                                 | Current authenticated account only; PUT requires CSRF                 |
+| GET/HEAD `/analytics/public/profiles/{username}/summary`                                                                                 | Public for active accounts with publication enabled                   |
 | POST `/forum/posts`                                                                                                                       | Authenticated; existing category/content validation                   |
 | PATCH/DELETE `/forum/posts/{slug}`                                                                                                        | Author, ADMIN or MODERATOR via PostSecurity                           |
 | PATCH `/forum/posts/{slug}/pin`                                                                                                           | ADMIN or MODERATOR                                                    |
@@ -90,6 +92,25 @@ as guests. Existing service ownership checks remain authoritative.
 | POST `/ai/suggest-tags`; GET `/analytics/me`                                                                                              | Authenticated; existing service validation                            |
 | GET `/analytics/posts/{id}`                                                                                                               | ADMIN or MODERATOR                                                    |
 | GET `/analytics/summary`, `/analytics/trends`, `/admin/ping`                                                                              | ADMIN                                                                 |
+
+Profile analytics visibility (PWDRZ-210) defaults to private for new and existing
+accounts. Authenticated owners read and replace their own `enabled` preference.
+The public summary returns 7 or 30 UTC calendar days (`7d` by default) through
+the current partial day. `windowStart` is inclusive and `windowEnd` equals the
+exclusive `generatedAt`. Counts use creation time and current visibility.
+Published and locked posts qualify. Visible authored comments qualify only when
+reachable in a public thread, including replies below deleted placeholders.
+Posts and comments created before opt-in can qualify. The summary includes no
+private activity and has no effect on `/analytics/me` or ordinary profile access.
+
+Public summary success and unavailable responses have `Cache-Control: no-store`
+and no validators. Private, missing and inactive profiles receive the same `404`.
+An opted-in active profile with no qualifying contributions receives `200` and
+two zero counts. Once an opt-out is committed, subsequent requests cannot retrieve
+the summary. The frontend must also drop already displayed data on an observed
+opt-out, refetch when the profile or account context changes, and remove the prior
+summary on an unavailable response. Information already copied by a viewer can
+remain with that viewer.
 
 Post engagement boundaries (PWDRZ-167): GET/HEAD `/analytics/public/posts/{id}`
 is public for PUBLISHED/LOCKED posts only (404 for DRAFT/DELETED/missing, even
