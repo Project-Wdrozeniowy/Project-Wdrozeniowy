@@ -4,6 +4,7 @@ import com.devpulse.auth.entity.User;
 import com.devpulse.auth.repository.UserRepository;
 import com.devpulse.auth.util.AuthenticatedUserResolver;
 import com.devpulse.exception.AppException;
+import com.devpulse.user.dto.AnalyticsVisibilityDto;
 import com.devpulse.user.dto.ChangePasswordRequest;
 import com.devpulse.user.dto.MyProfileDto;
 import com.devpulse.user.dto.UpdateProfileRequest;
@@ -38,6 +39,19 @@ public class UserService {
     private final AuthenticatedUserResolver currentUser;
     private final PublicProfileStatsRepository publicStats;
     private final jakarta.persistence.EntityManager entityManager;
+
+    @Transactional(readOnly = true)
+    public AnalyticsVisibilityDto getAnalyticsVisibility() {
+        return new AnalyticsVisibilityDto(currentUser.currentUser().isAnalyticsSummaryPublic());
+    }
+
+    @Transactional
+    public AnalyticsVisibilityDto updateAnalyticsVisibility(boolean enabled) {
+        if (userRepository.setAnalyticsSummaryPublic(currentUser.currentUser().getId(), enabled) == 0) {
+            throw new AppException("Not authenticated", HttpStatus.UNAUTHORIZED);
+        }
+        return new AnalyticsVisibilityDto(enabled);
+    }
 
     /**
      * Returns the full profile of the currently authenticated user.
