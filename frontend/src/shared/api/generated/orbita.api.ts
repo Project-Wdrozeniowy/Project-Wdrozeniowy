@@ -24,6 +24,8 @@ import type {
 
 import type { ActivityTrendDto } from './models/activityTrendDto.dto';
 
+import type { AnalyticsVisibilityDto } from './models/analyticsVisibilityDto.dto';
+
 import type { AuthRequest } from './models/authRequest.dto';
 
 import type { AuthorPostEngagementDto } from './models/authorPostEngagementDto.dto';
@@ -51,6 +53,8 @@ import type { GetPublicActivityComparisonParams } from './models/getPublicActivi
 import type { GetPublicActivityParams } from './models/getPublicActivityParams.dto';
 
 import type { GetPublicCategoryDistributionParams } from './models/getPublicCategoryDistributionParams.dto';
+
+import type { GetPublicProfileAnalyticsParams } from './models/getPublicProfileAnalyticsParams.dto';
 
 import type { GetRecommendedPostsParams } from './models/getRecommendedPostsParams.dto';
 
@@ -98,6 +102,8 @@ import type { PublicCategoryDistributionDto } from './models/publicCategoryDistr
 
 import type { PublicPostEngagementDto } from './models/publicPostEngagementDto.dto';
 
+import type { PublicProfileAnalyticsDto } from './models/publicProfileAnalyticsDto.dto';
+
 import type { RecommendedPostDto } from './models/recommendedPostDto.dto';
 
 import type { RecordPostOpeningRequest } from './models/recordPostOpeningRequest.dto';
@@ -113,6 +119,8 @@ import type { SuggestTagsRequest } from './models/suggestTagsRequest.dto';
 import type { TagDto } from './models/tagDto.dto';
 
 import type { TagSuggestionsDto } from './models/tagSuggestionsDto.dto';
+
+import type { UpdateAnalyticsVisibilityRequest } from './models/updateAnalyticsVisibilityRequest.dto';
 
 import type { UpdateCategoryRequest } from './models/updateCategoryRequest.dto';
 
@@ -1471,6 +1479,172 @@ export const invalidatePublicSummary = async (
   options?: InvalidateOptions
 ): Promise<QueryClient> => {
   await queryClient.invalidateQueries({ queryKey: getPublicSummaryQueryKey(id) }, options);
+
+  return queryClient;
+};
+
+/**
+ * For an active profile with publication enabled. Retrospective counts by creation time of currently public authored posts and reachable visible authored comments. The period starts at UTC midnight of its first calendar day (inclusive), includes today's partial day, and ends at generatedAt (exclusive).
+ * @summary Get a published profile analytics summary
+ */
+export const getPublicProfileAnalytics = (
+  username: string,
+  params?: GetPublicProfileAnalyticsParams,
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<PublicProfileAnalyticsDto>(
+    {
+      url: `/analytics/public/profiles/${encodeURIComponent(String(username))}/summary`,
+      method: 'GET',
+      params,
+      signal,
+    },
+    options
+  );
+};
+
+export const getGetPublicProfileAnalyticsQueryKey = (
+  username: string,
+  params?: GetPublicProfileAnalyticsParams
+) => {
+  return [`/analytics/public/profiles/${username}/summary`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetPublicProfileAnalyticsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  username: string,
+  params?: GetPublicProfileAnalyticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPublicProfileAnalytics>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPublicProfileAnalyticsQueryKey(username, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicProfileAnalytics>>> = ({
+    signal,
+  }) => getPublicProfileAnalytics(username, params, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: username !== null && username !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getPublicProfileAnalytics>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetPublicProfileAnalyticsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicProfileAnalytics>>
+>;
+export type GetPublicProfileAnalyticsQueryError = ErrorType<ProblemDetail>;
+
+export function useGetPublicProfileAnalytics<
+  TData = Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  username: string,
+  params: undefined | GetPublicProfileAnalyticsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPublicProfileAnalytics>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicProfileAnalytics>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPublicProfileAnalytics<
+  TData = Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  username: string,
+  params?: GetPublicProfileAnalyticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPublicProfileAnalytics>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicProfileAnalytics>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPublicProfileAnalytics<
+  TData = Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  username: string,
+  params?: GetPublicProfileAnalyticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPublicProfileAnalytics>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get a published profile analytics summary
+ */
+
+export function useGetPublicProfileAnalytics<
+  TData = Awaited<ReturnType<typeof getPublicProfileAnalytics>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  username: string,
+  params?: GetPublicProfileAnalyticsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPublicProfileAnalytics>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPublicProfileAnalyticsQueryOptions(username, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetPublicProfileAnalytics} query
+ */
+export const invalidateGetPublicProfileAnalytics = async (
+  queryClient: QueryClient,
+  username: string,
+  params?: GetPublicProfileAnalyticsParams,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries(
+    { queryKey: getGetPublicProfileAnalyticsQueryKey(username, params) },
+    options
+  );
 
   return queryClient;
 };
@@ -5216,6 +5390,231 @@ export const useUpdateProfile = <TError = ErrorType<ProblemDetail>, TContext = u
   TContext
 > => {
   return useMutation(getUpdateProfileMutationOptions(options), queryClient);
+};
+
+/**
+ * @summary Get own public analytics visibility
+ */
+export const getAnalyticsVisibility = (
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<AnalyticsVisibilityDto>(
+    { url: `/users/me/analytics-visibility`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetAnalyticsVisibilityQueryKey = () => {
+  return [`/users/me/analytics-visibility`] as const;
+};
+
+export const getGetAnalyticsVisibilityQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+  TError = ErrorType<ProblemDetail>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsVisibility>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof orvalTransport>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAnalyticsVisibilityQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalyticsVisibility>>> = ({ signal }) =>
+    getAnalyticsVisibility(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetAnalyticsVisibilityQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAnalyticsVisibility>>
+>;
+export type GetAnalyticsVisibilityQueryError = ErrorType<ProblemDetail>;
+
+export function useGetAnalyticsVisibility<
+  TData = Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsVisibility>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalyticsVisibility>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetAnalyticsVisibility<
+  TData = Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsVisibility>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalyticsVisibility>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetAnalyticsVisibility<
+  TData = Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsVisibility>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get own public analytics visibility
+ */
+
+export function useGetAnalyticsVisibility<
+  TData = Awaited<ReturnType<typeof getAnalyticsVisibility>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsVisibility>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetAnalyticsVisibilityQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetAnalyticsVisibility} query
+ */
+export const invalidateGetAnalyticsVisibility = async (
+  queryClient: QueryClient,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetAnalyticsVisibilityQueryKey() }, options);
+
+  return queryClient;
+};
+
+/**
+ * Changes only the caller's saved preference. Setting false revokes access to the public summary for subsequent requests. Own analytics is independent of this preference.
+ * @summary Set own public analytics visibility
+ */
+export const updateAnalyticsVisibility = (
+  updateAnalyticsVisibilityRequest: BodyType<UpdateAnalyticsVisibilityRequest>,
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<AnalyticsVisibilityDto>(
+    {
+      url: `/users/me/analytics-visibility`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateAnalyticsVisibilityRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getUpdateAnalyticsVisibilityMutationKey = () => ['updateAnalyticsVisibility'] as const;
+
+export const getUpdateAnalyticsVisibilityMutationOptions = <
+  TError = ErrorType<ProblemDetail>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAnalyticsVisibility>>,
+    TError,
+    UpdateAnalyticsVisibilityMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof orvalTransport>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAnalyticsVisibility>>,
+  TError,
+  UpdateAnalyticsVisibilityMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateAnalyticsVisibilityMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAnalyticsVisibility>>,
+    UpdateAnalyticsVisibilityMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateAnalyticsVisibility(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAnalyticsVisibilityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAnalyticsVisibility>>
+>;
+export type UpdateAnalyticsVisibilityMutationBody = BodyType<UpdateAnalyticsVisibilityRequest>;
+export type UpdateAnalyticsVisibilityMutationError = ErrorType<ProblemDetail>;
+export type UpdateAnalyticsVisibilityMutationVariables = {
+  data: BodyType<UpdateAnalyticsVisibilityRequest>;
+};
+
+/**
+ * @summary Set own public analytics visibility
+ */
+export const useUpdateAnalyticsVisibility = <TError = ErrorType<ProblemDetail>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateAnalyticsVisibility>>,
+      TError,
+      UpdateAnalyticsVisibilityMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateAnalyticsVisibility>>,
+  TError,
+  UpdateAnalyticsVisibilityMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateAnalyticsVisibilityMutationOptions(options), queryClient);
 };
 
 /**
