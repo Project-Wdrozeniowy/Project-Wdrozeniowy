@@ -108,3 +108,62 @@ test('the Home tabs ask the server for New and Top, and Hot is not available', a
     'voteScore',
   ]);
 });
+
+// Figma Home tabs: desktop (dark, node 25:10) a 36px bar of 3px padding with tabs 29px high, 41.9,
+// 48.5 and 43.4px wide (Hot, New, Top); mobile (light, node 258:489) a 128px bar with tabs 38.2, 44.2
+// and 39.6px wide; 14px semibold text. The sizes and colours are read from the real layout, in both
+// themes and at both widths, so a change of the classes cannot quietly make the tabs bigger again.
+const DESKTOP = { viewport: { width: 1280, height: 800 }, bar: 139.8, tabs: [41.9, 48.5, 43.4] };
+const MOBILE = { viewport: { width: 390, height: 800 }, bar: 128, tabs: [38.2, 44.2, 39.6] };
+// The app's own colours (the theme tokens): the bar is `raised`, an unselected tab is `fg` in the
+// light theme and `fg-muted` in the dark one.
+const COLOURS = {
+  light: { bar: 'rgb(243, 244, 246)', unselected: 'rgb(17, 24, 39)' },
+  dark: { bar: 'rgb(51, 65, 85)', unselected: 'rgb(203, 213, 225)' },
+} as const;
+
+for (const [name, layout] of [
+  ['desktop', DESKTOP],
+  ['mobile', MOBILE],
+] as const) {
+  test(`the Home tabs have the size and colours of the design on ${name}, in both themes`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(layout.viewport);
+    await page.goto('/');
+    const bar = page.getByRole('navigation', { name: 'Sort posts' }).locator('ul');
+    await expect(bar).toBeVisible();
+    // The widths are those of the Inter face: measure once it is loaded, not the fallback.
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.fonts.check('600 14px "Inter Variable"'))).toBe(true);
+
+    for (const theme of ['dark', 'light'] as const) {
+      await page.evaluate(
+        (value) => document.documentElement.setAttribute('data-theme', value),
+        theme
+      );
+      // The theme really changed: the bar has this theme's colour before anything is measured.
+      await expect(bar).toHaveCSS('background-color', COLOURS[theme].bar);
+      await expect(bar.locator('li > *').nth(2)).toHaveCSS('color', COLOURS[theme].unselected);
+
+      const box = (await bar.boundingBox())!;
+      expect(box.height).toBeCloseTo(36, 0);
+      expect(Math.abs(box.width - layout.bar)).toBeLessThan(2);
+
+      const tabs = await bar.locator('li > *').evaluateAll((elements) =>
+        elements.map((element) => {
+          const { width, height } = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return { width, height, fontSize: style.fontSize, fontWeight: style.fontWeight };
+        })
+      );
+      expect(tabs).toHaveLength(3);
+      tabs.forEach((tab, index) => {
+        expect(tab.height).toBeCloseTo(29, 0);
+        expect(Math.abs(tab.width - layout.tabs[index])).toBeLessThan(1.5);
+        expect(tab.fontSize).toBe('14px');
+        expect(tab.fontWeight).toBe('600');
+      });
+    }
+  });
+}
