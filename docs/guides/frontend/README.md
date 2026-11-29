@@ -608,6 +608,22 @@ Verification lives in the adjacent helper/component/transport/router tests and
 `e2e/tests/analytics-drilldown.spec.ts` on the managed migrated stack. Execution evidence and source
 revisions are recorded in `docs/agent-task-backlog/pwdrz-185-execution.md`.
 
+## Home sort tabs: the size of the design
+
+The Hot/New/Top bar follows Figma Home: desktop (dark, node `25:10`) and mobile (light, `258:489`). A 36px
+bar with 3px of padding and no gap, tabs 29px high, 14px semibold text; the tabs have 8px at the sides plus
+a 1px border from 768px (the bar is 139.8px wide, Hot, New and Top 41.9, 48.5 and 43.4px) and 6px plus the
+border below it (128px wide, 38.2, 44.2 and 39.6px). An unselected tab is `text-fg` in the light theme (the
+light frame) and `text-fg-muted` in the dark theme (the dark frame shows `#94a3b8`, which is 3.9:1 on the
+bar, below the AA target of 4.5:1; `fg-muted` is 6.7:1). This is the one place with `dark:`, because the
+two designs give the same role two colours. Hot stays shown as not available (`feedSort.const.ts`); a
+disabled control is exempt from the contrast target, and it is named for assistive technology.
+
+**Deviations from the design** (to be approved, not a 1:1 match): in the dark theme the selected tab has a
+filled background where Figma shows only a brighter label (a control needs a visible mark in both themes),
+and the unselected dark label is `fg-muted`, not `#94a3b8`. `e2e/tests/home-sort.spec.ts` reads the sizes
+and colours from the real layout at both widths and in both themes.
+
 ## Dashboard: the most active posts (PWDRZ-175)
 
 The "Most active posts" card leads the dashboard, under the choice of window, as in Figma Dashboard
