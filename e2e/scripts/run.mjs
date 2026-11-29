@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { randomBytes } from 'node:crypto';
@@ -8,6 +9,7 @@ import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { assertOwnedRuntime, includeInSnapshot, testPorts } from './environment.mjs';
 import { copyWorkspaceManifests } from '../../tools/workspace/snapshot.mjs';
+import { cleanupAbandonedRuns } from './cleanup.mjs';
 
 const e2e = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repository = path.resolve(e2e, '..');
@@ -137,6 +139,10 @@ async function waitFor(url, accept = 'application/json', timeout = 240_000) {
 
 let exitCode = 0;
 try {
+  const recovered = await cleanupAbandonedRuns();
+  for (const name of recovered.recovered) console.log(`[E2E] Recovered abandoned run: ${name}`);
+  for (const item of recovered.skipped)
+    console.log(`[E2E] Left ${item.project} untouched: ${item.reason}`);
   for (const port of Object.values(ports)) await ensureFree(port);
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
     cwd: repository,
@@ -148,6 +154,7 @@ try {
       {
         runId,
         project,
+        owner: { pid: process.pid, hostname: os.hostname() },
         sha,
         node: process.version,
         ports,
@@ -183,6 +190,7 @@ try {
   console.error(`[E2E] ${error.message}`);
   exitCode = interrupted ? 130 : 1;
 } finally {
+  let cleaned = !composeAttempted;
   if (composeAttempted) {
     try {
       await command('docker', [...composeArgs, 'logs', '--no-color'], 'stack-logs');
@@ -195,6 +203,7 @@ try {
         [...composeArgs, 'down', '--volumes', '--remove-orphans', '--rmi', 'local'],
         'stack-cleanup'
       );
+      cleaned = true;
     } catch (error) {
       console.error(`[E2E] Cleanup failed: ${error.message}. Project: ${project}`);
       exitCode = 1;
@@ -202,11 +211,13 @@ try {
   }
   // Resolve/check the exact owned child before recursive Windows cleanup.
   assertOwnedRuntime(runtimeRoot, runtime);
-  try {
-    fs.rmSync(runtime, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-  } catch (error) {
-    console.error(`[E2E] Runtime cleanup failed: ${error.message}`);
-    exitCode = 1;
+  if (cleaned) {
+    try {
+      fs.rmSync(runtime, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    } catch (error) {
+      console.error(`[E2E] Runtime cleanup failed: ${error.message}`);
+      exitCode = 1;
+    }
   }
   fs.writeFileSync(path.join(artifacts, 'result.json'), JSON.stringify({ exitCode, interrupted }));
   console.log(`[E2E] Exit ${exitCode}. Evidence: ${artifacts}`);

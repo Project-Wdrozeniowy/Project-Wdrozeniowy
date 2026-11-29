@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import AuthorOpeningsTrend from './AuthorOpeningsTrend';
 import InsightsIcon from './InsightsIcon';
@@ -62,6 +62,7 @@ function InsightsCard({ post, accountId, onRefreshPost, onUnavailable }: Insight
   const inFlight = useRef(false);
   const alive = useRef(true);
   const expandButton = useRef<HTMLButtonElement>(null);
+  const recoveryFocus = useRef<Element | null>(null);
   const owner = accountId !== undefined;
   const failed = query.isError || (owner && trend.isError) || postFailed || recovering;
   const loading = !failed && (query.isLoading || (owner && trend.isLoading && !expanded));
@@ -88,10 +89,20 @@ function InsightsCard({ post, accountId, onRefreshPost, onUnavailable }: Insight
       void client.invalidateQueries({ queryKey: getGetPostQueryKey(post.slug) });
     onUnavailable?.();
   }, [client, post.slug, deniedStatus, onUnavailable]);
+  useLayoutEffect(() => {
+    if (failed || loading || !query.data || !expandButton.current || !recoveryFocus.current) return;
+    const previous = recoveryFocus.current;
+    recoveryFocus.current = null;
+    // The replacement control now exists. A frame callback could run before this commit, leaving
+    // its ref empty. Restore only if the reader has not moved focus elsewhere during the request.
+    if (document.activeElement === previous || document.activeElement === document.body)
+      expandButton.current.focus();
+  }, [failed, loading, query.data]);
 
   async function retry() {
     if (inFlight.current) return;
     inFlight.current = true;
+    recoveryFocus.current = null;
     setRecovering(true);
     setRefreshing(true);
     const active = document.activeElement;
@@ -102,21 +113,10 @@ function InsightsCard({ post, accountId, onRefreshPost, onUnavailable }: Insight
         owner ? trend.refetch() : undefined,
       ]);
       if (!alive.current) return;
-      setPostFailed(article.isError);
       const success = !summary.isError && !article.isError && !series?.isError;
+      if (success) recoveryFocus.current = active;
+      setPostFailed(article.isError);
       setRecovering(!success);
-      if (
-        success &&
-        (document.activeElement === active || document.activeElement === document.body)
-      ) {
-        requestAnimationFrame(() => {
-          if (
-            alive.current &&
-            (document.activeElement === active || document.activeElement === document.body)
-          )
-            expandButton.current?.focus();
-        });
-      }
     } finally {
       inFlight.current = false;
       if (alive.current) setRefreshing(false);

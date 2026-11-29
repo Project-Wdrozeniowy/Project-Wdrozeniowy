@@ -252,6 +252,28 @@ it('does not claim recovery if the article read fails', async () => {
   expect(screen.queryByText('-1')).not.toBeInTheDocument();
 });
 
+it('restores keyboard focus when a frame runs before the recovered button is committed', async () => {
+  // A frame callback need not wait for React's concurrent recovery commit. Focus must follow
+  // the actual replacement of the retry control, rather than depend on frame timing.
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(0);
+    return 0;
+  });
+  try {
+    mock.onGet('/analytics/public/posts/5').networkErrorOnce();
+    mock.onGet('/analytics/public/posts/5').reply(200, summary);
+    mount();
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    retry.focus();
+    await userEvent.keyboard('{Enter}');
+    const expand = await screen.findByRole('button', { name: 'Expand' });
+    await waitFor(() => expect(expand).toHaveFocus());
+    expect(refreshPost).toHaveBeenCalledTimes(1);
+  } finally {
+    frame.mockRestore();
+  }
+});
+
 it('does not steal focus after the reader leaves a pending retry', async () => {
   mock.onGet('/analytics/public/posts/5').networkErrorOnce();
   let finish!: (answer: [number, typeof summary]) => void;

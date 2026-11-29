@@ -320,6 +320,10 @@ test('insights recover from a real failed request without replacing the post or 
   await card.getByRole('button', { name: 'Try again' }).focus();
   await page.keyboard.press('Enter');
   await expect(card.getByRole('button', { name: 'Expand' })).toBeFocused();
+  await testInfo.attach('insights-recovered-keyboard-focus.png', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
   await expect(metric(card, 'Score')).toHaveText('0');
   await expect(page.getByLabel('Add a comment')).toHaveValue('Keep my unsent draft');
   // Change the persisted score from another session; one refresh updates both article and summary.

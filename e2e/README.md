@@ -86,6 +86,22 @@ to identify only the `orbita-e2e-<run-id>` resources, and do not run global Dock
 prune/down commands. A conflicting leftover service makes the next run fail
 rather than reuse an unverified stack. GitHub hosted runners are ephemeral.
 
+Managed runs now record their launcher PID and hostname. Before starting another stack, the
+launcher recovers abandoned runs from this checkout whose launcher no longer exists, verifying
+the run record and Compose project/config/runtime labels together. Active launchers, foreign
+checkouts/hosts and legacy records without ownership evidence are left untouched. PID reuse
+can defer cleanup rather than cause deletion of an active run. No test database is reused.
+After a force kill, run `npm run test:cleanup` at the repository root (or `npm run cleanup` in
+`e2e/`) to recover without launching any tests. Recovery removes only the verified containers,
+their anonymous volumes, empty project networks and exact runtime child; it preserves test
+results/logs and records `cleanup-recovery.json`. It also removes the exact backend/gateway image
+tags labelled with that verified project, after confirming that no container references them.
+Images are removed without force or parent pruning; shared base images, other tags and named
+data volumes remain intact. An image deletion failure retains the runtime for another recovery.
+Failed normal teardown retains the runtime inputs for recovery. An operating-system crash can
+still leave resources until this command or the next managed run executes; no immediate cleanup
+after SIGKILL is promised. Inspect legacy runs manually using their exact `run.json` project.
+
 Direct `npx playwright test` is intentionally rejected without the managed-run
 environment. `storageState` from another authenticated session is not reused.
 No token is placed in localStorage/sessionStorage or read from `document.cookie`.
@@ -165,6 +181,20 @@ No screenshot/trace or `artifacts/` output belongs in Git.
 ## PWDRZ-160 migration acceptance
 
 The launcher builds the SPA into the gateway image from a secret-free source snapshot. Production requires no Next/Vite process or host `dist`. `spa.spec.ts` adds direct route/reload, query pagination/history, guest/user/admin guards, cookie attributes, asset MIME/cache/fallback boundaries, browser/CSP errors and desktop/mobile screenshots. All original browser and HTTP assertions remain. See the [spike evidence](../docs/spikes/pwdrz-160-vite-spa/results.md) for actual results; definitions alone are not proof of a passing gate.
+
+## PWDRZ-176 forum-to-analytics journey
+
+`forum-analytics-journey.spec.ts` assembles the original Sprint 8 path on two synthetic
+accounts: browser publication, reader feed entry/vote/comment, author summaries and
+7/30-day opening tables, then guest public activity and ranking navigation. Read-only
+PostgreSQL evidence checks the saved post, vote, comment and opening-day counts;
+statistics reads add no openings. Public daily changes use a before/after baseline,
+so the test does not assume an otherwise empty suite database. A draft is only a
+private control fixture. No opening, publication, vote or accepted comment is injected
+through a setup API. Account switching and direct author-API denial are included.
+The Sprint 9 continuation is excluded by the user's approved scope decision; this
+does not accept that expanded Jira scope. Results and limitations are recorded in
+[`pwdrz-176-execution.md`](../docs/agent-task-backlog/pwdrz-176-execution.md).
 
 ## PWDRZ-104 notification acceptance
 
