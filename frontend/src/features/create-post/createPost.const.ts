@@ -40,3 +40,12 @@ export const CATEGORY_NOT_FOUND_MESSAGE =
 export const CREATE_POST_ERROR_MESSAGE = 'We could not publish your post. Please try again.';
 export const CATEGORIES_ERROR_MESSAGE = 'We could not load the categories.';
 export const CATEGORIES_EMPTY_MESSAGE = 'No categories are available yet.';
+
+/** What the reader is told once a post is published: the form is gone, this is all that is left. */
+export const POST_PUBLISHED_TOAST = {
+  title: 'Post published!',
+  description: 'Your post is now live and visible to the community.',
+  actionLabel: 'View post',
+  /** Long enough to read and to press "View post"; the cross closes it sooner. */
+  durationMs: 5000,
+} as const;

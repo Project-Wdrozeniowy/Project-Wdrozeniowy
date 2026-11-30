@@ -656,6 +656,27 @@ The rules are a native `<details>` ("How posts are ranked"), which the keyboard 
 operate without script. `e2e/tests/dashboard-top-posts.spec.ts` compares the list with the API's own
 answer on the real stack, opens a title by keyboard, and fails the endpoint.
 
+## Publishing a post: the dialog closes and a notice follows (PWDRZ-101 follow-up)
+
+Once the post is published (`POST /forum/posts` answers 201) the create-post dialog **closes by itself**
+and the form is dropped, so the next opening starts empty. A toast outside the dialog says
+"Post published!" with "Your post is now live and visible to the community.", a **View post** button
+(`/forum/<slug>`, the slug encoded) and the toaster's close cross. It stays five seconds
+(`POST_PUBLISHED_TOAST.durationMs`; other toasts keep the toaster's four) and leaves with the toaster's
+exit animation; the cross closes it at once. The feed query is refreshed, so the post is in the list.
+A failed publication changes none of this: the dialog stays open with its error and the draft.
+
+- The success banner inside the dialog (Figma `346:1333`) is gone by the user's decision. The notice has
+  no Figma frame: it uses the app's own toast style; the nearest design is the UI Kit "Alert / success"
+  (`18:254`), which is not applied.
+- **Known limit (WCAG 2.2.1):** the notice waits while the pointer is over it, and while the toaster
+  is expanded with its hotkey (Alt+T), but it is **not** kept while only the keyboard focus is on its
+  button: it goes after five seconds. The same post is in the feed, which the keyboard can reach, and the
+  notice is announced politely when it appears. Keeping it open on focus needs more than the toast
+  library offers (an own timer), and is left to a product decision.
+- `e2e/tests/post-published-notice.spec.ts` checks the automatic close, the focus returning to "Create
+  Post", the five seconds, the cross, "View post" and the pointer hold on the real stack.
+
 ## Post openings (PWDRZ-166)
 
 The SPA tells the platform when a reader opens a post (`POST /forum/posts/{slug}/openings`); reading

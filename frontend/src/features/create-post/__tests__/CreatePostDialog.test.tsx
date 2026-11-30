@@ -1,10 +1,20 @@
 import type { ApiRequestOptions } from '@/shared/api/client/orvalTransport';
 import type { AxiosRequestConfig } from 'axios';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { toast } from '@/shared/lib/toast';
 import { CreatePostDialog } from '../CreatePostDialog';
+
+const navigate = vi.fn();
+vi.mock('react-router', async () =>
+  (await import('@/test/routerMock')).routerMock({ useNavigate: () => navigate })
+);
+vi.mock('@/shared/lib/toast', () => ({
+  API_ERROR_TOAST_ID: 'api-error',
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
 
 const fixtureOperations = vi.hoisted(() => ({
   categoryService: { list: vi.fn() },
@@ -20,6 +30,7 @@ vi.mock('@/shared/api/client/orvalTransport', async () => {
 });
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.mocked(categoryService.list).mockReset();
   vi.mocked(categoryService.list).mockResolvedValue([
     { id: 3, name: 'Gaming', slug: 'gaming', visible: true },
@@ -105,21 +116,86 @@ describe('CreatePostDialog', () => {
     expect(screen.getByLabelText(/^Title/)).toHaveValue('Draft title');
   });
 
-  it('starts from an empty form after a post was published', async () => {
-    vi.mocked(postService.create).mockResolvedValue({ slug: 's' } as never);
-    const { user, onClose, rerender } = setup();
+  async function publish(user: ReturnType<typeof userEvent.setup>, slug = 'my-post') {
+    vi.mocked(postService.create).mockResolvedValue({ slug } as never);
     await user.type(screen.getByLabelText(/^Title/), 'T');
     await user.selectOptions(await screen.findByLabelText(/^Category/), '3');
     await user.type(screen.getByLabelText(/^Body/), 'B');
     await user.click(screen.getByRole('button', { name: 'Publish post' }));
-    await screen.findByText('Post published!');
+  }
 
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onClose).toHaveBeenCalled();
+  it('closes by itself once the post is published, and says so in a notice', async () => {
+    const { user, onClose } = setup();
+
+    await publish(user);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    // No banner is left in the dialog: the notice is outside it.
+    expect(screen.queryByText('Post published!')).not.toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith('Post published!', {
+      description: 'Your post is now live and visible to the community.',
+      duration: 5000,
+      action: { label: 'View post', onClick: expect.any(Function) },
+    });
+  });
+
+  it('opens the post from the notice, by its slug', async () => {
+    const { user } = setup();
+    await publish(user, 'my post/with spaces');
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    const { action } = vi.mocked(toast.success).mock.calls[0][1]!;
+    action!.onClick();
+
+    expect(navigate).toHaveBeenCalledWith('/forum/my%20post%2Fwith%20spaces');
+  });
+
+  it('says nothing and stays open when publishing fails', async () => {
+    vi.mocked(postService.create).mockRejectedValue(new Error('boom'));
+    const { user, onClose } = setup();
+    await user.type(screen.getByLabelText(/^Title/), 'T');
+    await user.selectOptions(await screen.findByLabelText(/^Category/), '3');
+    await user.type(screen.getByLabelText(/^Body/), 'B');
+    await user.click(screen.getByRole('button', { name: 'Publish post' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Title/)).toHaveValue('T');
+  });
+
+  it('starts from an empty form after a post was published', async () => {
+    const { user, onClose, rerender } = setup();
+    await publish(user);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+
     rerender(false);
     rerender(true);
-    expect(screen.queryByText('Post published!')).not.toBeInTheDocument();
+
     expect(screen.getByLabelText(/^Title/)).toHaveValue('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('starts the next opening with no leftover in the tag field, not even a typed error', async () => {
+    const { user, onClose, rerender } = setup();
+    await user.type(screen.getByLabelText(/^Title/), 'T');
+    await user.selectOptions(await screen.findByLabelText(/^Category/), '3');
+    await user.type(screen.getByLabelText(/^Body/), 'B');
+    // A tag that cannot be added stays typed in the field, with its error, and does not block publishing.
+    await user.type(screen.getByLabelText('Tags'), 'bad tag!{Enter}');
+    expect(screen.getByText(/Use only letters, numbers and single hyphens/)).toBeInTheDocument();
+    vi.mocked(postService.create).mockResolvedValue({ slug: 'my-post' } as never);
+    await user.click(screen.getByRole('button', { name: 'Publish post' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+
+    rerender(false);
+    rerender(true);
+
+    expect(screen.getByLabelText('Tags')).toHaveValue('');
+    expect(
+      screen.queryByText(/Use only letters, numbers and single hyphens/)
+    ).not.toBeInTheDocument();
   });
 
   it('cannot be closed while a post is being published', async () => {

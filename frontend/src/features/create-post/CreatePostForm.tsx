@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -31,17 +30,15 @@ import RetryStatus from '@/shared/ui/RetryStatus';
 
 interface CreatePostFormProps {
   onCancel: () => void;
-  /** Called when the user follows the "View post" link. */
-  onViewPost?: () => void;
-  /** Called once the post is published. */
-  onPublished?: () => void;
+  /** Called once the post is published, with its slug. The form is already empty again. */
+  onPublished?: (slug: string) => void;
 }
 
 function inputClass(invalid: boolean) {
   return cn('input', invalid && 'ring-2 ring-red-500');
 }
 
-export function CreatePostForm({ onCancel, onViewPost, onPublished }: CreatePostFormProps) {
+export function CreatePostForm({ onCancel, onPublished }: CreatePostFormProps) {
   const baseId = useId();
   const ids = {
     title: `${baseId}-title`,
@@ -57,7 +54,6 @@ export function CreatePostForm({ onCancel, onViewPost, onPublished }: CreatePost
   const [focusRequest, setFocusRequest] = useState<CreatePostField | null>(null);
   const { mutateAsync, isPending } = usePublishPost({ request: { skipErrorToast: true } });
   const [formError, setFormError] = useState<string | null>(null);
-  const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -93,13 +89,11 @@ export function CreatePostForm({ onCancel, onViewPost, onPublished }: CreatePost
   async function onSubmit(values: CreatePostFormData) {
     if (isPending) return;
     setFormError(null);
-    setPublishedSlug(null);
     setFocusRequest(null);
     try {
       const post = await mutateAsync({ data: buildCreatePostRequest(values) });
       reset(emptyFormValues());
-      setPublishedSlug(post.slug);
-      onPublished?.();
+      onPublished?.(post.slug);
     } catch (error: unknown) {
       const { fields, form } = getCreatePostError(error);
       const rejected = CREATE_POST_FIELDS.filter((field) => fields[field]);
@@ -160,25 +154,6 @@ export function CreatePostForm({ onCancel, onViewPost, onPublished }: CreatePost
       aria-label="Create a post"
       className="flex flex-col gap-4"
     >
-      {publishedSlug && (
-        <div
-          role="status"
-          className="flex flex-col gap-0.5 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3"
-        >
-          <p className="text-sm font-semibold text-emerald-900">Post published!</p>
-          <p className="text-xs text-emerald-700">
-            Your post is now live and visible to the community.{' '}
-            <Link
-              to={`/forum/${publishedSlug}`}
-              onClick={onViewPost}
-              className="text-sm font-semibold text-emerald-700 underline"
-            >
-              View post →
-            </Link>
-          </p>
-        </div>
-      )}
-
       {formError && (
         <div
           ref={alertRef}

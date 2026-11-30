@@ -145,7 +145,8 @@ test('journey: browser publication becomes reader engagement, author insights an
       expect(response.status()).toBe(201);
       post = (await response.json()) as PostDto;
       expect(post).toMatchObject({ title, content, viewCount: 0, voteScore: 0, commentCount: 0 });
-      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      // The dialog closes by itself once the post is published.
+      await expect(dialog).toHaveCount(0);
       expect(persisted(post.id)).toMatchObject({ title, content, viewCount: 0, openingDays: {} });
     });
 

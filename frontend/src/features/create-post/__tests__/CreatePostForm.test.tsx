@@ -32,12 +32,13 @@ function httpError(status: number, data?: unknown) {
 function setup() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onCancel = vi.fn();
+  const onPublished = vi.fn();
   render(
     <QueryClientProvider client={queryClient}>
-      <CreatePostForm onCancel={onCancel} />
+      <CreatePostForm onCancel={onCancel} onPublished={onPublished} />
     </QueryClientProvider>
   );
-  return { user: userEvent.setup(), onCancel, queryClient };
+  return { user: userEvent.setup(), onCancel, onPublished, queryClient };
 }
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
@@ -73,9 +74,9 @@ describe('CreatePostForm', () => {
     expect(screen.getByText('3/120')).toBeInTheDocument();
   });
 
-  it('publishes the trimmed values, resets the form and offers the post link', async () => {
+  it('publishes the trimmed values, resets the form and hands over the slug of the post', async () => {
     vi.mocked(postService.create).mockResolvedValue({ slug: 'my-post' } as never);
-    const { user, queryClient } = setup();
+    const { user, queryClient, onPublished } = setup();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
 
     await fillValid(user);
@@ -89,11 +90,11 @@ describe('CreatePostForm', () => {
         { skipErrorToast: true }
       )
     );
-    expect(await screen.findByText('Post published!')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /View post/ })).toHaveAttribute(
-      'href',
-      '/forum/my-post'
-    );
+    await waitFor(() => expect(onPublished).toHaveBeenCalledWith('my-post'));
+    expect(onPublished).toHaveBeenCalledTimes(1);
+    // The dialog says it, in a notice of its own: the form keeps no banner and no link.
+    expect(screen.queryByText('Post published!')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /View post/ })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^Title/)).toHaveValue('');
     expect(screen.queryByText('#react')).not.toBeInTheDocument();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/forum/posts'] });
@@ -115,13 +116,13 @@ describe('CreatePostForm', () => {
 
   it('keeps the input and shows a form error when publishing fails', async () => {
     vi.mocked(postService.create).mockRejectedValue(httpError(500));
-    const { user } = setup();
+    const { user, onPublished } = setup();
     await fillValid(user);
     await user.click(screen.getByRole('button', { name: 'Publish post' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not publish your post');
     expect(screen.getByLabelText(/^Title/)).toHaveValue('  My post ');
-    expect(screen.queryByText('Post published!')).not.toBeInTheDocument();
+    expect(onPublished).not.toHaveBeenCalled();
   });
 
   it('puts an unknown category (400 Category not found) on the category field', async () => {
