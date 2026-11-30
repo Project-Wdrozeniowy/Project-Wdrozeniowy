@@ -27,8 +27,11 @@ test('publishes a persisted post and casts, switches and retracts its vote throu
   const post = await response.json();
   expect(post.title).toBe(title);
   expect(post.content).toBe(content);
-  await expect(dialog.getByRole('status')).toContainText('Post published!');
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  // The dialog closes by itself, and a notice outside it says the post is published.
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.locator('[data-sonner-toast]').filter({ hasText: 'Post published!' })
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   const stored = await request.get(`${gatewayURL}/api/forum/posts/${post.slug}`);
