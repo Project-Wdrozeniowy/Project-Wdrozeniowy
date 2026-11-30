@@ -102,7 +102,8 @@ test('corrects rejected credentials and reconciles both tabs after each submissi
   const corrected = apiResponse(page, '/auth/login', 'POST');
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   expect((await corrected).status()).toBe(204);
-  await expect(page).toHaveURL(/\/$/);
+  // Signing in leads to `/`, which is the way to the forum, the main page.
+  await expect(page).toHaveURL(/\/forum$/);
   for (const tab of [page, other]) {
     // The name is in the account menu now, so check the menu says who is signed in.
     await tab.getByRole('button', { name: 'Account menu' }).click();

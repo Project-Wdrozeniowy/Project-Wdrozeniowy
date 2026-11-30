@@ -84,10 +84,14 @@ test('a tag on a real feed card opens the posts of that tag, with paging, Back, 
 
   // A category on top of the tag: the same posts in their own category, none in another.
   await page.goto(`/forum?tag=${tag}`);
+  // The topics are in the Filters list, which closes once a topic is chosen.
+  const filters = page.getByRole('button', { name: /^Filters/ });
+  await filters.click();
   await page.getByRole('button', { name: 'Gaming', exact: true }).click();
   await expect(page).toHaveURL(`/forum?tag=${tag}&topic=Gaming`);
   await expect(page.getByText(`No posts with the tag #${tag} in this topic yet.`)).toBeVisible();
   await expect(cards()).toHaveCount(0);
+  await filters.click();
   await page.getByRole('button', { name: 'AI / Tech', exact: true }).click();
   await expect(page).toHaveURL(`/forum?tag=${tag}&topic=AI+%2F+Tech`);
   await expect(cards()).toHaveCount(10);

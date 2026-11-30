@@ -15,7 +15,9 @@ async function destinationsReachable(page: Page, width: number, member: boolean)
   if (width >= 768) {
     // The page links are in the top bar, each with a name; focus lands on them in turn.
     const nav = page.getByRole('banner').getByRole('navigation');
-    for (const name of ['Home', 'Forum', 'Analytics']) {
+    // The forum is the main page: there is no separate Home link.
+    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0);
+    for (const name of ['Forum', 'Analytics']) {
       const link = nav.getByRole('link', { name, exact: true });
       await expect(link).toBeVisible();
       await link.focus();
@@ -24,9 +26,7 @@ async function destinationsReachable(page: Page, width: number, member: boolean)
   } else {
     // Below 768px the page links are a bottom bar, with the profile for a member.
     const bar = page.getByRole('navigation', { name: 'Main navigation' });
-    const names = member
-      ? ['Home', 'Forum', 'Analytics', 'Profile']
-      : ['Home', 'Forum', 'Analytics'];
+    const names = member ? ['Forum', 'Analytics', 'Profile'] : ['Forum', 'Analytics'];
     for (const name of names) {
       const link = bar.getByRole('link', { name, exact: true });
       await expect(link).toBeVisible();
@@ -61,7 +61,7 @@ test('the shell works for a guest at every width the design is compared at', asy
   for (const width of WIDTHS) {
     await test.step(`${width}px`, async () => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ['/', '/forum', '/dashboard']) {
+      for (const path of ['/forum', '/dashboard']) {
         await page.goto(path);
         await expect(page).toHaveURL(path);
         await destinationsReachable(page, width, false);
@@ -80,7 +80,7 @@ test('the shell works for a guest at every width the design is compared at', asy
         await expect(page.getByRole('link', { name: 'Sign up', exact: true })).toBeVisible();
         await page.keyboard.press('Escape');
       }
-      await page.goto('/');
+      await page.goto('/forum');
       await testInfo.attach(`guest-${width}.png`, {
         body: await page.screenshot(),
         contentType: 'image/png',
@@ -105,17 +105,17 @@ test('the shell works for a member with a very long name at every width, with a 
   for (const width of WIDTHS) {
     await test.step(`${width}px`, async () => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ['/', '/forum', '/dashboard', '/profile']) {
+      for (const path of ['/forum', '/dashboard', '/profile']) {
         await page.goto(path);
         await expect(page).toHaveURL(path);
         await destinationsReachable(page, width, true);
         await focusSearchIfShown(page, width);
         expect(await noSideScroll(page), `${path} scrolls sideways at ${width}px`).toBe(true);
-        if (path === '/' || path === '/forum') await createPostWhole(page);
+        if (path === '/forum') await createPostWhole(page);
       }
 
       // The account menu holds the long name without widening the page, and is reachable by keyboard.
-      await page.goto('/');
+      await page.goto('/forum');
       const menu = page.getByRole('button', { name: 'Account menu' });
       await menu.focus();
       await page.keyboard.press('Enter');

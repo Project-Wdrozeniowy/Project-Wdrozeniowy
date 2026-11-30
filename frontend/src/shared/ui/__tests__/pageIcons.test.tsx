@@ -10,7 +10,7 @@ describe('PAGE_ICONS', () => {
       unmount();
     }
     expect(Object.keys(PAGE_ICONS).sort()).toEqual(
-      ['/', '/dashboard', '/forum', '/notifications', '/profile', '/settings'].sort()
+      ['/dashboard', '/forum', '/notifications', '/profile', '/settings'].sort()
     );
   });
 });

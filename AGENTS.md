@@ -379,7 +379,7 @@ Defined in `frontend/tsconfig.json`. Always use `@/` for cross-module imports; r
 ```
 frontend/src/
   app/             ← App, router (routes, guards), layouts (root, auth, main), providers, config, styles
-  pages/           ← one slice per screen: home, forum, post, search, login, register, dashboard,
+  pages/           ← one slice per screen: forum, post, search, login, register, dashboard,
                      profile, settings, notifications, admin
   features/        ← user actions, form schemas and request mapping
   widgets/         ← reusable regions: header, sidebar, post-feed, consent-banner
@@ -421,7 +421,7 @@ docs/
 
 2. **Session cookie** — SESSION is host-only, HttpOnly, Path=/, SameSite=Strict, Secure outside explicit HTTP development and has no normal Max-Age/Expires. Idle is 60 minutes; absolute is 12 hours. Bootstrap reads GET /users/me. The shared transport obtains CSRF for unsafe requests. No Bearer/refresh flow or browser credential storage. See [session guide](docs/guides/sessions.md).
 
-3. **Forum feed and creation use real APIs** — home/forum read through `src/shared/api/forum/useForumPosts.ts`; `CreatePostForm` publishes through `POST /api/forum/posts` and invalidates feed queries. PWDRZ-81/111/101 delivered these paths, so E2E must exercise their real API flow. The post page shows the real post (`GET /forum/posts/{slug}`) and the feed links to it; adjacent comments, tag-list and category-management APIs remain provisional under their own tasks.
+3. **Forum feed and creation use real APIs** — the forum (the main page; `/` redirects to it) reads through `src/shared/api/forum/useForumPosts.ts`; `CreatePostForm` publishes through `POST /api/forum/posts` and invalidates feed queries. PWDRZ-81/111/101 delivered these paths, so E2E must exercise their real API flow. The post page shows the real post (`GET /forum/posts/{slug}`) and the feed links to it; adjacent comments, tag-list and category-management APIs remain provisional under their own tasks.
 
 4. **Redis** — provisioned in Docker Compose, not yet wired in application code. It is reserved for future integration; the first use case has not been selected. Do not remove it or the `depends_on` from compose as a documentation cleanup.
 

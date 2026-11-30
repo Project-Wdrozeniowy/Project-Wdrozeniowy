@@ -25,7 +25,7 @@ preserves the original comparison and route-organization evidence.
 | `shared/api/`, `shared/auth/`                  | Existing API/Query/Orval and memory-token/session infrastructure                       |
 | `shared/ui/`                                   | Reusable presentation, including the profile-load error used by profile and settings   |
 
-Page slices are home, forum, post, search, login, register, dashboard, profile,
+Page slices are forum, post, search, login, register, dashboard, profile,
 settings, notifications and admin. The post page shows the real post
 (`GET /forum/posts/{slug}`) with its comments below it, and the feed links to it; opening a post
 records no "opening" (that has its own rules, PWDRZ-186). The notification
@@ -36,7 +36,7 @@ activity) are shown as not available yet, and the sidebar card shows only counts
 (no followers yet). Screen-specific code
 stays in its page; dashboard charts and a page's feed are not promoted to widgets
 just because they are large. The shared post-feed presentation is genuinely
-consumed by both home and forum.
+consumed by the forum and the profile.
 
 The settings page has one URL per section (`/settings/profile`, `/settings/account`);
 `/settings` and any section that cannot be opened go to `/settings/profile`. The
@@ -61,10 +61,6 @@ src/
       __tests__/
     styles/globals.css
   pages/
-    home/
-      index.ts
-      ui/{HomePage,HomeFeed}.tsx
-      config/homeFeed.const.ts
     forum/
       index.ts
       ui/
@@ -105,8 +101,8 @@ router is not configured by filenames. The former `(auth)`, `(main)`,
 been removed from source. Components use the project's PascalCase filenames.
 
 The root `/` route composes RootLayout. Pathless AuthLayout/MainLayout routes
-select the frame without adding URL segments. The home page is an index route;
-`forum/:slug` is a dynamic segment. Pathless AuthGuard and ADMIN RoleGuard
+select the frame without adding URL segments. The index route `/` has no page: its loader redirects to `/forum`, the main page,
+keeping the query. `forum/:slug` is a dynamic segment. Pathless AuthGuard and ADMIN RoleGuard
 routes use Outlet directly, replacing two redundant wrapper-only layouts.
 All ten existing URLs and their redirect/initialization semantics are retained.
 
@@ -149,8 +145,8 @@ path, a reload and a direct address, as a guest and a member, on a desktop and a
 A post's tags come with the feed itself: every `PostSummaryDto` of `GET /forum/posts` carries a
 compact `tags` list (name and slug, at most five, A to Z; PWDRZ-183), so a card never fetches its
 post just to show tags. `toPostCardData` maps them, `PostTagLinks` renders each as a link to
-`/forum?tag=<slug>` (`tagHref`, the slug is encoded), and the same card is used on the forum, the
-home page and the profile.
+`/forum?tag=<slug>` (`tagHref`, the slug is encoded), and the same card is used on the forum and the
+profile.
 
 - **The feed of a tag** is `GET /forum/posts?tag=<slug>`; the tag, the topic and the page live in the
   URL, so it survives a reload and works with Back and Forward. A tag on top of a topic shows the
@@ -164,30 +160,41 @@ home page and the profile.
   it through paging, Back and Forward, a category, an unknown tag and "Show all posts"; it also
   checks that no single post is read for its tags.
 
-## Home feed and its order (PWDRZ-111)
+## The forum is the main page: filters and order (PWDRZ-111, merged with the home page)
 
-The home page shows the first page of the real feed (`GET /forum/posts`, mapped by
-`toPostCardData`), with "See all posts" to the forum. Its tabs are server orders, never a re-sort of
-the loaded posts:
+There is one page for the feed: the forum, `/forum`. The old home page is gone, and `/` (also an old
+`/?sort=top` link) redirects to `/forum` with the same query before anything is drawn, so bookmarks and
+shared links keep working. The menu has one entry, "Forum", with the home icon, and no separate Home.
 
-- **New** (the default, the bare address `/`) asks `sort=createdAt`: the newest post first.
-- **Top** (`/?sort=top`) asks `sort=voteScore`: the highest score first, of all time (there is no
-  time window in the contract).
-- **Hot** is shown as "Not available yet" and cannot be opened. A hot order needs a ranking
-  contract that does not exist: `lastActivityAt` moves only when a post is created or edited
-  (comments and votes do not touch it), so it would be "new" under another name, and
-  `GET /analytics/trending-posts` ranks by views, votes and comments but has no paging and none of
-  the card data. It is a backend and product decision with no ticket yet; the dependency is written
-  in `shared/constants/feedSort.const.ts`.
-- **Address, refresh and history.** The order is in the address, so a reload and a shared link keep
-  it. Picking a tab replaces the history entry (like the topic filter of the forum), so Back leaves
-  the page and does not walk through the tabs. An unknown or unavailable `?sort=` is New.
-- **Loading.** While another order loads, the posts of the previous one are not shown (they would
-  look like the new order): the feed query keeps its previous result only for the same topic, tag
-  and order.
-- **The forum** reads the same `?sort=` (from "See all posts", which keeps the order and the
-  paging); it has no picker but says which order it is in, with "Back to the usual order", and
-  without a usable order it is what it was (the most recent activity first). Merging the home page and the forum is a product decision, not made here.
+The page has the title with "Create Post", then under it the **Filters** button and the **Hot / New /
+Top** tabs, then the posts of the real feed (`GET /forum/posts`, mapped by `toPostCardData`) with their
+pages.
+
+- **Filters** (`FilterMenu`, `useDisclosure`) is a button that shows a list: today the topics. The button
+  says how many filters are applied (topic, tag, analytics dates, analytics category; the order and the
+  page are not filters) so a closed list does not hide one. It opens and closes with Enter or Space, closes
+  with Escape (the focus goes back to the button), on a tap outside and when the focus leaves it.
+  Choosing a topic applies it, closes the list and puts the focus back on the button; the page resets. The
+  chosen topic stays in view under the filters ("Topic: Gaming", "Show all topics"), like the tag and the
+  analytics filters, each with its way to clear it, and "Clear all filters" clears all of them and keeps
+  the order. An analytics category replaces the topic (they are one choice).
+- **The tabs are server orders**, never a re-sort of the loaded posts:
+  - **New** (the default, no `?sort=`) asks `sort=createdAt`: the newest post first. The forum used to open on
+    the most recent activity; it opens on New now, as the home page did.
+  - **Top** (`?sort=top`) asks `sort=voteScore`: the highest score first, of all time (there is no time
+    window in the contract).
+  - **Hot** is shown as "Not available yet" and cannot be opened. A hot order needs a ranking contract that
+    does not exist: `lastActivityAt` moves only when a post is created or edited (comments and votes do
+    not touch it), so it would be "new" under another name, and `GET /analytics/trending-posts` ranks by
+    views, votes and comments but has no paging and none of the card data. It is a backend and product
+    decision with no ticket yet; the dependency is written in `shared/constants/feedSort.const.ts`.
+- **Address, refresh and history.** The topic, tag, order and page are in the address, so a reload and a
+  shared link keep them. Picking a tab or a topic replaces the history entry, so Back leaves the page and
+  does not walk through the choices; a tab keeps every filter and drops the page. An unknown or
+  unavailable `?sort=` is New.
+- **Loading.** While another order or topic loads, the posts of the previous one are not shown (they would
+  look like the new choice): the feed query keeps its previous result only for the same topic, tag and
+  order.
 
 ## Post page and Markdown (PWDRZ-164)
 
@@ -250,7 +257,7 @@ member with a very long name and a focused search; `e2e/tests/shell.spec.ts` hol
 (every page link reachable by pointer and keyboard, "Create Post" whole on screen, the logo link
 named "Orbita", and no horizontal scroll). Decisions:
 
-- **Page links.** From 768px they are in the top bar with an icon each (Home, Forum, Analytics);
+- **Page links.** From 768px they are in the top bar with an icon each (Forum, which has the home icon, and Analytics);
   below 768px they are the bottom bar, with the profile for a member. The logo link is named by
   its visible text at every width.
 - **User actions.** A member has the theme toggle, the notification bell and one account menu
@@ -326,7 +333,7 @@ never shown. The buttons show a busy state while a request runs.
 - **Cast, switch, retract.** The same direction again retracts (`DELETE /forum/votes/{id}`), anything
   else casts (the server switches an existing vote). A cast answers with the new score. A retract
   answers 204, so the score is computed and then confirmed by a reload of the lists.
-- **One cache answer for every copy.** The feed (and the Home feed), the profile's list of posts and
+- **One cache answer for every copy.** The feed, the profile's list of posts and
   the post page all get the same outcome, so they agree without a reload.
 - **One request at a time per post.** A column asks the mutation cache at the click
   (`queryClient.isMutating` with `votePostMutationKey`), not the last render: a double click
@@ -608,7 +615,7 @@ Verification lives in the adjacent helper/component/transport/router tests and
 `e2e/tests/analytics-drilldown.spec.ts` on the managed migrated stack. Execution evidence and source
 revisions are recorded in `docs/agent-task-backlog/pwdrz-185-execution.md`.
 
-## Home sort tabs: the size of the design
+## Sort tabs: the size of the design
 
 The Hot/New/Top bar follows Figma Home: desktop (dark, node `25:10`) and mobile (light, `258:489`). A 36px
 bar with 3px of padding and no gap, tabs 29px high, 14px semibold text; the tabs have 8px at the sides plus
@@ -621,7 +628,7 @@ disabled control is exempt from the contrast target, and it is named for assisti
 
 **Deviations from the design** (to be approved, not a 1:1 match): in the dark theme the selected tab has a
 filled background where Figma shows only a brighter label (a control needs a visible mark in both themes),
-and the unselected dark label is `fg-muted`, not `#94a3b8`. `e2e/tests/home-sort.spec.ts` reads the sizes
+and the unselected dark label is `fg-muted`, not `#94a3b8`. `e2e/tests/forum-sort-filters.spec.ts` reads the sizes
 and colours from the real layout at both widths and in both themes.
 
 ## Dashboard: the most active posts (PWDRZ-175)

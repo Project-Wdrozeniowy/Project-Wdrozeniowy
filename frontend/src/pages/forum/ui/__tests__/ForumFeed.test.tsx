@@ -113,7 +113,7 @@ describe('ForumFeed – data flow', () => {
     expect(await screen.findByText('Post 3')).toBeInTheDocument();
     expect(list).toHaveBeenCalledTimes(1);
     expect(list).toHaveBeenCalledWith(
-      { page: 0, size: 10, sort: 'lastActivityAt', categorySlug: undefined, tag: undefined },
+      { page: 0, size: 10, sort: 'createdAt', categorySlug: undefined, tag: undefined },
       // The feed shows its own fixed message, so the global toast (which prints server text) is off.
       expect.objectContaining({ skipErrorToast: true, signal: expect.any(AbortSignal) })
     );
@@ -412,32 +412,44 @@ describe('ForumFeed – topic filter', () => {
     );
   });
 
-  it('puts the topic in the URL and resets the page', async () => {
-    search = 'page=3';
-    list.mockResolvedValue(pageOf([5], { page: 2, totalPages: 4, totalElements: 31 }));
-    renderFeed();
-    await screen.findByText('Post 5');
-
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Science' }));
-
-    expect(mockReplace).toHaveBeenCalledWith('/forum?topic=Science', {
-      replace: true,
-      preventScrollReset: true,
-    });
-  });
-
-  it('removes the topic when All is selected but keeps unrelated parameters', async () => {
-    search = 'topic=Science&utm=x';
+  it('says the feed is limited to the topic, with a way back that keeps the rest', async () => {
+    search = 'topic=Gaming&sort=top&tag=react&page=2';
     list.mockResolvedValue(pageOf([1]));
     renderFeed();
+
+    expect(await screen.findByText('Gaming', { selector: 'span' })).toBeInTheDocument();
+    // The way back drops the topic and the page, and keeps the order and the tag.
+    expect(screen.getByRole('link', { name: 'Show all topics' })).toHaveAttribute(
+      'href',
+      '/forum?sort=top&tag=react'
+    );
+  });
+
+  it.each([null, 'All', 'Nonsense'])('shows no topic line for ?topic=%s', async (value) => {
+    search = value === null ? '' : `topic=${value}`;
+    list.mockResolvedValue(pageOf([1]));
+    renderFeed();
+
     await screen.findByText('Post 1');
+    expect(screen.queryByText(/^Topic:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Show all topics' })).toBeNull();
+  });
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'All' }));
+  it('does not show the topic line for an analytics category, which replaces the topic', async () => {
+    search = 'categoryId=4&categoryName=Gaming';
+    list.mockResolvedValue(pageOf([1]));
+    renderFeed();
 
-    expect(mockReplace).toHaveBeenCalledWith('/forum?utm=x', {
-      replace: true,
-      preventScrollReset: true,
-    });
+    await screen.findByText('Post 1');
+    expect(screen.queryByText(/^Topic:/)).not.toBeInTheDocument();
+  });
+
+  it('has no topic buttons: they are in the filters list above the feed', async () => {
+    list.mockResolvedValue(pageOf([1]));
+    renderFeed();
+
+    await screen.findByText('Post 1');
+    expect(screen.queryByRole('button', { name: 'Science' })).not.toBeInTheDocument();
   });
 });
 
@@ -647,20 +659,6 @@ describe('ForumFeed – tag filter', () => {
     expect(mockPush).toHaveBeenCalledWith('/forum?tag=react&page=2');
   });
 
-  it('keeps the tag in the URL when the topic changes', async () => {
-    search = 'tag=react&page=2';
-    list.mockResolvedValue(pageOf([4], { page: 1, totalPages: 2, totalElements: 12 }));
-    renderFeed();
-    await screen.findByText('Post 4');
-
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Gaming' }));
-
-    expect(mockReplace).toHaveBeenCalledWith('/forum?tag=react&topic=Gaming', {
-      replace: true,
-      preventScrollReset: true,
-    });
-  });
-
   it('says so for an unknown or empty tag instead of showing other posts', async () => {
     search = 'tag=no-such-tag';
     list.mockResolvedValue(pageOf([], { page: 0, totalPages: 0, totalElements: 0 }));
@@ -756,7 +754,7 @@ describe('ForumFeed – analytics selection cache', () => {
   });
 });
 
-describe('ForumFeed – the order from the home page', () => {
+describe('ForumFeed – the order of the sort tabs', () => {
   it.each([
     ['new', 'createdAt'],
     ['top', 'voteScore'],
@@ -770,34 +768,21 @@ describe('ForumFeed – the order from the home page', () => {
   });
 
   it.each([null, 'nonsense', 'hot', 'lastActivityAt'])(
-    "keeps the forum's own order for ?sort=%s",
+    'shows the newest posts first for ?sort=%s',
     async (value) => {
       list.mockResolvedValue(pageOf([1]));
       search = value === null ? '' : `sort=${value}`;
       renderFeed();
 
       await screen.findByText('Post 1');
-      // Without a usable order in the address the forum is what it was.
-      expect(list.mock.calls[0][0]).toEqual(expect.objectContaining({ sort: 'lastActivityAt' }));
+      // New is the order of a feed with no usable order in the address, as the tabs show it.
+      expect(list.mock.calls[0][0]).toEqual(expect.objectContaining({ sort: 'createdAt' }));
     }
   );
 
-  it('says which order the feed is in, and offers the way back to the usual one', async () => {
+  it('has no order notice: the tabs above the feed say which order it is in', async () => {
     list.mockResolvedValue(pageOf([1]));
     search = 'topic=Gaming&sort=top&page=2';
-    renderFeed();
-
-    expect(await screen.findByText('The highest score first, of all time')).toBeInTheDocument();
-    // The way back drops the order and the page and keeps the rest.
-    expect(screen.getByRole('link', { name: 'Back to the usual order' })).toHaveAttribute(
-      'href',
-      '/forum?topic=Gaming'
-    );
-  });
-
-  it.each([null, 'nonsense', 'hot'])('shows no order notice for ?sort=%s', async (value) => {
-    list.mockResolvedValue(pageOf([1]));
-    search = value === null ? '' : `sort=${value}`;
     renderFeed();
 
     await screen.findByText('Post 1');

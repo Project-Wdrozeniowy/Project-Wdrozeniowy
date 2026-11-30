@@ -1,4 +1,4 @@
-import { feedSortHref, feedSortToApi, openFeedSort, parseFeedSort } from '@/shared/lib/feedSort';
+import { feedSortToApi, openFeedSort, parseFeedSort } from '@/shared/lib/feedSort';
 
 describe('parseFeedSort', () => {
   it.each(['new', 'top'])('reads %s', (id) => {
@@ -34,19 +34,5 @@ describe('feedSortToApi', () => {
 
   it('refuses an order with no API sort, instead of sending a made-up one', () => {
     expect(() => feedSortToApi('hot' as never)).toThrow();
-  });
-});
-
-describe('feedSortHref', () => {
-  it('puts the order in the address', () => {
-    expect(feedSortHref('/', 'top')).toBe('/?sort=top');
-    expect(feedSortHref('/forum', 'new')).toBe('/forum?sort=new');
-  });
-
-  it('gives a link that parseFeedSort reads back as the same order', () => {
-    for (const id of ['new', 'top'] as const) {
-      const value = new URL(feedSortHref('/', id), 'http://test').searchParams.get('sort');
-      expect(parseFeedSort(value)).toBe(id);
-    }
   });
 });

@@ -44,4 +44,3 @@ export const DEFAULT_FEED_SORT: OpenFeedSortId = 'new';
 export const FEED_SORT_PARAM = 'sort';
 export const FEED_SORT_LABEL = 'Sort posts';
 export const FEED_SORT_UNAVAILABLE_LABEL = 'Not available yet';
-export const FEED_SORT_CLEAR_LABEL = 'Back to the usual order';

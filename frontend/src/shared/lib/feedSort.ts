@@ -1,4 +1,4 @@
-import { DEFAULT_FEED_SORT, FEED_SORTS, FEED_SORT_PARAM } from '@/shared/constants/feedSort.const';
+import { DEFAULT_FEED_SORT, FEED_SORTS } from '@/shared/constants/feedSort.const';
 import type { OpenFeedSortId } from '@/shared/constants/feedSort.const';
 import type { ListPostsSort } from '@/shared/api/generated/models/listPostsSort.dto';
 
@@ -18,9 +18,4 @@ export function feedSortToApi(id: OpenFeedSortId): ListPostsSort {
   const found = FEED_SORTS.find((sort) => sort.id === id);
   if (found?.available) return found.apiSort;
   throw new Error(`The order ${id} has no API sort`);
-}
-
-/** `path` with the order of the feed. */
-export function feedSortHref(path: string, id: OpenFeedSortId): string {
-  return `${path}?${FEED_SORT_PARAM}=${id}`;
 }

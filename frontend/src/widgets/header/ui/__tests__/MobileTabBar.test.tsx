@@ -22,7 +22,8 @@ describe('MobileTabBar', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    // The forum is the main page: one link for it, with the home icon, and no separate Home.
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Forum' })).toHaveAttribute('href', '/forum');
     expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute('href', '/dashboard');
     expect(screen.queryByRole('link', { name: 'Profile' })).not.toBeInTheDocument();
@@ -42,13 +43,18 @@ describe('MobileTabBar', () => {
     render(<MobileTabBar />);
 
     expect(screen.getByRole('link', { name: 'Forum' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Analytics' })).not.toHaveAttribute('aria-current');
   });
 
-  it('marks only the home page for "/"', () => {
-    render(<MobileTabBar />);
+  it('marks the forum for its own page, and nothing for another one', () => {
+    pathname = '/forum';
+    const { unmount } = render(<MobileTabBar />);
+    expect(screen.getByRole('link', { name: 'Forum' })).toHaveAttribute('aria-current', 'page');
+    unmount();
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    pathname = '/dashboard';
+    render(<MobileTabBar />);
     expect(screen.getByRole('link', { name: 'Forum' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute('aria-current', 'page');
   });
 });
