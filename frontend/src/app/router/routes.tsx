@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router';
+import { Outlet, replace } from 'react-router';
 import type { RouteObject } from 'react-router';
 import RootLayout from '@/app/layouts/RootLayout';
 import AuthLayout from '@/app/layouts/AuthLayout';
@@ -33,8 +33,12 @@ export const routes: RouteObject[] = [
         Component: MainLayout,
         children: [
           {
+            // The forum is the main page: `/` (and an old `/?sort=top` link) lead to it with the
+            // same query (not a fragment: a router loader is never given one), before anything is
+            // drawn. It replaces the entry: with a pushed one, Back
+            // from the forum would land on `/` and be sent forward again.
             index: true,
-            lazy: async () => ({ Component: (await import('@/pages/home')).HomePage }),
+            loader: ({ request }) => replace(`/forum${new URL(request.url).search}`),
           },
           {
             path: 'forum',

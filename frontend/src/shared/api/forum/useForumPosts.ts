@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { FEED_PAGE_SIZE, FEED_SORT } from '@/shared/api/forum/feedQuery.const';
+import { FEED_PAGE_SIZE } from '@/shared/api/forum/feedQuery.const';
 import { getListPostsQueryOptions } from '@/shared/api/generated/orbita.api';
 import type { ListPostsSort } from '@/shared/api/generated/models/listPostsSort.dto';
 import type { ListPostsParams } from '@/shared/api/generated/models/listPostsParams.dto';
@@ -13,8 +13,8 @@ interface FeedQuery extends Pick<
   categorySlug?: string;
   /** Only posts that carry this tag (its slug). */
   tag?: string;
-  /** The order, as the API names it. The feed's own order when it is left out. */
-  sort?: ListPostsSort;
+  /** The order, as the API names it: always the one the sort tabs picked. */
+  sort: ListPostsSort;
 }
 
 /**
@@ -25,7 +25,7 @@ interface FeedQuery extends Pick<
  * ForumFeed must never render that result's posts as if they were the new page.
  */
 export function useForumPosts(
-  { page, categorySlug, tag, sort = FEED_SORT, ...filters }: FeedQuery,
+  { page, categorySlug, tag, sort, ...filters }: FeedQuery,
   enabled = true
 ) {
   return useQuery({

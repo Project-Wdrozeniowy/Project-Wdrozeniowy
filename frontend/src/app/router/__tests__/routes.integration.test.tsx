@@ -69,6 +69,27 @@ it.each(['/login', '/register', '/', '/forum?tag=react&page=2', '/search?q=react
     expect(router.state.location.search).toBe(new URL(path, 'http://test').search);
   }
 );
+it.each([
+  ['/', '/forum'],
+  ['/?sort=top', '/forum?sort=top'],
+  ['/?topic=Gaming&sort=top&page=2', '/forum?topic=Gaming&sort=top&page=2'],
+])('opens the forum, the main page, for %s as %s, with the same query', async (path, expected) => {
+  const router = await open(path);
+  await waitFor(() => expect(router.state.navigation.state).toBe('idle'));
+  const { pathname, search } = router.state.location;
+  expect(pathname + search).toBe(expected);
+  // The redirect replaces `/`, so Back does not return to a page that only redirects.
+  expect(router.state.historyAction).toBe('REPLACE');
+});
+
+it('has no Home page: `/` is only the way to the forum', () => {
+  const root = routes[0].children?.find((route) => route.children?.some((child) => child.index));
+  const index = root?.children?.find((child) => child.index);
+  expect(index?.loader).toBeTypeOf('function');
+  expect(index?.Component).toBeUndefined();
+  expect(index?.lazy).toBeUndefined();
+});
+
 it.each(['/login', '/register'])(
   'every link on %s leads to a page that exists (no dead ends)',
   async (path) => {
@@ -219,7 +240,8 @@ it('rejects the admin page for an ordinary authenticated user', async () => {
     throw new Error('Network is isolated in this routing test');
   });
   const router = await open('/admin');
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  // The guard sends the user to `/`, which leads to the forum, the main page.
+  await waitFor(() => expect(router.state.location.pathname).toBe('/forum'));
   expect(screen.queryByText('Admin Dashboard')).not.toBeInTheDocument();
 });
 it('renders a client not-found view with a way home', async () => {

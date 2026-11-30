@@ -1,11 +1,4 @@
-import {
-  BellIcon,
-  ChartBarIcon,
-  CommentIcon,
-  HomeIcon,
-  SettingsIcon,
-  UserIcon,
-} from '@/shared/ui/icons';
+import { BellIcon, ChartBarIcon, HomeIcon, SettingsIcon, UserIcon } from '@/shared/ui/icons';
 
 /**
  * The icon of each page the shell links to, by its address. One table for the top bar, the bottom
@@ -13,8 +6,8 @@ import {
  * keys cannot lack an icon; the compiler says so.
  */
 export const PAGE_ICONS = {
-  '/': HomeIcon,
-  '/forum': CommentIcon,
+  // The forum is the main page of the app: it has the home icon (`/` leads to it).
+  '/forum': HomeIcon,
   '/dashboard': ChartBarIcon,
   '/profile': UserIcon,
   '/notifications': BellIcon,

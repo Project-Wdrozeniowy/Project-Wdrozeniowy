@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import type { FocusEvent, KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/shared/lib/cn';
+import { useDisclosure } from '@/shared/lib/useDisclosure';
 import { UserIcon } from '@/shared/ui/icons';
 import { ACCOUNT_MENU_LABEL } from './header.const';
 import type { UserProfileDto as UserProfile } from '@/shared/api/generated/models/userProfileDto.dto';
@@ -28,49 +27,14 @@ export default function AccountMenu({
   logout,
   className,
 }: AccountMenuProps) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // A tap or click outside closes it. Touch browsers (Safari) do not focus a tapped button, so the
-  // blur event alone cannot tell a tap outside from a tap on one of the items.
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
-
-  function close() {
-    setOpen(false);
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape' && open) {
-      close();
-      buttonRef.current?.focus();
-    }
-  }
-
-  // Keyboard users tabbing past the last item. A blur with no target (touch) is not an answer.
-  function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
-  }
+  const { open, toggle, close, panelId, buttonRef, containerProps } = useDisclosure();
 
   return (
-    <div
-      ref={containerRef}
-      className={cn('relative', className)}
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
-    >
+    <div {...containerProps} className={cn('relative', className)}>
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={ACCOUNT_MENU_LABEL}

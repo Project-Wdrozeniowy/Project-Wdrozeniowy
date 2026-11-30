@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import type { AxiosInstance } from 'axios';
 import { vi } from 'vitest';
@@ -103,12 +102,11 @@ describe('ForumFeed over the real API client', () => {
     expect(mock.history.get.find((call) => call.url === '/forum/posts')?.params).toEqual({
       page: 1,
       size: 10,
-      sort: 'lastActivityAt',
+      sort: 'createdAt',
       createdFrom: '2026-10-10T00:00:00Z',
       createdTo: '2026-10-11T00:00:00Z',
       categoryId: 2,
     });
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('does not fetch an unfiltered feed for an invalid link and offers to clear it', async () => {
@@ -139,24 +137,6 @@ describe('ForumFeed over the real API client', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('replaces the analytics category when choosing a topic, keeping dates and independent filters', async () => {
-    search =
-      'categoryId=42&uncategorized=false&categoryName=Old&createdFrom=2026-10-10T00:00:00Z&tag=java&sort=new&page=2';
-    mock.onGet('/forum/categories').reply(200, []);
-    mock.onGet('/forum/posts').reply(200, REAL_PAGE);
-    renderFeed();
-    await screen.findByText('Gaming post 3');
-    // URL mutation/history is also exercised with a real router in the drill-down journey suite.
-    await userEvent.click(screen.getByRole('button', { name: 'Gaming' }));
-    const url = new URL(navigate.mock.calls.at(-1)![0], 'https://orbita.example');
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      createdFrom: '2026-10-10T00:00:00Z',
-      tag: 'java',
-      sort: 'new',
-      topic: 'Gaming',
-    });
-  });
-
   it('sends the documented query string and renders the real response shape', async () => {
     mock.onGet('/forum/posts').reply(200, REAL_PAGE);
     renderFeed();
@@ -172,7 +152,7 @@ describe('ForumFeed over the real API client', () => {
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
 
     expect(mock.history.get).toHaveLength(1);
-    expect(mock.history.get[0].params).toEqual({ page: 0, size: 10, sort: 'lastActivityAt' });
+    expect(mock.history.get[0].params).toEqual({ page: 0, size: 10, sort: 'createdAt' });
   });
 
   it('adds the category slug for a topic and the 0-based page for ?page=', async () => {
@@ -184,7 +164,7 @@ describe('ForumFeed over the real API client', () => {
     expect(mock.history.get[0].params).toEqual({
       page: 1,
       size: 10,
-      sort: 'lastActivityAt',
+      sort: 'createdAt',
       categorySlug: 'gaming',
     });
   });

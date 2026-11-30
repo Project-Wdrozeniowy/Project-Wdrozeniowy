@@ -128,12 +128,17 @@ test('SPA: query pagination, history and category filters survive navigation and
   await expect(page).toHaveURL(`/forum?tag=${tag}`);
   await page.goForward();
   await expect(page).toHaveURL(`/forum?tag=${tag}&page=2`);
+  // The topics are in the Filters list: open it, choose Gaming by keyboard, and the focus returns.
+  const filters = page.getByRole('button', { name: /^Filters/ });
+  await filters.focus();
+  await filters.press('Enter');
   const gaming = page.getByRole('button', { name: 'Gaming', exact: true });
   await gaming.focus();
   await gaming.press('Enter');
-  await expect(gaming).toBeFocused();
+  await expect(filters).toBeFocused();
   await expect(page).toHaveURL(`/forum?tag=${tag}&topic=Gaming`);
   await page.reload();
+  await filters.press('Enter');
   await expect(page.getByRole('button', { name: 'Gaming', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true'
@@ -150,7 +155,7 @@ test('SPA: query pagination, history and category filters survive navigation and
   await expect(page.getByRole('heading', { name: 'Forum', exact: true })).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL('/forum#spike-anchor');
-  await page.getByRole('banner').getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Analytics', exact: true }).click();
   await page.getByRole('banner').getByRole('link', { name: 'Forum', exact: true }).click();
   await expect(page.locator('main').first()).toBeFocused();
 });
@@ -191,7 +196,8 @@ test('SPA: guest and user guards, same-origin session cookies and protected relo
     await expect(page).toHaveURL(path);
   }
   await page.goto('/admin');
-  await expect(page).toHaveURL('/');
+  // The guard sends the user to `/`, which leads to the forum, the main page.
+  await expect(page).toHaveURL('/forum');
   await expect(page.getByRole('heading', { name: 'Admin Dashboard' })).toHaveCount(0);
   expect(
     await page.evaluate(() =>
