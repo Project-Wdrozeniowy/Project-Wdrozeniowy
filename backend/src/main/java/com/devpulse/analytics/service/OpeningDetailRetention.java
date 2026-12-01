@@ -35,14 +35,18 @@ import java.time.temporal.ChronoUnit;
 @Component
 public class OpeningDetailRetention {
 
+    private static final String CLEANUP_CRON_PROPERTY = "${app.analytics.opening-detail-cleanup-cron:0 0 * * * *}";
+
     private final AnalyticsRepository analyticsRepository;
     private final Clock clock;
     private final Duration retention;
     private final int batchSize;
+    private final String cleanupCron;
 
     public OpeningDetailRetention(AnalyticsRepository analyticsRepository, Clock clock,
                                   @Value("${app.analytics.opening-detail-retention:30d}") Duration retention,
-                                  @Value("${app.analytics.opening-detail-batch-size:1000}") int batchSize) {
+                                  @Value("${app.analytics.opening-detail-batch-size:1000}") int batchSize,
+                                  @Value(CLEANUP_CRON_PROPERTY) String cleanupCron) {
         if (retention.isNegative() || retention.isZero()) {
             throw new IllegalArgumentException("app.analytics.opening-detail-retention must be positive");
         }
@@ -53,6 +57,15 @@ public class OpeningDetailRetention {
         this.clock = clock;
         this.retention = retention;
         this.batchSize = batchSize;
+        this.cleanupCron = cleanupCron;
+    }
+
+    public Duration detailRetention() {
+        return retention;
+    }
+
+    public boolean scheduledCleanupEnabled() {
+        return !Scheduled.CRON_DISABLED.equals(cleanupCron);
     }
 
     /** The instant, in UTC and to the millisecond, before which openings no longer name their reader. */
@@ -62,7 +75,7 @@ public class OpeningDetailRetention {
     }
 
     /** Scheduled entry point of {@link #clearExpiredDetails()}. */
-    @Scheduled(cron = "${app.analytics.opening-detail-cleanup-cron:0 0 * * * *}")
+    @Scheduled(cron = CLEANUP_CRON_PROPERTY)
     public void scheduledCleanup() {
         clearExpiredDetails();
     }
