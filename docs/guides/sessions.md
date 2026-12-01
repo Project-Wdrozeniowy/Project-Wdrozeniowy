@@ -89,7 +89,7 @@ as guests. Existing service ownership checks remain authoritative.
 | POST `/forum/votes`; DELETE `/forum/votes/{id}`                                                                                           | Authenticated; vote owner rules                                       |
 | PUT/DELETE `/forum/posts/{slug}/subscription`                                                                                             | Authenticated; current user's subscription                            |
 | GET `/notifications`; PATCH `/notifications/read-all`, `/notifications/{id}/read`; DELETE `/notifications/{id}`                           | Authenticated recipient only                                          |
-| POST `/ai/suggest-tags`; GET `/analytics/me`                                                                                              | Authenticated; existing service validation                            |
+| POST `/ai/suggest-tags`; GET `/analytics/me`, `/analytics/me/activity`                                                                    | Authenticated; existing service validation                            |
 | GET `/analytics/posts/{id}`                                                                                                               | ADMIN or MODERATOR                                                    |
 | GET `/analytics/summary`, `/analytics/trends`, `/admin/ping`                                                                              | ADMIN                                                                 |
 
@@ -101,7 +101,8 @@ exclusive `generatedAt`. Counts use creation time and current visibility.
 Published and locked posts qualify. Visible authored comments qualify only when
 reachable in a public thread, including replies below deleted placeholders.
 Posts and comments created before opt-in can qualify. The summary includes no
-private activity and has no effect on `/analytics/me` or ordinary profile access.
+private activity and has no effect on `/analytics/me`, `/analytics/me/activity` or ordinary
+profile access.
 
 Public summary success and unavailable responses have `Cache-Control: no-store`
 and no validators. Private, missing and inactive profiles receive the same `404`.

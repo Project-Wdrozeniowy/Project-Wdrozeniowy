@@ -14,7 +14,9 @@ import com.devpulse.analytics.dto.PublicCategoryDistributionDto;
 import com.devpulse.analytics.dto.PublicCategoryDto;
 import com.devpulse.analytics.dto.PublicCategoryShareDto;
 import com.devpulse.analytics.dto.TrendDataPointDto;
+import com.devpulse.analytics.dto.UserActivityDayDto;
 import com.devpulse.analytics.dto.UserActivitySummaryDto;
+import com.devpulse.analytics.dto.UserActivityTrendDto;
 import com.devpulse.analytics.repository.AnalyticsRepository;
 import com.devpulse.auth.entity.User;
 import com.devpulse.auth.util.AuthenticatedUserResolver;
@@ -79,6 +81,13 @@ import java.util.stream.Collectors;
  *       the public activity. Days that ended before openings were collected
  *       ({@code analytics_collection_starts}) are not measured and have no
  *       figure, unlike a measured day without openings, which counts 0.</li>
+ *   <li>The caller's daily activity is for the caller only, over the window
+ *       of the public activity. It counts the caller's records that count in
+ *       their activity summary now, by creation time: public posts and visible
+ *       comments, so taking one out removes it from its day too. History
+ *       starts at the creation of the account, or at an older counted record;
+ *       days that ended before it are not measured and have no figures. It
+ *       does not depend on the public profile summary preference.</li>
  * </ul>
  */
 @Service
@@ -127,6 +136,40 @@ public class AnalyticsService {
                 .totalUpvotesReceived(Math.toIntExact(activity.upvotesReceived()))
                 .totalDownvotesReceived(Math.toIntExact(activity.downvotesReceived()))
                 .lastActivityAt(activity.lastActivityAt())
+                .build();
+    }
+
+    /**
+     * The caller's own posts and comments per UTC day over the last
+     * {@code period} UTC days. Days that ended before the caller's history
+     * started are not measured.
+     *
+     * @throws AppException HTTP 400 for an unknown period
+     */
+    @Transactional(readOnly = true)
+    public UserActivityTrendDto myActivityTrend(String period) {
+        PublicWindow window = publicWindow(period);
+        User caller = currentUser.currentUser();
+        OffsetDateTime historyStart = analyticsRepository.userHistoryStart(caller.getId());
+        List<UserActivityDayDto> days = analyticsRepository
+                .userDailyActivity(caller.getId(), window.firstDay(), window.lastDay())
+                .stream()
+                .map(day -> {
+                    boolean measured = measured(day.date(), historyStart);
+                    return new UserActivityDayDto(day.date(), measured,
+                            measured ? day.posts() : null, measured ? day.comments() : null);
+                })
+                .toList();
+        List<UserActivityDayDto> measuredDays = days.stream().filter(UserActivityDayDto::isMeasured).toList();
+        return UserActivityTrendDto.builder()
+                .period(period)
+                .windowStart(window.start())
+                .windowEnd(window.end())
+                .generatedAt(window.now())
+                .collectedFrom(historyStart.withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.MILLIS))
+                .postsInWindow(measuredDays.stream().mapToLong(UserActivityDayDto::getPosts).sum())
+                .commentsInWindow(measuredDays.stream().mapToLong(UserActivityDayDto::getComments).sum())
+                .days(days)
                 .build();
     }
 
@@ -314,8 +357,7 @@ public class AnalyticsService {
                 .dailyPostOpenings(post.getId(), window.firstDay(), window.lastDay())
                 .entrySet().stream()
                 .map(day -> {
-                    boolean measured = AnalyticsRepository.startOfUtcDay(day.getKey().plusDays(1))
-                            .isAfter(collectedFrom);
+                    boolean measured = measured(day.getKey(), collectedFrom);
                     return new PostOpeningDayDto(day.getKey(), measured, measured ? day.getValue() : null);
                 })
                 .toList();
@@ -330,6 +372,15 @@ public class AnalyticsService {
                         .mapToLong(PostOpeningDayDto::getOpenings).sum())
                 .days(days)
                 .build();
+    }
+
+    /**
+     * Whether {@code day} is measured for figures available from
+     * {@code availableFrom} on: it is when it ends after that instant, so the
+     * day they become available counts from then.
+     */
+    static boolean measured(LocalDate day, OffsetDateTime availableFrom) {
+        return AnalyticsRepository.startOfUtcDay(day.plusDays(1)).isAfter(availableFrom);
     }
 
     /** {@code current} against {@code previous}; the percentage is null when {@code previous} is 0. */

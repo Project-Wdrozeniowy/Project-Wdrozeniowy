@@ -39,6 +39,8 @@ public class AnalyticsRepository {
 
     private static final String PUBLIC_POST = "status IN ('PUBLISHED', 'LOCKED')";
 
+    private static final String VISIBLE_COMMENT = "status = 'VISIBLE'";
+
     /**
      * Opening rows that still identify someone: openings and the GET-based
      * reads V10 kept, with a reader, an address or metadata. Matches the
@@ -76,6 +78,10 @@ public class AnalyticsRepository {
     public record PublicDay(LocalDate date, long posts, long comments) {
     }
 
+    /** One user's public posts and visible comments created on one UTC day. */
+    public record UserDay(LocalDate date, long posts, long comments) {
+    }
+
     /**
      * Public posts of one category created in a window; {@code categoryId},
      * {@code slug} and {@code name} are null for the posts without a category.
@@ -96,7 +102,7 @@ public class AnalyticsRepository {
         return jdbc.queryForObject("""
                 SELECT
                   (SELECT count(*) FROM posts WHERE user_id = ? AND %1$s) AS posts,
-                  (SELECT count(*) FROM comments WHERE user_id = ? AND status = 'VISIBLE') AS comments,
+                  (SELECT count(*) FROM comments WHERE user_id = ? AND %2$s) AS comments,
                   (SELECT count(*) FROM votes WHERE user_id = ?) AS votes_cast,
                   (SELECT count(*) FROM votes v
                      LEFT JOIN posts p ON p.id = v.post_id
@@ -109,11 +115,57 @@ public class AnalyticsRepository {
                   GREATEST((SELECT max(created_at) FROM posts WHERE user_id = ?),
                            (SELECT max(created_at) FROM comments WHERE user_id = ?),
                            (SELECT max(updated_at) FROM votes WHERE user_id = ?)) AS last_activity
-                """.formatted(PUBLIC_POST),
+                """.formatted(PUBLIC_POST, VISIBLE_COMMENT),
                 (rs, row) -> new UserActivity(rs.getLong("posts"), rs.getLong("comments"), rs.getLong("votes_cast"),
                         rs.getLong("upvotes"), rs.getLong("downvotes"),
                         rs.getObject("last_activity", OffsetDateTime.class)),
                 userId, userId, userId, userId, userId, userId, userId, userId, userId, userId);
+    }
+
+    /**
+     * One row per UTC day from {@code firstDay} to {@code lastDay}, both
+     * included, oldest first; days without records count 0. Counts the
+     * user's records that count in {@link #userActivity} now, by creation
+     * time: public posts and visible comments.
+     */
+    public List<UserDay> userDailyActivity(long userId, LocalDate firstDay, LocalDate lastDay) {
+        Timestamp start = Timestamp.from(startOfUtcDay(firstDay).toInstant());
+        Timestamp end = Timestamp.from(startOfUtcDay(lastDay.plusDays(1)).toInstant());
+        return jdbc.query("""
+                WITH post_days AS (
+                  SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS n
+                  FROM posts
+                  WHERE user_id = ? AND %1$s AND created_at >= ? AND created_at < ?
+                  GROUP BY 1
+                ), comment_days AS (
+                  SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS n
+                  FROM comments
+                  WHERE user_id = ? AND %2$s AND created_at >= ? AND created_at < ?
+                  GROUP BY 1
+                )
+                SELECT d.day::date AS day, coalesce(p.n, 0) AS posts, coalesce(c.n, 0) AS comments
+                FROM generate_series(?::date, ?::date, interval '1 day') AS d(day)
+                LEFT JOIN post_days p ON p.day = d.day::date
+                LEFT JOIN comment_days c ON c.day = d.day::date
+                ORDER BY d.day
+                """.formatted(PUBLIC_POST, VISIBLE_COMMENT),
+                (rs, row) -> new UserDay(rs.getObject("day", LocalDate.class),
+                        rs.getLong("posts"), rs.getLong("comments")),
+                userId, start, end, userId, start, end, Date.valueOf(firstDay), Date.valueOf(lastDay));
+    }
+
+    /**
+     * When the user's history starts: the creation of the account, or the
+     * creation of their oldest record that counts in {@link #userActivity}
+     * if that is older, so that no counted record falls before it.
+     */
+    public OffsetDateTime userHistoryStart(long userId) {
+        return jdbc.queryForObject("""
+                SELECT LEAST(u.created_at,
+                             (SELECT min(created_at) FROM posts WHERE user_id = u.id AND %1$s),
+                             (SELECT min(created_at) FROM comments WHERE user_id = u.id AND %2$s))
+                FROM users u WHERE u.id = ?
+                """.formatted(PUBLIC_POST, VISIBLE_COMMENT), OffsetDateTime.class, userId);
     }
 
     /**
