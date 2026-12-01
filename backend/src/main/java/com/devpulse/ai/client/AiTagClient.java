@@ -39,7 +39,7 @@ import java.util.Set;
 public class AiTagClient {
 
     /** Characters of the post content sent to the model; the rest is left out to bound the request. */
-    static final int MAX_CONTENT_CHARS = 4000;
+    public static final int MAX_CONTENT_CHARS = 4000;
 
     private static final String SYSTEM_PROMPT = """
             You choose tags for a forum post. Answer with only a JSON array of tags, best first, \
