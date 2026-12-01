@@ -597,7 +597,8 @@ Dashboard settings live in its URL: `period=7d|30d`, `metric=posts|comments`, `a
 `categoryTable=1` (0/missing closes a table). Defaults are 7d/posts/closed. Setting changes replace
 the history entry with `preventScrollReset`; publication links push a new entry. Reload, copied
 dashboard URLs and Back restore the settings. RootLayout still owns ordinary scroll restoration;
-`useDashboardScroll` completes a POP/reload restore when the asynchronous dashboard grows enough.
+`useDashboardScroll` completes a POP/reload restore when initial loading placeholders have cleared
+and the dashboard is tall enough. Loading skeletons can temporarily add more height than the result.
 Its listener teardown and position persistence run during layout cleanup, before Router resets
 scroll for the next route; passive cleanup can observe that reset and overwrite the departure Y.
 It keeps at most 20 entry-keyed Y positions in session storage, stores no figures or account data,

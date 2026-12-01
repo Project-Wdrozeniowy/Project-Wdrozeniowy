@@ -14,7 +14,7 @@ function positions(): Record<string, number> {
   }
 }
 
-/** Screen-local completion of Router scroll restoration after async dashboard content grows. */
+/** Completes Router scroll restoration after the dashboard's loading layout settles. */
 export default function useDashboardScroll() {
   const ref = useRef<HTMLDivElement>(null);
   const { key } = useLocation();
@@ -26,16 +26,18 @@ export default function useDashboardScroll() {
     let lastY = target ?? window.scrollY;
     let frame = 0;
     let observer: ResizeObserver | undefined;
+    let loadingObserver: MutationObserver | undefined;
     let timer: number | undefined;
     const stop = () => {
       pending = false;
       lastY = window.scrollY;
       observer?.disconnect();
+      loadingObserver?.disconnect();
       window.clearTimeout(timer);
       window.cancelAnimationFrame(frame);
     };
     const attempt = () => {
-      if (!pending) return;
+      if (!pending || ref.current?.querySelector('[aria-busy="true"]')) return;
       const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       if (max >= target!) {
         window.scrollTo(0, target!);
@@ -78,9 +80,20 @@ export default function useDashboardScroll() {
       window.addEventListener(event, interrupt, { passive: true, capture: true })
     );
     if (pending) {
-      if (typeof ResizeObserver !== 'undefined' && ref.current) {
-        observer = new ResizeObserver(schedule);
-        observer.observe(ref.current);
+      const dashboard = ref.current;
+      if (dashboard) {
+        if (typeof ResizeObserver !== 'undefined') {
+          observer = new ResizeObserver(schedule);
+          observer.observe(dashboard);
+        }
+        // A placeholder can disappear without changing the overall dashboard height.
+        loadingObserver = new MutationObserver(schedule);
+        loadingObserver.observe(dashboard, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: ['aria-busy'],
+        });
       }
       schedule();
       timer = window.setTimeout(() => {
@@ -96,6 +109,7 @@ export default function useDashboardScroll() {
     return () => {
       persist();
       observer?.disconnect();
+      loadingObserver?.disconnect();
       window.clearTimeout(timer);
       window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', remember);
