@@ -3702,6 +3702,72 @@
         "summary" : "Get my daily posts and comments",
         "tags" : [ "Analytics" ]
       }
+    },
+    "/users/me/comments" : {
+      "get" : {
+        "description" : "The caller's own visible comments, newest first; comments of the same time are ordered by the higher id, so consecutive pages neither overlap nor skip comments. Comments the caller deleted or a moderator hid are left out, so totalElements is totalComments of GET /analytics/me. A page past the last one is empty with the same totals. destination names the post and comment to open only while the caller may read them; otherwise the comment stays listed and nothing of the post is returned. The list is always the caller's: no parameter selects another member.",
+        "operationId" : "listMyComments",
+        "parameters" : [ {
+          "description" : "Page number (0-based)",
+          "example" : 0,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "description" : "Page size, 1 to 50",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedResponseOwnCommentDto"
+                }
+              }
+            },
+            "description" : "Comments returned"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid pagination"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          }
+        },
+        "security" : [ {
+          "sessionAuth" : [ ]
+        } ],
+        "summary" : "List my comments",
+        "tags" : [ "Forum – Comments" ]
+      }
     }
   },
   "components" : {
@@ -5964,6 +6030,118 @@
           }
         },
         "required" : [ "collectedFrom", "commentsInWindow", "days", "generatedAt", "period", "postsInWindow", "windowEnd", "windowStart" ]
+      },
+      "OwnCommentDestinationDto" : {
+        "type" : "object",
+        "description" : "The discussion the comment belongs to, as its author may read it now. When it is not available, postTitle, postSlug and commentId are null and unavailableReason says why.",
+        "properties" : {
+          "available" : {
+            "type" : "boolean",
+            "description" : "Whether the caller can open the comment in its discussion now",
+            "example" : true
+          },
+          "commentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "ID of the comment to scroll to on that post; null when unavailable",
+            "example" : 55
+          },
+          "postSlug" : {
+            "type" : [ "string", "null" ],
+            "description" : "Slug of the post to open, GET /forum/posts/{slug}; null when unavailable",
+            "example" : "how-to-use-spring-boot"
+          },
+          "postTitle" : {
+            "type" : [ "string", "null" ],
+            "description" : "Title of the post; null when unavailable",
+            "example" : "How to use Spring Boot"
+          },
+          "unavailableReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "POST_UNAVAILABLE: the post was deleted, or is a draft the caller may not read. THREAD_UNAVAILABLE: the comment is below one hidden by a moderator. Null when available",
+            "enum" : [ "POST_UNAVAILABLE", "THREAD_UNAVAILABLE", null ]
+          }
+        },
+        "required" : [ "available", "commentId", "postSlug", "postTitle", "unavailableReason" ]
+      },
+      "OwnCommentDto" : {
+        "type" : "object",
+        "description" : "One of the caller's own visible comments and where it can be opened",
+        "properties" : {
+          "content" : {
+            "type" : "string",
+            "description" : "Comment content (Markdown)",
+            "example" : "Thanks, this helped."
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Creation timestamp",
+            "example" : "2026-11-25T09:12:00Z"
+          },
+          "destination" : {
+            "$ref" : "#/components/schemas/OwnCommentDestinationDto"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Comment ID",
+            "example" : 55
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Last update timestamp",
+            "example" : "2026-11-25T09:12:00Z"
+          }
+        },
+        "required" : [ "content", "createdAt", "destination", "id", "updatedAt" ]
+      },
+      "PagedResponseOwnCommentDto" : {
+        "type" : "object",
+        "description" : "Generic paginated response wrapper",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "description" : "Page content",
+            "items" : {
+              "$ref" : "#/components/schemas/OwnCommentDto"
+            }
+          },
+          "first" : {
+            "type" : "boolean",
+            "description" : "Whether this is the first page"
+          },
+          "last" : {
+            "type" : "boolean",
+            "description" : "Whether this is the last page"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Current page number (0-based)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 20
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Total number of elements",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 5
+          }
+        },
+        "required" : [ "content", "first", "last", "page", "size", "totalElements", "totalPages" ]
       },
       "PublicOpeningsChangeDto" : {
         "type" : "object",

@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * JPA repository for {@link Comment}.
@@ -41,6 +42,31 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     /** The comment with its author. */
     @EntityGraph(attributePaths = "author")
     Optional<Comment> findWithAuthorById(Long id);
+
+    /** One page of the user's comments with {@code status} and their posts, newest first. */
+    @Query(value = "SELECT new com.devpulse.forum.repository.OwnCommentRow(c.id, c.content, c.createdAt, c.updatedAt, "
+            + "p.title, p.slug, p.status, a.username) "
+            + "FROM Comment c JOIN Post p ON p.id = c.postId JOIN p.author a "
+            + "WHERE c.author.id = :authorId AND c.status = :status "
+            + "ORDER BY c.createdAt DESC, c.id DESC",
+            countQuery = "SELECT count(c) FROM Comment c WHERE c.author.id = :authorId AND c.status = :status")
+    Page<OwnCommentRow> findOwn(@Param("authorId") Long authorId,
+                                @Param("status") CommentStatus status,
+                                Pageable pageable);
+
+    /** Which of the comments are below a hidden one, at any level, so that no thread shows them. */
+    @Query(value = """
+            WITH RECURSIVE ancestors AS (
+              SELECT id AS comment_id, parent_id FROM comments WHERE id IN (:ids)
+              UNION ALL
+              SELECT a.comment_id, c.parent_id
+              FROM ancestors a JOIN comments c ON c.id = a.parent_id
+            )
+            SELECT DISTINCT a.comment_id
+            FROM ancestors a JOIN comments c ON c.id = a.parent_id
+            WHERE c.status = 'HIDDEN'
+            """, nativeQuery = true)
+    Set<Long> findBelowHidden(@Param("ids") Collection<Long> ids);
 
     /** Where each of the comments sits, in one query; comments that do not exist are left out. */
     @Query("SELECT new com.devpulse.forum.repository.CommentDestinationRow(c.id, c.status, p.slug, p.status, a.username) "

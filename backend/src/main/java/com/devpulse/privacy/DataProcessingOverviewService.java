@@ -25,14 +25,14 @@ class DataProcessingOverviewService {
             List.of("Edit the profile and email, change the password or sign out."),
             List.of("Password hashes and session secrets have no user-facing view."));
 
-    // Revisit own-comment availability when PWDRZ-213 delivers its owner-only list.
     private static final Category CONTENT = new Category("content", "Publish and discuss forum content.",
             List.of("Post titles and bodies, comments, categories, tags, authorship, timestamps and visibility states"),
             List.of("Public for published and locked posts and accessible comments",
                     "Draft posts are available to their authors and administrators"),
             List.of(NO_AUTOMATIC_EXPIRY, "Removing forum content can hide it while a record remains stored."),
-            List.of("Review your publications and use the forum's author controls where available."),
-            List.of("A list of your own comments is currently unavailable. Activity counts are available."));
+            List.of("Review your publications and the list of your own visible comments, and use the forum's author "
+                    + "controls where available."),
+            List.of("Comments you deleted or a moderator hid are not in the list of your own comments."));
 
     private static final Category INTERACTIONS = new Category("interactions",
             "Support voting, discussion subscriptions, notifications and activity summaries.",

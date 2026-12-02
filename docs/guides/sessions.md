@@ -78,7 +78,7 @@ as guests. Existing service ownership checks remain authoritative.
 | GET `/auth/csrf`; POST `/auth/register`, `/auth/login`, `/auth/logout`                                                                    | Public; unsafe operations require CSRF                                |
 | GET `/forum/categories`, `/forum/categories/{slug}`, `/forum/posts`, `/forum/posts/{slug}`, `/forum/posts/{slug}/comments`, `/forum/tags` | Public/optional authentication                                        |
 | GET `/search`, `/recommendations/posts`, `/recommendations/tags`, `/analytics/trending-posts`, `/users/{username}`                        | Public; `/users/me` takes precedence over the public username matcher |
-| GET/PATCH `/users/me`; POST `/users/me/password`; GET `/users/me/subscriptions`                                                           | Current authenticated account only                                    |
+| GET/PATCH `/users/me`; POST `/users/me/password`; GET `/users/me/subscriptions`, `/users/me/comments`                                     | Current authenticated account only                                    |
 | GET/PUT `/users/me/analytics-visibility`                                                                                                 | Current authenticated account only; PUT requires CSRF                 |
 | GET/HEAD `/analytics/public/profiles/{username}/summary`                                                                                 | Public for active accounts with publication enabled                   |
 | GET/HEAD `/privacy/data-processing`                                                                                                      | Public processing metadata                                         |
