@@ -5,9 +5,10 @@
  * REST API of the Orbita forum platform. Lists only implemented operations; planned ones are tracked in Jira.
  * OpenAPI spec version: 1.0.0
  */
+import type { PublicActivityWindowDtoOpeningsCoverage } from './publicActivityWindowDtoOpeningsCoverage.dto';
 
 /**
- * Public posts and comments created from start (inclusive) to end (exclusive)
+ * Public posts and comments created, and openings of public posts, from start (inclusive) to end (exclusive)
  */
 export interface PublicActivityWindowDto {
   /** Visible comments on public posts created in the window */
@@ -18,4 +19,11 @@ export interface PublicActivityWindowDto {
   posts: number;
   /** Start of the window, inclusive */
   start: string;
+  /**
+   * Intentional openings of public posts in the window, from openingsCollectedFrom on when the coverage is PARTIAL; null when it is NONE
+   * @nullable
+   */
+  openings: number | null;
+  /** How far a window is covered by the collection of openings: FULL when collection started by its start, PARTIAL when it started inside the window, NONE when it started at its end or later */
+  openingsCoverage: PublicActivityWindowDtoOpeningsCoverage;
 }

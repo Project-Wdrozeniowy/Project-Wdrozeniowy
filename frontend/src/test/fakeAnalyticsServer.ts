@@ -17,12 +17,19 @@ export interface AnalyticsData {
 }
 
 const GENERATED_AT = '2026-11-18T10:00:00Z';
+/** All categories, on a platform that started to collect openings only now. */
+const ALL_CATEGORIES = {
+  categoryId: null,
+  uncategorized: false,
+  openingsCollectedFrom: GENERATED_AT,
+};
 const windowStart = (period: Period) =>
   period === '7d' ? '2026-11-12T00:00:00Z' : '2026-10-20T00:00:00Z';
 
 export function makeComparison(posts: number, comments: number, period: Period = '7d') {
   return {
     period,
+    ...ALL_CATEGORIES,
     generatedAt: GENERATED_AT,
     posts: {
       current: posts,
@@ -31,10 +38,26 @@ export function makeComparison(posts: number, comments: number, period: Period =
       changePercent: ((posts - 40) / 40) * 100,
     },
     comments: { current: comments, previous: 0, change: comments, changePercent: null },
-    current: { posts, comments, start: windowStart(period), end: GENERATED_AT },
+    openings: {
+      comparable: false,
+      current: null,
+      previous: null,
+      change: null,
+      changePercent: null,
+    },
+    current: {
+      posts,
+      comments,
+      openingsCoverage: 'NONE',
+      openings: null,
+      start: windowStart(period),
+      end: GENERATED_AT,
+    },
     previous: {
       posts: 40,
       comments: 0,
+      openingsCoverage: 'NONE',
+      openings: null,
       end: windowStart(period),
       start: new Date(2 * Date.parse(windowStart(period)) - Date.parse(GENERATED_AT)).toISOString(),
     },
@@ -44,13 +67,21 @@ export function makeComparison(posts: number, comments: number, period: Period =
 export function makeActivity(days: Array<[string, number, number]>, period: Period = '7d') {
   return {
     period,
-    generatedAt: '2026-11-18T10:00:00Z',
+    ...ALL_CATEGORIES,
+    generatedAt: GENERATED_AT,
     windowStart: windowStart(period),
     windowEnd: '2026-11-19T00:00:00Z',
     totalPosts: days.reduce((sum, day) => sum + day[1], 0),
     totalComments: days.reduce((sum, day) => sum + day[2], 0),
-    days: days.map(([date, posts, comments]) => ({ date, posts, comments })),
-  } as PublicActivityDto;
+    totalOpenings: 0,
+    days: days.map(([date, posts, comments]) => ({
+      date,
+      posts,
+      comments,
+      openingsMeasured: date >= GENERATED_AT.slice(0, 10),
+      openings: date >= GENERATED_AT.slice(0, 10) ? 0 : null,
+    })),
+  } satisfies PublicActivityDto;
 }
 
 export function makeCategories(

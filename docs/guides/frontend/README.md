@@ -530,6 +530,25 @@ does not show it. A card that reads a query uses `shared/ui/QueryState`, so load
 failure message with a retry, and "nothing yet" look the same everywhere. Charts carry their
 values as a text alternative.
 
+`/analytics/public/activity` and `/analytics/public/comparison` take `period=7d|30d` and either
+`categoryId` or `uncategorized=true` (PWDRZ-207). Without a filter they cover all categories.
+
+| Request | Posts, comments | Openings | Scope |
+| --- | --- | --- | --- |
+| `/public/activity` | per day and total | per day and total | all, one category or uncategorized |
+| `/public/comparison` | both windows and change | both windows; change only when comparable | all, one category or uncategorized |
+| `/public/categories` | posts only | none | always all categories |
+| `/trending-posts` | ranking only | part of the ranking | always all categories |
+
+- Both filters together or a malformed value give 400. A category readers cannot see gives 404:
+  an unknown one, or a hidden one without public posts. The response repeats the applied filter.
+- Comments and openings belong to the current category of their post. Hiding or moving a post
+  changes past figures too.
+- A day with `openingsMeasured: false` has `openings: null`, not 0. In the comparison
+  `openingsCoverage` is `FULL`, `PARTIAL` or `NONE`. `openings.change` and `changePercent` are null
+  unless `openings.comparable` is true, and `changePercent` is also null for a previous value of 0.
+- Openings count intentional openings, not readers.
+
 ## Tests and scope
 
 Tests move with their UI/helper modules. Page/form and session/provider

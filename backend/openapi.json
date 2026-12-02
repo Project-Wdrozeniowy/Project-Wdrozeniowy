@@ -410,7 +410,7 @@
     },
     "/analytics/public/activity" : {
       "get" : {
-        "description" : "Public. Published or locked posts and visible comments on them, per UTC day, for the last 7 or 30 UTC days ending with the current, still partial day. Quiet days are returned with 0. Figures count the records that are public now and were created in the window.",
+        "description" : "Public. Published or locked posts and visible comments on them, per UTC day, for the last 7 or 30 UTC days ending with the current, still partial day. Quiet days are returned with 0. Figures count the records that are public now and were created in the window. Daily openings are the intentional openings of public posts, whenever those were created; days that ended before openings were collected have openingsMeasured false and openings null. Counts only: no post or reader is named and readers are not told apart. categoryId or uncategorized=true limits all figures to those posts, by their current category; without either, all categories count. Comments and openings belong to the category of their post, so hiding or moving a post changes past figures too.",
         "operationId" : "getPublicActivity",
         "parameters" : [ {
           "description" : "Number of UTC days",
@@ -422,6 +422,25 @@
             "type" : "string",
             "enum" : [ "7d", "30d" ]
           }
+        }, {
+          "description" : "Only posts currently in this category, with their comments and openings; cannot be combined with uncategorized=true",
+          "example" : 3,
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "true limits the figures to posts without a category, including those whose category was deleted",
+          "in" : "query",
+          "name" : "uncategorized",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -429,6 +448,182 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PublicActivityDto"
+                },
+                "examples" : {
+                  "Category with openings collected inside the window" : {
+                    "description" : "Category with openings collected inside the window",
+                    "value" : {
+                      "period" : "7d",
+                      "categoryId" : 3,
+                      "uncategorized" : false,
+                      "openingsCollectedFrom" : "2026-11-23T10:15:00Z",
+                      "windowStart" : "2026-11-20T00:00:00Z",
+                      "windowEnd" : "2026-11-27T00:00:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "totalPosts" : 5,
+                      "totalComments" : 9,
+                      "totalOpenings" : 13,
+                      "days" : [ {
+                        "date" : "2026-11-20",
+                        "posts" : 1,
+                        "comments" : 2,
+                        "openingsMeasured" : false,
+                        "openings" : null
+                      }, {
+                        "date" : "2026-11-21",
+                        "posts" : 0,
+                        "comments" : 1,
+                        "openingsMeasured" : false,
+                        "openings" : null
+                      }, {
+                        "date" : "2026-11-22",
+                        "posts" : 2,
+                        "comments" : 0,
+                        "openingsMeasured" : false,
+                        "openings" : null
+                      }, {
+                        "date" : "2026-11-23",
+                        "posts" : 0,
+                        "comments" : 3,
+                        "openingsMeasured" : true,
+                        "openings" : 4
+                      }, {
+                        "date" : "2026-11-24",
+                        "posts" : 1,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-25",
+                        "posts" : 0,
+                        "comments" : 2,
+                        "openingsMeasured" : true,
+                        "openings" : 6
+                      }, {
+                        "date" : "2026-11-26",
+                        "posts" : 1,
+                        "comments" : 1,
+                        "openingsMeasured" : true,
+                        "openings" : 3
+                      } ]
+                    }
+                  },
+                  "Empty category" : {
+                    "description" : "Empty category",
+                    "value" : {
+                      "period" : "7d",
+                      "categoryId" : 7,
+                      "uncategorized" : false,
+                      "openingsCollectedFrom" : "2026-10-01T10:15:00Z",
+                      "windowStart" : "2026-11-20T00:00:00Z",
+                      "windowEnd" : "2026-11-27T00:00:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "totalPosts" : 0,
+                      "totalComments" : 0,
+                      "totalOpenings" : 0,
+                      "days" : [ {
+                        "date" : "2026-11-20",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-21",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-22",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-23",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-24",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-25",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-26",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      } ]
+                    }
+                  },
+                  "Same category after a post was hidden or moved" : {
+                    "description" : "Same category after a post was hidden or moved",
+                    "value" : {
+                      "period" : "7d",
+                      "categoryId" : 3,
+                      "uncategorized" : false,
+                      "openingsCollectedFrom" : "2026-11-23T10:15:00Z",
+                      "windowStart" : "2026-11-20T00:00:00Z",
+                      "windowEnd" : "2026-11-27T00:00:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "totalPosts" : 4,
+                      "totalComments" : 9,
+                      "totalOpenings" : 12,
+                      "days" : [ {
+                        "date" : "2026-11-20",
+                        "posts" : 1,
+                        "comments" : 2,
+                        "openingsMeasured" : false,
+                        "openings" : null
+                      }, {
+                        "date" : "2026-11-21",
+                        "posts" : 0,
+                        "comments" : 1,
+                        "openingsMeasured" : false,
+                        "openings" : null
+                      }, {
+                        "date" : "2026-11-22",
+                        "posts" : 1,
+                        "comments" : 0,
+                        "openingsMeasured" : false,
+                        "openings" : null
+                      }, {
+                        "date" : "2026-11-23",
+                        "posts" : 0,
+                        "comments" : 3,
+                        "openingsMeasured" : true,
+                        "openings" : 4
+                      }, {
+                        "date" : "2026-11-24",
+                        "posts" : 1,
+                        "comments" : 0,
+                        "openingsMeasured" : true,
+                        "openings" : 0
+                      }, {
+                        "date" : "2026-11-25",
+                        "posts" : 0,
+                        "comments" : 2,
+                        "openingsMeasured" : true,
+                        "openings" : 5
+                      }, {
+                        "date" : "2026-11-26",
+                        "posts" : 1,
+                        "comments" : 1,
+                        "openingsMeasured" : true,
+                        "openings" : 3
+                      } ]
+                    }
+                  }
                 }
               }
             },
@@ -442,7 +637,17 @@
                 }
               }
             },
-            "description" : "Invalid period"
+            "description" : "Invalid period, a malformed filter, or categoryId combined with uncategorized=true"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such category, or a hidden one without public posts"
           }
         },
         "summary" : "Get daily public platform activity",
@@ -451,7 +656,7 @@
     },
     "/analytics/public/categories" : {
       "get" : {
-        "description" : "Public. The published or locked posts created in the window of the public activity, by their current category, with each category's share. Rows add up to totalPosts; posts without a category, also those whose category was deleted, are the last row.",
+        "description" : "Public. The published or locked posts created in the window of the public activity, by their current category, with each category's share. Rows add up to totalPosts; posts without a category, also those whose category was deleted, are the last row. Always covers all categories: it has no category filter.",
         "operationId" : "getPublicCategoryDistribution",
         "parameters" : [ {
           "description" : "Number of UTC days",
@@ -492,7 +697,7 @@
     },
     "/analytics/public/comparison" : {
       "get" : {
-        "description" : "Public. Published or locked posts and visible comments on them in the window of the public activity up to now, against the window of the same length that ends where it starts. Gives counts, absolute changes and percentages; the percentage is null when the previous value is 0.",
+        "description" : "Public. Published or locked posts and visible comments on them in the window of the public activity up to now, against the window of the same length that ends where it starts. Gives counts, absolute changes and percentages; the percentage is null when the previous value is 0. Openings of public posts are compared only when they were collected during both whole windows (openingsCoverage FULL); otherwise their change and percentage are null, and so is the count of a window with coverage NONE. categoryId or uncategorized=true limits all figures to those posts, by their current category; without either, all categories count. Comments and openings belong to the category of their post, so hiding or moving a post changes past figures too.",
         "operationId" : "getPublicActivityComparison",
         "parameters" : [ {
           "description" : "Number of UTC days in the current window",
@@ -504,6 +709,25 @@
             "type" : "string",
             "enum" : [ "7d", "30d" ]
           }
+        }, {
+          "description" : "Only posts currently in this category, with their comments and openings; cannot be combined with uncategorized=true",
+          "example" : 3,
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "true limits the figures to posts without a category, including those whose category was deleted",
+          "in" : "query",
+          "name" : "uncategorized",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -511,6 +735,143 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PublicActivityComparisonDto"
+                },
+                "examples" : {
+                  "Openings collected during both windows" : {
+                    "description" : "Openings collected during both windows",
+                    "value" : {
+                      "period" : "7d",
+                      "categoryId" : 3,
+                      "uncategorized" : false,
+                      "openingsCollectedFrom" : "2026-10-01T10:15:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "current" : {
+                        "start" : "2026-11-20T00:00:00Z",
+                        "end" : "2026-11-26T14:30:00.000Z",
+                        "posts" : 5,
+                        "comments" : 9,
+                        "openingsCoverage" : "FULL",
+                        "openings" : 24
+                      },
+                      "previous" : {
+                        "start" : "2026-11-13T09:30:00.000Z",
+                        "end" : "2026-11-20T00:00:00Z",
+                        "posts" : 4,
+                        "comments" : 10,
+                        "openingsCoverage" : "FULL",
+                        "openings" : 20
+                      },
+                      "posts" : {
+                        "current" : 5,
+                        "previous" : 4,
+                        "change" : 1,
+                        "changePercent" : 25.0
+                      },
+                      "comments" : {
+                        "current" : 9,
+                        "previous" : 10,
+                        "change" : -1,
+                        "changePercent" : -10.0
+                      },
+                      "openings" : {
+                        "comparable" : true,
+                        "current" : 24,
+                        "previous" : 20,
+                        "change" : 4,
+                        "changePercent" : 20.0
+                      }
+                    }
+                  },
+                  "Openings collected inside the current window" : {
+                    "description" : "Openings collected inside the current window",
+                    "value" : {
+                      "period" : "7d",
+                      "categoryId" : 3,
+                      "uncategorized" : false,
+                      "openingsCollectedFrom" : "2026-11-23T10:15:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "current" : {
+                        "start" : "2026-11-20T00:00:00Z",
+                        "end" : "2026-11-26T14:30:00.000Z",
+                        "posts" : 5,
+                        "comments" : 9,
+                        "openingsCoverage" : "PARTIAL",
+                        "openings" : 13
+                      },
+                      "previous" : {
+                        "start" : "2026-11-13T09:30:00.000Z",
+                        "end" : "2026-11-20T00:00:00Z",
+                        "posts" : 4,
+                        "comments" : 10,
+                        "openingsCoverage" : "NONE",
+                        "openings" : null
+                      },
+                      "posts" : {
+                        "current" : 5,
+                        "previous" : 4,
+                        "change" : 1,
+                        "changePercent" : 25.0
+                      },
+                      "comments" : {
+                        "current" : 9,
+                        "previous" : 10,
+                        "change" : -1,
+                        "changePercent" : -10.0
+                      },
+                      "openings" : {
+                        "comparable" : false,
+                        "current" : 13,
+                        "previous" : null,
+                        "change" : null,
+                        "changePercent" : null
+                      }
+                    }
+                  },
+                  "Zero baseline" : {
+                    "description" : "Zero baseline",
+                    "value" : {
+                      "period" : "7d",
+                      "categoryId" : 3,
+                      "uncategorized" : false,
+                      "openingsCollectedFrom" : "2026-10-01T10:15:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "current" : {
+                        "start" : "2026-11-20T00:00:00Z",
+                        "end" : "2026-11-26T14:30:00.000Z",
+                        "posts" : 5,
+                        "comments" : 9,
+                        "openingsCoverage" : "FULL",
+                        "openings" : 13
+                      },
+                      "previous" : {
+                        "start" : "2026-11-13T09:30:00.000Z",
+                        "end" : "2026-11-20T00:00:00Z",
+                        "posts" : 0,
+                        "comments" : 0,
+                        "openingsCoverage" : "FULL",
+                        "openings" : 0
+                      },
+                      "posts" : {
+                        "current" : 5,
+                        "previous" : 0,
+                        "change" : 5,
+                        "changePercent" : null
+                      },
+                      "comments" : {
+                        "current" : 9,
+                        "previous" : 0,
+                        "change" : 9,
+                        "changePercent" : null
+                      },
+                      "openings" : {
+                        "comparable" : true,
+                        "current" : 13,
+                        "previous" : 0,
+                        "change" : 13,
+                        "changePercent" : null
+                      }
+                    }
+                  }
                 }
               }
             },
@@ -524,7 +885,17 @@
                 }
               }
             },
-            "description" : "Invalid period"
+            "description" : "Invalid period, a malformed filter, or categoryId combined with uncategorized=true"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such category, or a hidden one without public posts"
           }
         },
         "summary" : "Compare public activity with the previous window",
@@ -721,7 +1092,7 @@
     },
     "/analytics/trending-posts" : {
       "get" : {
-        "description" : "Public. The most active published or locked posts within the window, ranked by views + 2 x votes + 3 x comments in the window; posts without activity are left out.",
+        "description" : "Public. The most active published or locked posts within the window, ranked by views + 2 x votes + 3 x comments in the window; posts without activity are left out. Always covers all categories: it has no category filter.",
         "operationId" : "getTrendingPosts",
         "parameters" : [ {
           "description" : "Time window",
@@ -4552,7 +4923,7 @@
       },
       "PublicActivityComparisonDto" : {
         "type" : "object",
-        "description" : "Public activity of the current window against the window of the same length right before it. The current window is that of the public activity up to generatedAt, so its figures equal the activity totals; the previous one ends where it starts, with no gap or overlap, and lasts exactly as long, so the partial current day is matched by an equal span. Figures count the records that are public now, so hiding a post later lowers both windows.",
+        "description" : "Public activity of the current window against the window of the same length right before it. The current window is that of the public activity up to generatedAt, so its figures equal the activity totals; the previous one ends where it starts, with no gap or overlap, and lasts exactly as long, so the partial current day is matched by an equal span. Figures count the records that are public now, so hiding a post later lowers both windows. Comments and openings count in the current category of their post.",
         "properties" : {
           "comments" : {
             "$ref" : "#/components/schemas/ActivityChangeDto",
@@ -4581,13 +4952,33 @@
           "previous" : {
             "$ref" : "#/components/schemas/PublicActivityWindowDto",
             "description" : "The equally long window ending at current.start"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "The category the figures are limited to; null without that filter",
+            "example" : 3
+          },
+          "openings" : {
+            "$ref" : "#/components/schemas/PublicOpeningsChangeDto"
+          },
+          "openingsCollectedFrom" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Openings are collected from this instant on",
+            "example" : "2026-11-01T10:15:00Z"
+          },
+          "uncategorized" : {
+            "type" : "boolean",
+            "description" : "Whether the figures are limited to posts without a category",
+            "example" : false
           }
         },
-        "required" : [ "comments", "current", "generatedAt", "period", "posts", "previous" ]
+        "required" : [ "categoryId", "comments", "current", "generatedAt", "openings", "openingsCollectedFrom", "period", "posts", "previous", "uncategorized" ]
       },
       "PublicActivityDayDto" : {
         "type" : "object",
-        "description" : "Public posts and comments created on one UTC day; 0 means none, not missing data",
+        "description" : "Public posts and comments created on one UTC day; 0 means none, not missing data. Openings are null on a day that ended before they were collected.",
         "properties" : {
           "comments" : {
             "type" : "integer",
@@ -4606,13 +4997,24 @@
             "format" : "int64",
             "description" : "Public posts created on this day",
             "example" : 4
+          },
+          "openings" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Intentional openings of public posts on this day, whenever the posts were created; null when openings are not measured",
+            "example" : 36
+          },
+          "openingsMeasured" : {
+            "type" : "boolean",
+            "description" : "Whether openings were being collected on this day; the day collection started counts from openingsCollectedFrom",
+            "example" : true
           }
         },
-        "required" : [ "comments", "date", "posts" ]
+        "required" : [ "comments", "date", "openings", "openingsMeasured", "posts" ]
       },
       "PublicActivityDto" : {
         "type" : "object",
-        "description" : "Daily public platform activity. Figures count the records that are public now and were created in the window, so hiding a post later lowers past days.",
+        "description" : "Daily public platform activity, of all posts, of one category or of the posts without a category. Figures count the records that are public now and were created in the window, so hiding a post later lowers past days. Comments and openings count in the current category of their post, so moving a post moves its past figures too.",
         "properties" : {
           "days" : {
             "type" : "array",
@@ -4656,13 +5058,36 @@
             "format" : "date-time",
             "description" : "Start of the first UTC day, inclusive",
             "example" : "2026-11-05T00:00:00Z"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "The category the figures are limited to; null without that filter",
+            "example" : 3
+          },
+          "openingsCollectedFrom" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Openings are collected from this instant on",
+            "example" : "2026-11-01T10:15:00Z"
+          },
+          "totalOpenings" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Intentional openings of public posts on the measured days of the window",
+            "example" : 240
+          },
+          "uncategorized" : {
+            "type" : "boolean",
+            "description" : "Whether the figures are limited to posts without a category",
+            "example" : false
           }
         },
-        "required" : [ "days", "generatedAt", "period", "totalComments", "totalPosts", "windowEnd", "windowStart" ]
+        "required" : [ "categoryId", "days", "generatedAt", "openingsCollectedFrom", "period", "totalComments", "totalOpenings", "totalPosts", "uncategorized", "windowEnd", "windowStart" ]
       },
       "PublicActivityWindowDto" : {
         "type" : "object",
-        "description" : "Public posts and comments created from start (inclusive) to end (exclusive)",
+        "description" : "Public posts and comments created, and openings of public posts, from start (inclusive) to end (exclusive)",
         "properties" : {
           "comments" : {
             "type" : "integer",
@@ -4687,9 +5112,20 @@
             "format" : "date-time",
             "description" : "Start of the window, inclusive",
             "example" : "2026-11-05T00:00:00Z"
+          },
+          "openings" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Intentional openings of public posts in the window, from openingsCollectedFrom on when the coverage is PARTIAL; null when it is NONE",
+            "example" : 240
+          },
+          "openingsCoverage" : {
+            "type" : "string",
+            "description" : "How far a window is covered by the collection of openings: FULL when collection started by its start, PARTIAL when it started inside the window, NONE when it started at its end or later",
+            "enum" : [ "FULL", "PARTIAL", "NONE" ]
           }
         },
-        "required" : [ "comments", "end", "posts", "start" ]
+        "required" : [ "comments", "end", "openings", "openingsCoverage", "posts", "start" ]
       },
       "PublicCategoryDistributionDto" : {
         "type" : "object",
@@ -5528,6 +5964,41 @@
           }
         },
         "required" : [ "collectedFrom", "commentsInWindow", "days", "generatedAt", "period", "postsInWindow", "windowEnd", "windowStart" ]
+      },
+      "PublicOpeningsChangeDto" : {
+        "type" : "object",
+        "description" : "Openings in the current window against the previous one. They are compared only when both windows are fully covered by the collection of openings.",
+        "properties" : {
+          "change" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "current - previous; negative for a decrease, null when not comparable",
+            "example" : 40
+          },
+          "changePercent" : {
+            "type" : [ "number", "null" ],
+            "description" : "change / previous × 100, rounded half up to 1 decimal; null when not comparable or when previous is 0",
+            "example" : 20.0
+          },
+          "comparable" : {
+            "type" : "boolean",
+            "description" : "Whether both windows have openingsCoverage FULL",
+            "example" : true
+          },
+          "current" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Openings in the current window; null when its coverage is NONE",
+            "example" : 240
+          },
+          "previous" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Openings in the previous window; null when its coverage is NONE",
+            "example" : 200
+          }
+        },
+        "required" : [ "change", "changePercent", "comparable", "current", "previous" ]
       }
     },
     "securitySchemes" : {

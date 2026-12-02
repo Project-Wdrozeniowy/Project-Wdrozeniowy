@@ -12,7 +12,8 @@ import java.time.OffsetDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Public posts and comments created from start (inclusive) to end (exclusive)")
+@Schema(description = "Public posts and comments created, and openings of public posts, from start "
+        + "(inclusive) to end (exclusive)")
 public class PublicActivityWindowDto {
 
     @Schema(description = "Start of the window, inclusive", example = "2026-11-05T00:00:00Z")
@@ -26,4 +27,10 @@ public class PublicActivityWindowDto {
 
     @Schema(description = "Visible comments on public posts created in the window", example = "87")
     private long comments;
+
+    private OpeningsCoverage openingsCoverage;
+
+    @Schema(description = "Intentional openings of public posts in the window, from openingsCollectedFrom on when "
+            + "the coverage is PARTIAL; null when it is NONE", example = "240", nullable = true)
+    private Long openings;
 }

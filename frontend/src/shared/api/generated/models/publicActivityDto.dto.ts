@@ -9,7 +9,7 @@ import type { PublicActivityDayDto } from './publicActivityDayDto.dto';
 import type { PublicActivityDtoPeriod } from './publicActivityDtoPeriod.dto';
 
 /**
- * Daily public platform activity. Figures count the records that are public now and were created in the window, so hiding a post later lowers past days.
+ * Daily public platform activity, of all posts, of one category or of the posts without a category. Figures count the records that are public now and were created in the window, so hiding a post later lowers past days. Comments and openings count in the current category of their post, so moving a post moves its past figures too.
  */
 export interface PublicActivityDto {
   /** One row per UTC day, oldest first and ending with the current day; as many rows as the window has days */
@@ -26,4 +26,15 @@ export interface PublicActivityDto {
   windowEnd: string;
   /** Start of the first UTC day, inclusive */
   windowStart: string;
+  /**
+   * The category the figures are limited to; null without that filter
+   * @nullable
+   */
+  categoryId: number | null;
+  /** Openings are collected from this instant on */
+  openingsCollectedFrom: string;
+  /** Intentional openings of public posts on the measured days of the window */
+  totalOpenings: number;
+  /** Whether the figures are limited to posts without a category */
+  uncategorized: boolean;
 }

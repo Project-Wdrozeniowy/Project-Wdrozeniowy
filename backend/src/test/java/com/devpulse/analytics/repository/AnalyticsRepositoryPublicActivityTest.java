@@ -1,5 +1,6 @@
 package com.devpulse.analytics.repository;
 
+import com.devpulse.analytics.repository.AnalyticsRepository.PostScope;
 import com.devpulse.analytics.repository.AnalyticsRepository.PublicDay;
 import com.devpulse.support.MigratedSchemaTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class AnalyticsRepositoryPublicActivityTest {
 
     @Test
     void anEmptyWindowGivesAZeroRowForEveryDay() {
-        assertThat(repository.publicDailyActivity(FIRST_DAY, LAST_DAY)).containsExactly(
+        assertThat(repository.publicDailyActivity(PostScope.ALL, FIRST_DAY, LAST_DAY)).containsExactly(
                 new PublicDay(FIRST_DAY, 0, 0),
                 new PublicDay(LEAP_DAY, 0, 0),
                 new PublicDay(LAST_DAY, 0, 0));
@@ -55,7 +56,7 @@ class AnalyticsRepositoryPublicActivityTest {
         post("2020-03-01T23:59:59.999999Z");
         post("2020-03-02T00:00:00Z");
 
-        assertThat(repository.publicDailyActivity(FIRST_DAY, LAST_DAY)).containsExactly(
+        assertThat(repository.publicDailyActivity(PostScope.ALL, FIRST_DAY, LAST_DAY)).containsExactly(
                 new PublicDay(FIRST_DAY, 1, 0),
                 new PublicDay(LEAP_DAY, 0, 0),
                 new PublicDay(LAST_DAY, 1, 0));
@@ -68,7 +69,7 @@ class AnalyticsRepositoryPublicActivityTest {
         comment(post, "2020-02-28T23:59:59Z");
         comment(post, "2020-02-29T00:00:00Z");
 
-        assertThat(repository.publicDailyActivity(FIRST_DAY, LAST_DAY)).containsExactly(
+        assertThat(repository.publicDailyActivity(PostScope.ALL, FIRST_DAY, LAST_DAY)).containsExactly(
                 new PublicDay(FIRST_DAY, 1, 1),
                 new PublicDay(LEAP_DAY, 0, 1),
                 new PublicDay(LAST_DAY, 1, 0));

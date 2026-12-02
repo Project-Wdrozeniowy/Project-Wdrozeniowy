@@ -81,7 +81,7 @@ class AnalyticsRepositoryCategoryDistributionTest {
                 new CategoryPosts(quietListed, slug("empty"), "empty " + run, true, 0),
                 new CategoryPosts(null, null, null, true, 2));
         assertThat(rows).extracting(CategoryPosts::categoryId).doesNotContain(hiddenQuiet, doomed);
-        long publicPosts = repository.publicDailyActivity(FIRST_DAY, LAST_DAY).stream()
+        long publicPosts = repository.publicDailyActivity(AnalyticsRepository.PostScope.ALL, FIRST_DAY, LAST_DAY).stream()
                 .mapToLong(PublicDay::posts).sum();
         assertThat(rows.stream().mapToLong(CategoryPosts::posts).sum()).isEqualTo(publicPosts).isEqualTo(5);
     }

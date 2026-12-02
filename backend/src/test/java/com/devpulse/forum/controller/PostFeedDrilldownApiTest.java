@@ -2,6 +2,7 @@ package com.devpulse.forum.controller;
 
 import com.devpulse.analytics.repository.AnalyticsRepository;
 import com.devpulse.analytics.repository.AnalyticsRepository.CategoryPosts;
+import com.devpulse.analytics.repository.AnalyticsRepository.PostScope;
 import com.devpulse.analytics.repository.AnalyticsRepository.PublicDay;
 import com.devpulse.support.MigratedSchemaTest;
 import com.jayway.jsonpath.JsonPath;
@@ -77,7 +78,7 @@ class PostFeedDrilldownApiTest {
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[*].slug", containsInAnyOrder(first, offset, last)));
 
-        assertThat(analytics.publicDailyActivity(DAY, DAY)).containsExactly(new PublicDay(DAY, 3, 0));
+        assertThat(analytics.publicDailyActivity(PostScope.ALL, DAY, DAY)).containsExactly(new PublicDay(DAY, 3, 0));
     }
 
     @Test

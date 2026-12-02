@@ -2,6 +2,7 @@ package com.devpulse.analytics.service;
 
 import com.devpulse.analytics.dto.ActivityChangeDto;
 import com.devpulse.analytics.dto.ActivityTrendDto;
+import com.devpulse.analytics.dto.OpeningsCoverage;
 import com.devpulse.analytics.dto.PlatformSummaryDto;
 import com.devpulse.analytics.dto.PostOpeningDayDto;
 import com.devpulse.analytics.dto.PostOpeningTrendDto;
@@ -13,11 +14,13 @@ import com.devpulse.analytics.dto.PublicActivityWindowDto;
 import com.devpulse.analytics.dto.PublicCategoryDistributionDto;
 import com.devpulse.analytics.dto.PublicCategoryDto;
 import com.devpulse.analytics.dto.PublicCategoryShareDto;
+import com.devpulse.analytics.dto.PublicOpeningsChangeDto;
 import com.devpulse.analytics.dto.TrendDataPointDto;
 import com.devpulse.analytics.dto.UserActivityDayDto;
 import com.devpulse.analytics.dto.UserActivitySummaryDto;
 import com.devpulse.analytics.dto.UserActivityTrendDto;
 import com.devpulse.analytics.repository.AnalyticsRepository;
+import com.devpulse.analytics.repository.AnalyticsRepository.PostScope;
 import com.devpulse.auth.entity.User;
 import com.devpulse.auth.util.AuthenticatedUserResolver;
 import com.devpulse.exception.AppException;
@@ -77,6 +80,14 @@ import java.util.stream.Collectors;
  *       no gap, no overlap, and the partial current day is matched by an
  *       equal span. Both count the records that are public now, so hiding a
  *       post lowers past figures too. A change from 0 has no percentage.</li>
+ *   <li>The public activity and comparison can be limited to one category or
+ *       to the posts without one. Comments and openings count in the current
+ *       category of their post, so moving a post moves its past figures. The
+ *       category distribution and the trending posts always cover all
+ *       categories.</li>
+ *   <li>Public openings are those of posts that are public now. Days that
+ *       ended before they were collected have no figure, and two windows are
+ *       compared only when collection covers both fully.</li>
  *   <li>A post's daily openings are for its author only, over the window of
  *       the public activity. Days that ended before openings were collected
  *       ({@code analytics_collection_starts}) are not measured and have no
@@ -257,24 +268,41 @@ public class AnalyticsService {
     }
 
     /**
-     * Daily public posts and comments over the last {@code period} UTC days.
+     * Daily public posts, comments and openings over the last {@code period}
+     * UTC days, of all posts, of {@code categoryId} or of the posts without a
+     * category.
      *
-     * @throws AppException HTTP 400 for an unknown period
+     * @throws AppException HTTP 400 for an unknown period or both filters at
+     *                      once; HTTP 404 if readers cannot see the category
      */
     @Transactional(readOnly = true)
-    public PublicActivityDto publicActivity(String period) {
+    public PublicActivityDto publicActivity(String period, Long categoryId, boolean uncategorized) {
         PublicWindow window = publicWindow(period);
-        List<PublicActivityDayDto> rows = analyticsRepository.publicDailyActivity(window.firstDay(), window.lastDay())
+        PostScope scope = postScope(categoryId, uncategorized);
+        OffsetDateTime collectedFrom = analyticsRepository.collectedFrom(AnalyticsRepository.POST_VIEWED);
+        Map<LocalDate, Long> openings =
+                analyticsRepository.publicDailyOpenings(scope, window.firstDay(), window.lastDay());
+        List<PublicActivityDayDto> rows = analyticsRepository
+                .publicDailyActivity(scope, window.firstDay(), window.lastDay())
                 .stream()
-                .map(day -> new PublicActivityDayDto(day.date(), day.posts(), day.comments()))
+                .map(day -> {
+                    boolean measured = measured(day.date(), collectedFrom);
+                    return new PublicActivityDayDto(day.date(), day.posts(), day.comments(),
+                            measured, measured ? openings.get(day.date()) : null);
+                })
                 .toList();
         return PublicActivityDto.builder()
                 .period(period)
+                .categoryId(scope.categoryId())
+                .uncategorized(scope.uncategorized())
+                .openingsCollectedFrom(collectedFrom)
                 .windowStart(window.start())
                 .windowEnd(window.end())
                 .generatedAt(window.now())
                 .totalPosts(rows.stream().mapToLong(PublicActivityDayDto::getPosts).sum())
                 .totalComments(rows.stream().mapToLong(PublicActivityDayDto::getComments).sum())
+                .totalOpenings(rows.stream().filter(PublicActivityDayDto::isOpeningsMeasured)
+                        .mapToLong(PublicActivityDayDto::getOpenings).sum())
                 .days(rows)
                 .build();
     }
@@ -311,27 +339,36 @@ public class AnalyticsService {
     }
 
     /**
-     * Public posts and comments of the current {@code period} window, up to
-     * now, against the equally long window right before it.
+     * Public posts, comments and openings of the current {@code period}
+     * window, up to now, against the equally long window right before it, of
+     * all posts, of {@code categoryId} or of the posts without a category.
      *
-     * @throws AppException HTTP 400 for an unknown period
+     * @throws AppException HTTP 400 for an unknown period or both filters at
+     *                      once; HTTP 404 if readers cannot see the category
      */
     @Transactional(readOnly = true)
-    public PublicActivityComparisonDto publicActivityComparison(String period) {
+    public PublicActivityComparisonDto publicActivityComparison(String period, Long categoryId,
+                                                                boolean uncategorized) {
         PublicWindow window = publicWindow(period);
+        PostScope scope = postScope(categoryId, uncategorized);
+        OffsetDateTime collectedFrom = analyticsRepository.collectedFrom(AnalyticsRepository.POST_VIEWED);
         OffsetDateTime start = window.start();
         OffsetDateTime previousStart = start.minus(Duration.between(start, window.now()));
         List<AnalyticsRepository.PublicTotals> totals =
-                analyticsRepository.publicTotals(previousStart, start, window.now());
-        AnalyticsRepository.PublicTotals previous = totals.get(0);
-        AnalyticsRepository.PublicTotals current = totals.get(1);
+                analyticsRepository.publicTotals(scope, previousStart, start, window.now());
+        PublicActivityWindowDto previous = activityWindow(previousStart, start, totals.get(0), collectedFrom);
+        PublicActivityWindowDto current = activityWindow(start, window.now(), totals.get(1), collectedFrom);
         return PublicActivityComparisonDto.builder()
                 .period(period)
+                .categoryId(scope.categoryId())
+                .uncategorized(scope.uncategorized())
+                .openingsCollectedFrom(collectedFrom)
                 .generatedAt(window.now())
-                .current(new PublicActivityWindowDto(start, window.now(), current.posts(), current.comments()))
-                .previous(new PublicActivityWindowDto(previousStart, start, previous.posts(), previous.comments()))
-                .posts(change(current.posts(), previous.posts()))
-                .comments(change(current.comments(), previous.comments()))
+                .current(current)
+                .previous(previous)
+                .posts(change(current.getPosts(), previous.getPosts()))
+                .comments(change(current.getComments(), previous.getComments()))
+                .openings(openingsChange(current, previous))
                 .build();
     }
 
@@ -381,6 +418,45 @@ public class AnalyticsService {
      */
     static boolean measured(LocalDate day, OffsetDateTime availableFrom) {
         return AnalyticsRepository.startOfUtcDay(day.plusDays(1)).isAfter(availableFrom);
+    }
+
+    /**
+     * The posts {@code categoryId} and {@code uncategorized} select: all of
+     * them without a filter.
+     */
+    private PostScope postScope(Long categoryId, boolean uncategorized) {
+        if (categoryId == null) {
+            return uncategorized ? PostScope.UNCATEGORIZED : PostScope.ALL;
+        }
+        if (uncategorized) {
+            throw new AppException("uncategorized cannot be combined with categoryId", HttpStatus.BAD_REQUEST);
+        }
+        if (!analyticsRepository.isPublicCategory(categoryId)) {
+            throw new AppException("Category not found", HttpStatus.NOT_FOUND);
+        }
+        return PostScope.category(categoryId);
+    }
+
+    private static PublicActivityWindowDto activityWindow(OffsetDateTime start, OffsetDateTime end,
+                                                          AnalyticsRepository.PublicTotals totals,
+                                                          OffsetDateTime collectedFrom) {
+        OpeningsCoverage coverage = OpeningsCoverage.of(start, end, collectedFrom);
+        return new PublicActivityWindowDto(start, end, totals.posts(), totals.comments(),
+                coverage, coverage == OpeningsCoverage.NONE ? null : totals.openings());
+    }
+
+    /** Openings of both windows; they are compared only when collection covers both fully. */
+    static PublicOpeningsChangeDto openingsChange(PublicActivityWindowDto current, PublicActivityWindowDto previous) {
+        boolean comparable = current.getOpeningsCoverage() == OpeningsCoverage.FULL
+                && previous.getOpeningsCoverage() == OpeningsCoverage.FULL;
+        ActivityChangeDto change = comparable ? change(current.getOpenings(), previous.getOpenings()) : null;
+        return PublicOpeningsChangeDto.builder()
+                .comparable(comparable)
+                .current(current.getOpenings())
+                .previous(previous.getOpenings())
+                .change(comparable ? change.getChange() : null)
+                .changePercent(comparable ? change.getChangePercent() : null)
+                .build();
     }
 
     /** {@code current} against {@code previous}; the percentage is null when {@code previous} is 0. */

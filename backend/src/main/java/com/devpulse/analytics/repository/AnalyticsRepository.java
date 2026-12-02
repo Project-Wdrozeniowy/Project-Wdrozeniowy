@@ -2,6 +2,8 @@ package com.devpulse.analytics.repository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Date;
@@ -58,6 +60,7 @@ public class AnalyticsRepository {
             "users", "users");
 
     private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate namedJdbc;
 
     /** Counters of one user's own activity and of the votes their posts and comments received. */
     public record UserActivity(long posts, long comments, long votesCast,
@@ -89,8 +92,34 @@ public class AnalyticsRepository {
     public record CategoryPosts(Long categoryId, String slug, String name, boolean visible, long posts) {
     }
 
-    /** Public posts and visible comments on them created in a window. */
-    public record PublicTotals(long posts, long comments) {
+    /** Public posts and visible comments on them created in a window, and openings of public posts in it. */
+    public record PublicTotals(long posts, long comments, long openings) {
+    }
+
+    /**
+     * The posts public figures are limited to, by their current category: all
+     * posts, those of {@code categoryId}, or those without a category.
+     */
+    public record PostScope(Long categoryId, boolean uncategorized) {
+
+        public static final PostScope ALL = new PostScope(null, false);
+        public static final PostScope UNCATEGORIZED = new PostScope(null, true);
+
+        public static PostScope category(long categoryId) {
+            return new PostScope(categoryId, false);
+        }
+
+        /** Condition on {@code posts p}; {@code :categoryId} is bound by {@link #parameters}. */
+        private String condition() {
+            if (uncategorized) {
+                return "p.category_id IS NULL";
+            }
+            return categoryId == null ? "TRUE" : "p.category_id = :categoryId";
+        }
+
+        private MapSqlParameterSource parameters() {
+            return new MapSqlParameterSource("categoryId", categoryId);
+        }
     }
 
     /** The instant at which {@code day} starts in UTC. */
@@ -235,61 +264,113 @@ public class AnalyticsRepository {
     /**
      * One row per UTC day from {@code firstDay} to {@code lastDay}, both
      * included, oldest first; days without records count 0. Counts the posts
-     * that are public now and the visible comments on them, by creation time.
+     * of {@code scope} that are public now and the visible comments on them,
+     * by creation time.
      */
-    public List<PublicDay> publicDailyActivity(LocalDate firstDay, LocalDate lastDay) {
-        Timestamp start = Timestamp.from(startOfUtcDay(firstDay).toInstant());
-        Timestamp end = Timestamp.from(startOfUtcDay(lastDay.plusDays(1)).toInstant());
-        return jdbc.query("""
+    public List<PublicDay> publicDailyActivity(PostScope scope, LocalDate firstDay, LocalDate lastDay) {
+        return namedJdbc.query("""
                 WITH post_days AS (
-                  SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS n
-                  FROM posts
-                  WHERE %1$s AND created_at >= ? AND created_at < ?
+                  SELECT (p.created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS n
+                  FROM posts p
+                  WHERE p.%1$s AND %2$s AND p.created_at >= :start AND p.created_at < :end
                   GROUP BY 1
                 ), comment_days AS (
                   SELECT (c.created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS n
                   FROM comments c
                   JOIN posts p ON p.id = c.post_id
-                  WHERE c.status = 'VISIBLE' AND p.%1$s AND c.created_at >= ? AND c.created_at < ?
+                  WHERE c.%3$s AND p.%1$s AND %2$s AND c.created_at >= :start AND c.created_at < :end
                   GROUP BY 1
                 )
                 SELECT d.day::date AS day, coalesce(p.n, 0) AS posts, coalesce(c.n, 0) AS comments
-                FROM generate_series(?::date, ?::date, interval '1 day') AS d(day)
+                FROM generate_series(:firstDay::date, :lastDay::date, interval '1 day') AS d(day)
                 LEFT JOIN post_days p ON p.day = d.day::date
                 LEFT JOIN comment_days c ON c.day = d.day::date
                 ORDER BY d.day
-                """.formatted(PUBLIC_POST),
+                """.formatted(PUBLIC_POST, scope.condition(), VISIBLE_COMMENT),
+                days(scope, firstDay, lastDay),
                 (rs, row) -> new PublicDay(rs.getObject("day", LocalDate.class),
-                        rs.getLong("posts"), rs.getLong("comments")),
-                start, end, start, end, Date.valueOf(firstDay), Date.valueOf(lastDay));
+                        rs.getLong("posts"), rs.getLong("comments")));
     }
 
     /**
-     * Public posts and the visible comments on them created in each of two
-     * adjacent windows, {@code [previousStart, start)} and {@code [start, end)},
+     * Openings per UTC day from {@code firstDay} to {@code lastDay}, both
+     * included, oldest first, of the posts of {@code scope} that are public
+     * now, whenever they were created; days without openings count 0.
+     */
+    public Map<LocalDate, Long> publicDailyOpenings(PostScope scope, LocalDate firstDay, LocalDate lastDay) {
+        Map<LocalDate, Long> openings = new LinkedHashMap<>();
+        namedJdbc.query("""
+                WITH opened AS (
+                  SELECT (e.created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS n
+                  FROM activity_events e
+                  JOIN posts p ON p.id = e.entity_id
+                  WHERE e.event_type = :opened AND e.entity_type = 'POST' AND p.%1$s AND %2$s
+                    AND e.created_at >= :start AND e.created_at < :end
+                  GROUP BY 1
+                )
+                SELECT d.day::date AS day, coalesce(o.n, 0) AS n
+                FROM generate_series(:firstDay::date, :lastDay::date, interval '1 day') AS d(day)
+                LEFT JOIN opened o ON o.day = d.day::date
+                ORDER BY d.day
+                """.formatted(PUBLIC_POST, scope.condition()),
+                days(scope, firstDay, lastDay).addValue("opened", POST_VIEWED),
+                rs -> {
+                    openings.put(rs.getObject("day", LocalDate.class), rs.getLong("n"));
+                });
+        return openings;
+    }
+
+    private static MapSqlParameterSource days(PostScope scope, LocalDate firstDay, LocalDate lastDay) {
+        return scope.parameters()
+                .addValue("start", Timestamp.from(startOfUtcDay(firstDay).toInstant()))
+                .addValue("end", Timestamp.from(startOfUtcDay(lastDay.plusDays(1)).toInstant()))
+                .addValue("firstDay", Date.valueOf(firstDay))
+                .addValue("lastDay", Date.valueOf(lastDay));
+    }
+
+    /**
+     * Public posts of {@code scope} and the visible comments on them created
+     * in each of two adjacent windows, {@code [previousStart, start)} and
+     * {@code [start, end)}, and the openings of those public posts in them,
      * read in one statement so both see the same data.
      *
      * @return the previous window's totals, then the current one's
      */
-    public List<PublicTotals> publicTotals(OffsetDateTime previousStart, OffsetDateTime start, OffsetDateTime end) {
-        Timestamp from = Timestamp.from(previousStart.toInstant());
-        Timestamp middle = Timestamp.from(start.toInstant());
-        Timestamp to = Timestamp.from(end.toInstant());
-        return jdbc.queryForObject("""
+    public List<PublicTotals> publicTotals(PostScope scope, OffsetDateTime previousStart, OffsetDateTime start,
+                                           OffsetDateTime end) {
+        return namedJdbc.query("""
                 SELECT
-                  (SELECT count(*) FROM posts
-                   WHERE %1$s AND created_at >= ? AND created_at < ?) AS previous_posts,
+                  (SELECT count(*) FROM posts p
+                   WHERE p.%1$s AND %2$s AND p.created_at >= w.start AND p.created_at < w.finish) AS posts,
                   (SELECT count(*) FROM comments c JOIN posts p ON p.id = c.post_id
-                   WHERE c.status = 'VISIBLE' AND p.%1$s AND c.created_at >= ? AND c.created_at < ?) AS previous_comments,
-                  (SELECT count(*) FROM posts
-                   WHERE %1$s AND created_at >= ? AND created_at < ?) AS current_posts,
-                  (SELECT count(*) FROM comments c JOIN posts p ON p.id = c.post_id
-                   WHERE c.status = 'VISIBLE' AND p.%1$s AND c.created_at >= ? AND c.created_at < ?) AS current_comments
-                """.formatted(PUBLIC_POST),
-                (rs, row) -> List.of(
-                        new PublicTotals(rs.getLong("previous_posts"), rs.getLong("previous_comments")),
-                        new PublicTotals(rs.getLong("current_posts"), rs.getLong("current_comments"))),
-                from, middle, from, middle, middle, to, middle, to);
+                   WHERE c.%3$s AND p.%1$s AND %2$s
+                     AND c.created_at >= w.start AND c.created_at < w.finish) AS comments,
+                  (SELECT count(*) FROM activity_events e JOIN posts p ON p.id = e.entity_id
+                   WHERE e.event_type = :opened AND e.entity_type = 'POST' AND p.%1$s AND %2$s
+                     AND e.created_at >= w.start AND e.created_at < w.finish) AS openings
+                FROM (VALUES (:previousStart::timestamptz, :start::timestamptz),
+                             (:start::timestamptz, :end::timestamptz)) AS w(start, finish)
+                ORDER BY w.start
+                """.formatted(PUBLIC_POST, scope.condition(), VISIBLE_COMMENT),
+                scope.parameters()
+                        .addValue("opened", POST_VIEWED)
+                        .addValue("previousStart", Timestamp.from(previousStart.toInstant()))
+                        .addValue("start", Timestamp.from(start.toInstant()))
+                        .addValue("end", Timestamp.from(end.toInstant())),
+                (rs, row) -> new PublicTotals(rs.getLong("posts"), rs.getLong("comments"), rs.getLong("openings")));
+    }
+
+    /**
+     * Whether readers can know the category: it exists and is visible, or is
+     * hidden but still has public posts, which name it.
+     */
+    public boolean isPublicCategory(long categoryId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                  SELECT 1 FROM categories c
+                  WHERE c.id = ?
+                    AND (c.is_visible OR EXISTS (SELECT 1 FROM posts p WHERE p.category_id = c.id AND p.%s)))
+                """.formatted(PUBLIC_POST), Boolean.class, categoryId));
     }
 
     /**

@@ -8,9 +8,10 @@
 import type { ActivityChangeDto } from './activityChangeDto.dto';
 import type { PublicActivityComparisonDtoPeriod } from './publicActivityComparisonDtoPeriod.dto';
 import type { PublicActivityWindowDto } from './publicActivityWindowDto.dto';
+import type { PublicOpeningsChangeDto } from './publicOpeningsChangeDto.dto';
 
 /**
- * Public activity of the current window against the window of the same length right before it. The current window is that of the public activity up to generatedAt, so its figures equal the activity totals; the previous one ends where it starts, with no gap or overlap, and lasts exactly as long, so the partial current day is matched by an equal span. Figures count the records that are public now, so hiding a post later lowers both windows.
+ * Public activity of the current window against the window of the same length right before it. The current window is that of the public activity up to generatedAt, so its figures equal the activity totals; the previous one ends where it starts, with no gap or overlap, and lasts exactly as long, so the partial current day is matched by an equal span. Figures count the records that are public now, so hiding a post later lowers both windows. Comments and openings count in the current category of their post.
  */
 export interface PublicActivityComparisonDto {
   /** Visible comments on public posts: current against previous */
@@ -25,4 +26,14 @@ export interface PublicActivityComparisonDto {
   posts: ActivityChangeDto;
   /** The equally long window ending at current.start */
   previous: PublicActivityWindowDto;
+  /**
+   * The category the figures are limited to; null without that filter
+   * @nullable
+   */
+  categoryId: number | null;
+  openings: PublicOpeningsChangeDto;
+  /** Openings are collected from this instant on */
+  openingsCollectedFrom: string;
+  /** Whether the figures are limited to posts without a category */
+  uncategorized: boolean;
 }
