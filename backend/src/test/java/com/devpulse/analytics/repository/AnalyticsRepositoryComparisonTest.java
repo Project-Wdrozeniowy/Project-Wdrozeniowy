@@ -1,5 +1,6 @@
 package com.devpulse.analytics.repository;
 
+import com.devpulse.analytics.repository.AnalyticsRepository.PostScope;
 import com.devpulse.analytics.repository.AnalyticsRepository.PublicTotals;
 import com.devpulse.support.MigratedSchemaTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,8 +44,8 @@ class AnalyticsRepositoryComparisonTest {
 
     @Test
     void emptyWindowsAreZero() {
-        assertThat(repository.publicTotals(PREVIOUS_START, START, END))
-                .containsExactly(new PublicTotals(0, 0), new PublicTotals(0, 0));
+        assertThat(repository.publicTotals(PostScope.ALL, PREVIOUS_START, START, END))
+                .containsExactly(new PublicTotals(0, 0, 0), new PublicTotals(0, 0, 0));
     }
 
     @Test
@@ -59,8 +60,8 @@ class AnalyticsRepositoryComparisonTest {
         comment(first, "VISIBLE", "2020-02-24T00:00:00Z");
         comment(boundary, "VISIBLE", "2020-03-01T14:30:00Z");
 
-        assertThat(repository.publicTotals(PREVIOUS_START, START, END))
-                .containsExactly(new PublicTotals(2, 1), new PublicTotals(2, 1));
+        assertThat(repository.publicTotals(PostScope.ALL, PREVIOUS_START, START, END))
+                .containsExactly(new PublicTotals(2, 1, 0), new PublicTotals(2, 1, 0));
     }
 
     @Test
@@ -74,8 +75,8 @@ class AnalyticsRepositoryComparisonTest {
         comment(deleted, "VISIBLE", "2020-02-26T12:00:00Z");
         comment(visible, "VISIBLE", "2020-02-26T12:00:00Z");
 
-        assertThat(repository.publicTotals(PREVIOUS_START, START, END))
-                .containsExactly(new PublicTotals(1, 0), new PublicTotals(0, 1));
+        assertThat(repository.publicTotals(PostScope.ALL, PREVIOUS_START, START, END))
+                .containsExactly(new PublicTotals(1, 0, 0), new PublicTotals(0, 1, 0));
     }
 
     private long post(String status, String createdAt) {

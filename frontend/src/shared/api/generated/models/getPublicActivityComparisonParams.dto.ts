@@ -10,4 +10,8 @@ import type { GetPublicActivityComparisonPeriod } from './getPublicActivityCompa
 export type GetPublicActivityComparisonParams = {
   /** Number of UTC days in the current window */
   period?: GetPublicActivityComparisonPeriod;
+  /** Only posts currently in this category, with their comments and openings; cannot be combined with uncategorized=true */
+  categoryId?: number;
+  /** true limits the figures to posts without a category, including those whose category was deleted */
+  uncategorized?: boolean;
 };

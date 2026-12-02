@@ -10,4 +10,8 @@ import type { GetPublicActivityPeriod } from './getPublicActivityPeriod.dto';
 export type GetPublicActivityParams = {
   /** Number of UTC days */
   period?: GetPublicActivityPeriod;
+  /** Only posts currently in this category, with their comments and openings; cannot be combined with uncategorized=true */
+  categoryId?: number;
+  /** true limits the figures to posts without a category, including those whose category was deleted */
+  uncategorized?: boolean;
 };

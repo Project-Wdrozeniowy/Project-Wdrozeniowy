@@ -921,7 +921,7 @@ export const invalidateGetPostAnalytics = async (
 };
 
 /**
- * Public. Published or locked posts and visible comments on them, per UTC day, for the last 7 or 30 UTC days ending with the current, still partial day. Quiet days are returned with 0. Figures count the records that are public now and were created in the window.
+ * Public. Published or locked posts and visible comments on them, per UTC day, for the last 7 or 30 UTC days ending with the current, still partial day. Quiet days are returned with 0. Figures count the records that are public now and were created in the window. Daily openings are the intentional openings of public posts, whenever those were created; days that ended before openings were collected have openingsMeasured false and openings null. Counts only: no post or reader is named and readers are not told apart. categoryId or uncategorized=true limits all figures to those posts, by their current category; without either, all categories count. Comments and openings belong to the category of their post, so hiding or moving a post changes past figures too.
  * @summary Get daily public platform activity
  */
 export const getPublicActivity = (
@@ -1055,7 +1055,7 @@ export const invalidateGetPublicActivity = async (
 };
 
 /**
- * Public. The published or locked posts created in the window of the public activity, by their current category, with each category's share. Rows add up to totalPosts; posts without a category, also those whose category was deleted, are the last row.
+ * Public. The published or locked posts created in the window of the public activity, by their current category, with each category's share. Rows add up to totalPosts; posts without a category, also those whose category was deleted, are the last row. Always covers all categories: it has no category filter.
  * @summary Get public posts by category
  */
 export const getPublicCategoryDistribution = (
@@ -1205,7 +1205,7 @@ export const invalidateGetPublicCategoryDistribution = async (
 };
 
 /**
- * Public. Published or locked posts and visible comments on them in the window of the public activity up to now, against the window of the same length that ends where it starts. Gives counts, absolute changes and percentages; the percentage is null when the previous value is 0.
+ * Public. Published or locked posts and visible comments on them in the window of the public activity up to now, against the window of the same length that ends where it starts. Gives counts, absolute changes and percentages; the percentage is null when the previous value is 0. Openings of public posts are compared only when they were collected during both whole windows (openingsCoverage FULL); otherwise their change and percentage are null, and so is the count of a window with coverage NONE. categoryId or uncategorized=true limits all figures to those posts, by their current category; without either, all categories count. Comments and openings belong to the category of their post, so hiding or moving a post changes past figures too.
  * @summary Compare public activity with the previous window
  */
 export const getPublicActivityComparison = (
@@ -1782,7 +1782,7 @@ export const invalidateGetPlatformSummary = async (
 };
 
 /**
- * Public. The most active published or locked posts within the window, ranked by views + 2 x votes + 3 x comments in the window; posts without activity are left out.
+ * Public. The most active published or locked posts within the window, ranked by views + 2 x votes + 3 x comments in the window; posts without activity are left out. Always covers all categories: it has no category filter.
  * @summary Get trending posts for a time window
  */
 export const getTrendingPosts = (

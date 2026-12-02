@@ -7,7 +7,7 @@
  */
 
 /**
- * Public posts and comments created on one UTC day; 0 means none, not missing data
+ * Public posts and comments created on one UTC day; 0 means none, not missing data. Openings are null on a day that ended before they were collected.
  */
 export interface PublicActivityDayDto {
   /** Visible comments on public posts created on this day */
@@ -16,4 +16,11 @@ export interface PublicActivityDayDto {
   date: string;
   /** Public posts created on this day */
   posts: number;
+  /**
+   * Intentional openings of public posts on this day, whenever the posts were created; null when openings are not measured
+   * @nullable
+   */
+  openings: number | null;
+  /** Whether openings were being collected on this day; the day collection started counts from openingsCollectedFrom */
+  openingsMeasured: boolean;
 }
