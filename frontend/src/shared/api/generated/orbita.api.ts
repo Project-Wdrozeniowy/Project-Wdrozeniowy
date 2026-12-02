@@ -52,6 +52,8 @@ import type { GetMyActivityTrendParams } from './models/getMyActivityTrendParams
 
 import type { GetMyPostOpeningsParams } from './models/getMyPostOpeningsParams.dto';
 
+import type { GetMyPostsParams } from './models/getMyPostsParams.dto';
+
 import type { GetPublicActivityComparisonParams } from './models/getPublicActivityComparisonParams.dto';
 
 import type { GetPublicActivityParams } from './models/getPublicActivityParams.dto';
@@ -79,6 +81,8 @@ import type { MyProfileDto } from './models/myProfileDto.dto';
 import type { MySubscriptionsParams } from './models/mySubscriptionsParams.dto';
 
 import type { NotificationDto } from './models/notificationDto.dto';
+
+import type { OwnPostMetricsPageDto } from './models/ownPostMetricsPageDto.dto';
 
 import type { PagedResponseCommentDto } from './models/pagedResponseCommentDto.dto';
 
@@ -6250,6 +6254,138 @@ export const invalidateGetMyActivityTrend = async (
   options?: InvalidateOptions
 ): Promise<QueryClient> => {
   await queryClient.invalidateQueries({ queryKey: getGetMyActivityTrendQueryKey(params) }, options);
+
+  return queryClient;
+};
+
+/**
+ * The caller's own published, locked and draft posts with the response to each; deleted posts are left out. Openings and comments are those made in the last 7 or 30 UTC days ending with the current, still partial day, also on older posts. Votes are the current ones and totals are all-time, in separate fields. Comments are the visible ones the thread shows, as in GET /analytics/me/posts/{id}. openingsCoverage says how far openings were collected during the window; without any coverage openingsInWindow is null, not 0. Posts with the same sort value are ordered by the newer one, then by the higher id, in both directions. The list is always the caller's, staff included: no parameter selects another author. For the platform beside it use GET /analytics/public/activity and /analytics/public/comparison with the same period.
+ * @summary Compare my posts
+ */
+export const getMyPosts = (
+  params?: GetMyPostsParams,
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<OwnPostMetricsPageDto>(
+    { url: `/analytics/me/posts`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetMyPostsQueryKey = (params?: GetMyPostsParams) => {
+  return [`/analytics/me/posts`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMyPostsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyPosts>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyPostsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPosts>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyPostsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyPosts>>> = ({ signal }) =>
+    getMyPosts(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyPosts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMyPostsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyPosts>>>;
+export type GetMyPostsQueryError = ErrorType<ProblemDetail>;
+
+export function useGetMyPosts<
+  TData = Awaited<ReturnType<typeof getMyPosts>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: undefined | GetMyPostsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPosts>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyPosts>>,
+          TError,
+          Awaited<ReturnType<typeof getMyPosts>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMyPosts<
+  TData = Awaited<ReturnType<typeof getMyPosts>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyPostsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPosts>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyPosts>>,
+          TError,
+          Awaited<ReturnType<typeof getMyPosts>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMyPosts<
+  TData = Awaited<ReturnType<typeof getMyPosts>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyPostsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPosts>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Compare my posts
+ */
+
+export function useGetMyPosts<
+  TData = Awaited<ReturnType<typeof getMyPosts>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyPostsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyPosts>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMyPostsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetMyPosts} query
+ */
+export const invalidateGetMyPosts = async (
+  queryClient: QueryClient,
+  params?: GetMyPostsParams,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetMyPostsQueryKey(params) }, options);
 
   return queryClient;
 };

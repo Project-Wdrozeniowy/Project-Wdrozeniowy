@@ -3703,6 +3703,148 @@
         "tags" : [ "Analytics" ]
       }
     },
+    "/analytics/me/posts" : {
+      "get" : {
+        "description" : "The caller's own published, locked and draft posts with the response to each; deleted posts are left out. Openings and comments are those made in the last 7 or 30 UTC days ending with the current, still partial day, also on older posts. Votes are the current ones and totals are all-time, in separate fields. Comments are the visible ones the thread shows, as in GET /analytics/me/posts/{id}. openingsCoverage says how far openings were collected during the window; without any coverage openingsInWindow is null, not 0. Posts with the same sort value are ordered by the newer one, then by the higher id, in both directions. The list is always the caller's, staff included: no parameter selects another author. For the platform beside it use GET /analytics/public/activity and /analytics/public/comparison with the same period.",
+        "operationId" : "getMyPosts",
+        "parameters" : [ {
+          "description" : "Number of UTC days",
+          "example" : "7d",
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "7d", "30d" ]
+          }
+        }, {
+          "description" : "Order by creation, by openings or comments in the window, or by the current vote score",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "createdAt", "openings", "comments", "voteScore" ]
+          }
+        }, {
+          "description" : "Sort direction",
+          "in" : "query",
+          "name" : "direction",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "desc", "asc" ]
+          }
+        }, {
+          "description" : "Page number (0-based)",
+          "example" : 0,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "description" : "Page size, 1 to 50",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "Openings collected inside the window" : {
+                    "description" : "Openings collected inside the window",
+                    "value" : {
+                      "period" : "7d",
+                      "windowStart" : "2026-11-20T00:00:00Z",
+                      "windowEnd" : "2026-11-27T00:00:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "openingsCollectedFrom" : "2026-11-23T10:15:00Z",
+                      "openingsCoverage" : "PARTIAL",
+                      "posts" : {
+                        "content" : [ {
+                          "postId" : 140,
+                          "title" : "A new draft",
+                          "slug" : "a-new-draft",
+                          "status" : "DRAFT",
+                          "createdAt" : "2026-11-25T09:00:00Z",
+                          "openingsInWindow" : 0,
+                          "commentsInWindow" : 0,
+                          "currentVoteScore" : 0,
+                          "currentUpvotes" : 0,
+                          "currentDownvotes" : 0,
+                          "totalOpenings" : 0,
+                          "totalComments" : 0
+                        }, {
+                          "postId" : 101,
+                          "title" : "How to use Spring Boot",
+                          "slug" : "how-to-use-spring-boot",
+                          "status" : "PUBLISHED",
+                          "createdAt" : "2026-10-02T08:30:00Z",
+                          "openingsInWindow" : 24,
+                          "commentsInWindow" : 5,
+                          "currentVoteScore" : 7,
+                          "currentUpvotes" : 9,
+                          "currentDownvotes" : 2,
+                          "totalOpenings" : 24,
+                          "totalComments" : 31
+                        } ],
+                        "page" : 0,
+                        "size" : 20,
+                        "totalElements" : 2,
+                        "totalPages" : 1,
+                        "first" : true,
+                        "last" : true
+                      }
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnPostMetricsPageDto"
+                }
+              }
+            },
+            "description" : "Posts returned"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid period, sort, direction or pagination"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          }
+        },
+        "security" : [ {
+          "sessionAuth" : [ ]
+        } ],
+        "summary" : "Compare my posts",
+        "tags" : [ "Analytics" ]
+      }
+    },
     "/users/me/comments" : {
       "get" : {
         "description" : "The caller's own visible comments, newest first; comments of the same time are ordered by the higher id, so consecutive pages neither overlap nor skip comments. Comments the caller deleted or a moderator hid are left out, so totalElements is totalComments of GET /analytics/me. A page past the last one is empty with the same totals. destination names the post and comment to open only while the caller may read them; otherwise the comment stays listed and nothing of the post is returned. The list is always the caller's: no parameter selects another member.",
@@ -6031,6 +6173,41 @@
         },
         "required" : [ "collectedFrom", "commentsInWindow", "days", "generatedAt", "period", "postsInWindow", "windowEnd", "windowStart" ]
       },
+      "PublicOpeningsChangeDto" : {
+        "type" : "object",
+        "description" : "Openings in the current window against the previous one. They are compared only when both windows are fully covered by the collection of openings.",
+        "properties" : {
+          "change" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "current - previous; negative for a decrease, null when not comparable",
+            "example" : 40
+          },
+          "changePercent" : {
+            "type" : [ "number", "null" ],
+            "description" : "change / previous × 100, rounded half up to 1 decimal; null when not comparable or when previous is 0",
+            "example" : 20.0
+          },
+          "comparable" : {
+            "type" : "boolean",
+            "description" : "Whether both windows have openingsCoverage FULL",
+            "example" : true
+          },
+          "current" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Openings in the current window; null when its coverage is NONE",
+            "example" : 240
+          },
+          "previous" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Openings in the previous window; null when its coverage is NONE",
+            "example" : 200
+          }
+        },
+        "required" : [ "change", "changePercent", "comparable", "current", "previous" ]
+      },
       "OwnCommentDestinationDto" : {
         "type" : "object",
         "description" : "The discussion the comment belongs to, as its author may read it now. When it is not available, postTitle, postSlug and commentId are null and unavailableReason says why.",
@@ -6097,6 +6274,128 @@
         },
         "required" : [ "content", "createdAt", "destination", "id", "updatedAt" ]
       },
+      "OwnPostMetricsDto" : {
+        "type" : "object",
+        "description" : "Response to one of the caller's posts. Fields ending in InWindow count what happened in the window, whenever the post was created; fields starting with current are the votes as they are now; fields starting with total are all-time. The three are not comparable with each other.",
+        "properties" : {
+          "commentsInWindow" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Comments created in the window that the thread shows now",
+            "example" : 5
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Creation timestamp",
+            "example" : "2026-10-02T08:30:00Z"
+          },
+          "currentDownvotes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Current downvotes on the post, not limited to the window",
+            "example" : 2
+          },
+          "currentUpvotes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Current upvotes on the post, not limited to the window",
+            "example" : 9
+          },
+          "currentVoteScore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Current vote score, not limited to the window",
+            "example" : 7
+          },
+          "openingsInWindow" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Intentional openings in the window, from openingsCollectedFrom on when the coverage is PARTIAL; null when it is NONE",
+            "example" : 24
+          },
+          "postId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Post ID",
+            "example" : 101
+          },
+          "slug" : {
+            "type" : "string",
+            "description" : "Slug of the post, GET /forum/posts/{slug}; its author can always open it",
+            "example" : "how-to-use-spring-boot"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "PUBLISHED, LOCKED or DRAFT. A draft, also a withdrawn post, is readable for its author and admins only",
+            "enum" : [ "PUBLISHED", "DRAFT", "LOCKED", "DELETED" ],
+            "example" : "PUBLISHED"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "Post title",
+            "example" : "How to use Spring Boot"
+          },
+          "totalComments" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "All comments the thread shows now",
+            "example" : 31
+          },
+          "totalOpenings" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "All intentional openings since they are collected",
+            "example" : 180
+          }
+        },
+        "required" : [ "commentsInWindow", "createdAt", "currentDownvotes", "currentUpvotes", "currentVoteScore", "openingsInWindow", "postId", "slug", "status", "title", "totalComments", "totalOpenings" ]
+      },
+      "OwnPostMetricsPageDto" : {
+        "type" : "object",
+        "description" : "One page of the response to the caller's own posts, over the window of the public activity. Counts only: no reader, visitor or demographic data.",
+        "properties" : {
+          "generatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When these figures were read; the current UTC day counts up to this moment",
+            "example" : "2026-11-26T14:30:00Z"
+          },
+          "openingsCollectedFrom" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Openings are collected from this instant on",
+            "example" : "2026-11-01T10:15:00Z"
+          },
+          "openingsCoverage" : {
+            "type" : "string",
+            "description" : "How far a window is covered by the collection of openings: FULL when collection started by its start, PARTIAL when it started inside the window, NONE when it started at its end or later",
+            "enum" : [ "FULL", "PARTIAL", "NONE" ]
+          },
+          "period" : {
+            "type" : "string",
+            "description" : "Requested window",
+            "enum" : [ "7d", "30d" ],
+            "example" : "7d"
+          },
+          "posts" : {
+            "$ref" : "#/components/schemas/PagedResponseOwnPostMetricsDto"
+          },
+          "windowEnd" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Start of the UTC day after the last one, exclusive",
+            "example" : "2026-11-27T00:00:00Z"
+          },
+          "windowStart" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Start of the first UTC day, inclusive",
+            "example" : "2026-11-20T00:00:00Z"
+          }
+        },
+        "required" : [ "generatedAt", "openingsCollectedFrom", "openingsCoverage", "period", "posts", "windowEnd", "windowStart" ]
+      },
       "PagedResponseOwnCommentDto" : {
         "type" : "object",
         "description" : "Generic paginated response wrapper",
@@ -6143,40 +6442,51 @@
         },
         "required" : [ "content", "first", "last", "page", "size", "totalElements", "totalPages" ]
       },
-      "PublicOpeningsChangeDto" : {
+      "PagedResponseOwnPostMetricsDto" : {
         "type" : "object",
-        "description" : "Openings in the current window against the previous one. They are compared only when both windows are fully covered by the collection of openings.",
+        "description" : "Generic paginated response wrapper",
         "properties" : {
-          "change" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "description" : "current - previous; negative for a decrease, null when not comparable",
-            "example" : 40
+          "content" : {
+            "type" : "array",
+            "description" : "Page content",
+            "items" : {
+              "$ref" : "#/components/schemas/OwnPostMetricsDto"
+            }
           },
-          "changePercent" : {
-            "type" : [ "number", "null" ],
-            "description" : "change / previous × 100, rounded half up to 1 decimal; null when not comparable or when previous is 0",
-            "example" : 20.0
-          },
-          "comparable" : {
+          "first" : {
             "type" : "boolean",
-            "description" : "Whether both windows have openingsCoverage FULL",
-            "example" : true
+            "description" : "Whether this is the first page"
           },
-          "current" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "description" : "Openings in the current window; null when its coverage is NONE",
-            "example" : 240
+          "last" : {
+            "type" : "boolean",
+            "description" : "Whether this is the last page"
           },
-          "previous" : {
-            "type" : [ "integer", "null" ],
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Current page number (0-based)",
+            "example" : 0
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Page size",
+            "example" : 20
+          },
+          "totalElements" : {
+            "type" : "integer",
             "format" : "int64",
-            "description" : "Openings in the previous window; null when its coverage is NONE",
-            "example" : 200
+            "description" : "Total number of elements",
+            "example" : 100
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Total number of pages",
+            "example" : 5
           }
         },
-        "required" : [ "change", "changePercent", "comparable", "current", "previous" ]
+        "required" : [ "content", "first", "last", "page", "size", "totalElements", "totalPages" ]
       }
     },
     "securitySchemes" : {

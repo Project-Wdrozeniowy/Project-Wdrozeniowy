@@ -1,6 +1,10 @@
 package com.devpulse.analytics.repository;
 
+import com.devpulse.forum.entity.PostStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -119,6 +123,26 @@ public class AnalyticsRepository {
 
         private MapSqlParameterSource parameters() {
             return new MapSqlParameterSource("categoryId", categoryId);
+        }
+    }
+
+    /** One of an author's posts with the response to it in a window, the current votes and the all-time totals. */
+    public record OwnPost(long id, String title, String slug, PostStatus status, OffsetDateTime createdAt,
+                          long openings, long comments, int voteScore, long upvotes, long downvotes,
+                          long totalOpenings, long totalComments) {
+    }
+
+    /** What the list of an author's posts can be ordered by; openings and comments are those in the window. */
+    public enum OwnPostSort {
+        CREATED_AT("own.created_at"),
+        OPENINGS("openings"),
+        COMMENTS("comments"),
+        VOTE_SCORE("own.vote_score");
+
+        private final String expression;
+
+        OwnPostSort(String expression) {
+            this.expression = expression;
         }
     }
 
@@ -439,6 +463,66 @@ public class AnalyticsRepository {
                 },
                 POST_VIEWED, postId, start, end, Date.valueOf(firstDay), Date.valueOf(lastDay));
         return openings;
+    }
+
+    /**
+     * One page of the author's posts that are not deleted, with the openings
+     * and comments from the start of {@code firstDay} to the end of
+     * {@code lastDay} (UTC), the current votes and the all-time totals, in one
+     * statement. Comments count as in {@link PostEngagementRepository}:
+     * visible ones the thread shows, so not those below a hidden one. Ties go
+     * to the newer post, then to the higher id.
+     */
+    public Page<OwnPost> ownPosts(long authorId, LocalDate firstDay, LocalDate lastDay, OwnPostSort sort,
+                                  boolean ascending, Pageable page) {
+        MapSqlParameterSource parameters = days(PostScope.ALL, firstDay, lastDay)
+                .addValue("authorId", authorId)
+                .addValue("opened", POST_VIEWED)
+                .addValue("limit", page.getPageSize())
+                .addValue("offset", page.getOffset());
+        Long total = namedJdbc.queryForObject(
+                "SELECT count(*) FROM posts WHERE user_id = :authorId AND status <> 'DELETED'", parameters, Long.class);
+        List<OwnPost> posts = namedJdbc.query("""
+                WITH RECURSIVE own AS (
+                  SELECT id, title, slug, status, created_at, view_count, vote_score
+                  FROM posts WHERE user_id = :authorId AND status <> 'DELETED'
+                ), shown AS (
+                  SELECT c.id, c.post_id, c.status, c.created_at
+                  FROM comments c JOIN own ON own.id = c.post_id
+                  WHERE c.parent_id IS NULL AND c.status IN ('VISIBLE', 'DELETED')
+                  UNION ALL
+                  SELECT c.id, c.post_id, c.status, c.created_at
+                  FROM comments c JOIN shown s ON c.parent_id = s.id AND c.post_id = s.post_id
+                  WHERE c.status IN ('VISIBLE', 'DELETED')
+                ), commented AS (
+                  SELECT post_id, count(*) AS total,
+                         count(*) FILTER (WHERE created_at >= :start AND created_at < :end) AS n
+                  FROM shown WHERE status = 'VISIBLE' GROUP BY post_id
+                ), opened AS (
+                  SELECT e.entity_id AS post_id, count(*) AS n
+                  FROM activity_events e JOIN own ON own.id = e.entity_id
+                  WHERE e.event_type = :opened AND e.entity_type = 'POST'
+                    AND e.created_at >= :start AND e.created_at < :end
+                  GROUP BY e.entity_id
+                ), voted AS (
+                  SELECT v.post_id, count(*) FILTER (WHERE v.vote_type = 'UP') AS up,
+                         count(*) FILTER (WHERE v.vote_type = 'DOWN') AS down
+                  FROM votes v JOIN own ON own.id = v.post_id GROUP BY v.post_id
+                )
+                SELECT own.*, coalesce(o.n, 0) AS openings, coalesce(c.n, 0) AS comments,
+                       coalesce(c.total, 0) AS total_comments, coalesce(v.up, 0) AS up, coalesce(v.down, 0) AS down
+                FROM own
+                LEFT JOIN opened o ON o.post_id = own.id
+                LEFT JOIN commented c ON c.post_id = own.id
+                LEFT JOIN voted v ON v.post_id = own.id
+                ORDER BY %s %s, own.created_at DESC, own.id DESC
+                LIMIT :limit OFFSET :offset
+                """.formatted(sort.expression, ascending ? "ASC" : "DESC"), parameters,
+                (rs, row) -> new OwnPost(rs.getLong("id"), rs.getString("title"), rs.getString("slug"),
+                        PostStatus.valueOf(rs.getString("status")), rs.getObject("created_at", OffsetDateTime.class),
+                        rs.getLong("openings"), rs.getLong("comments"), rs.getInt("vote_score"),
+                        rs.getLong("up"), rs.getLong("down"), rs.getLong("view_count"), rs.getLong("total_comments")));
+        return new PageImpl<>(posts, page, total);
     }
 
     /**

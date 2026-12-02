@@ -90,7 +90,7 @@ as guests. Existing service ownership checks remain authoritative.
 | POST `/forum/votes`; DELETE `/forum/votes/{id}`                                                                                           | Authenticated; vote owner rules                                       |
 | PUT/DELETE `/forum/posts/{slug}/subscription`                                                                                             | Authenticated; current user's subscription                            |
 | GET `/notifications`; PATCH `/notifications/read-all`, `/notifications/{id}/read`; DELETE `/notifications/{id}`                           | Authenticated recipient only                                          |
-| POST `/ai/suggest-tags`; GET `/analytics/me`, `/analytics/me/activity`                                                                    | Authenticated; existing service validation                            |
+| POST `/ai/suggest-tags`; GET `/analytics/me`, `/analytics/me/activity`, `/analytics/me/posts`                                             | Authenticated; existing service validation                            |
 | GET `/analytics/posts/{id}`                                                                                                               | ADMIN or MODERATOR                                                    |
 | GET `/analytics/summary`, `/analytics/trends`, `/admin/ping`                                                                              | ADMIN                                                                 |
 
