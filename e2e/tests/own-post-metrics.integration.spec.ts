@@ -21,8 +21,8 @@ type Metrics = {
   };
 };
 
-// PWDRZ-205: an author compares their posts through the real gateway. Openings, a comment and a
-// vote show up on their post only, sorting puts it first, and a draft is listed for its author.
+// PWDRZ-205: an author compares their posts through the real gateway. Openings and a comment
+// show up on their post only, sorting puts it first, and a draft is listed for its author.
 // The window is the one of the public activity. Guests get 401.
 test('integration: an author compares the response to their own posts', async ({
   request,
@@ -38,14 +38,14 @@ test('integration: an author compares the response to their own posts', async ({
   expect((await read()).posts).toMatchObject({ content: [], totalElements: 0 });
 
   const categories = await (await request.get(`${gatewayURL}/api/forum/categories`)).json();
-  const create = async (title: string, status?: string) => {
+  const create = async (title: string, draft = false) => {
     const created = await request.post(`${gatewayURL}/api/forum/posts`, {
       headers,
       data: {
         title: `${title} ${account.username}`,
         content: 'A post to compare.',
         categoryId: categories[0].id,
-        ...(status && { status }),
+        draft,
       },
     });
     expect(created.status()).toBe(201);
@@ -53,7 +53,7 @@ test('integration: an author compares the response to their own posts', async ({
   };
   const popular = await create('Popular');
   const quiet = await create('Quiet');
-  const draft = await create('Draft', 'DRAFT');
+  const draft = await create('Draft', true);
 
   const guest = await apiRequest.newContext();
   try {
