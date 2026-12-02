@@ -131,6 +131,22 @@ class OpenApiContractTest {
     }
 
     @Test
+    void dataProcessingOverviewIsPublicAndOwnDataStillRequiresSession() throws Exception {
+        String document = generatedDocument();
+        Map<String, Object> overview = JsonPath.read(document, "$.paths['/privacy/data-processing'].get");
+        assertThat(overview).containsEntry("operationId", "getDataProcessingOverview")
+                .doesNotContainKeys("security", "parameters");
+        Map<String, Object> fields = JsonPath.read(document, "$.components.schemas.DataProcessingOverviewDto.properties");
+        assertThat(fields).containsOnlyKeys("schemaVersion", "categories", "openingDetails", "tagProviderConfigured");
+        assertThat((Object) JsonPath.read(document,
+                "$.components.schemas.DataProcessingOverviewDto.properties.schemaVersion.example")).isEqualTo(1);
+        for (String own : List.of("/users/me", "/users/me/subscriptions", "/users/me/analytics-visibility", "/analytics/me")) {
+            List<Map<String, Object>> security = JsonPath.read(document, "$.paths['" + own + "'].get.security");
+            assertThat(security).as(own).containsExactly(Map.of("sessionAuth", List.of()));
+        }
+    }
+
+    @Test
     void committedContractMatchesTheGeneratedDocument() throws Exception {
         String generated = generatedDocument();
         if (Boolean.getBoolean(UPDATE_PROPERTY)) {

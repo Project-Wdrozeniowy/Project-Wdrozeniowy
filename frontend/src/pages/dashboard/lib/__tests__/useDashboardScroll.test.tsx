@@ -12,9 +12,17 @@ vi.mock('react-router', async () =>
   })
 );
 
-function Screen() {
+function Screen({ loading = false }: { loading?: boolean }) {
   const ref = useDashboardScroll();
-  return <div ref={ref}>Asynchronously loaded dashboard</div>;
+  return (
+    <div ref={ref}>
+      {loading ? (
+        <span aria-busy="true">Loading top posts</span>
+      ) : (
+        'Asynchronously loaded dashboard'
+      )}
+    </div>
+  );
 }
 
 let resize: () => void;
@@ -70,6 +78,19 @@ it('restores the saved history entry after asynchronous content grows enough', (
     resize();
     vi.advanceTimersByTime(30);
   });
+  expect(window.scrollY).toBe(900);
+});
+
+it('waits for loading placeholders to settle even when they already make the target reachable', async () => {
+  savePosition();
+  const view = render(<Screen loading />);
+
+  act(() => vi.advanceTimersByTime(30));
+  expect(window.scrollY).toBe(0);
+
+  // The final content can change without a resize notification.
+  await act(async () => view.rerender(<Screen />));
+  act(() => vi.advanceTimersByTime(30));
   expect(window.scrollY).toBe(900);
 });
 

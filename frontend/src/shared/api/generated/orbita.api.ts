@@ -44,6 +44,8 @@ import type { CreatePostRequest } from './models/createPostRequest.dto';
 
 import type { CsrfResponse } from './models/csrfResponse.dto';
 
+import type { DataProcessingOverviewDto } from './models/dataProcessingOverviewDto.dto';
+
 import type { GetActivityTrendParams } from './models/getActivityTrendParams.dto';
 
 import type { GetMyActivityTrendParams } from './models/getMyActivityTrendParams.dto';
@@ -4774,6 +4776,145 @@ export const useMarkRead = <TError = ErrorType<ProblemDetail>, TContext = unknow
   TContext
 > => {
   return useMutation(getMarkReadMutationOptions(options), queryClient);
+};
+
+/**
+ * Versioned processing metadata for the running instance, independent of the caller's session.
+ * @summary Get the public data-processing overview
+ */
+export const getDataProcessingOverview = (
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<DataProcessingOverviewDto>(
+    { url: `/privacy/data-processing`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetDataProcessingOverviewQueryKey = () => {
+  return [`/privacy/data-processing`] as const;
+};
+
+export const getGetDataProcessingOverviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDataProcessingOverview>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getDataProcessingOverview>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof orvalTransport>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDataProcessingOverviewQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDataProcessingOverview>>> = ({
+    signal,
+  }) => getDataProcessingOverview(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDataProcessingOverview>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDataProcessingOverviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDataProcessingOverview>>
+>;
+export type GetDataProcessingOverviewQueryError = ErrorType<unknown>;
+
+export function useGetDataProcessingOverview<
+  TData = Awaited<ReturnType<typeof getDataProcessingOverview>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDataProcessingOverview>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDataProcessingOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getDataProcessingOverview>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDataProcessingOverview<
+  TData = Awaited<ReturnType<typeof getDataProcessingOverview>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDataProcessingOverview>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDataProcessingOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getDataProcessingOverview>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDataProcessingOverview<
+  TData = Awaited<ReturnType<typeof getDataProcessingOverview>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDataProcessingOverview>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get the public data-processing overview
+ */
+
+export function useGetDataProcessingOverview<
+  TData = Awaited<ReturnType<typeof getDataProcessingOverview>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDataProcessingOverview>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDataProcessingOverviewQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetDataProcessingOverview} query
+ */
+export const invalidateGetDataProcessingOverview = async (
+  queryClient: QueryClient,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries(
+    { queryKey: getGetDataProcessingOverviewQueryKey() },
+    options
+  );
+
+  return queryClient;
 };
 
 /**

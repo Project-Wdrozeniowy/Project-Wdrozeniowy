@@ -54,7 +54,7 @@ public class SecurityConfig {
             "/forum/posts", "/forum/posts/*", "/forum/posts/*/comments", "/forum/tags",
             "/search", "/analytics/trending-posts", "/analytics/public/activity", "/analytics/public/categories",
             "/analytics/public/comparison", "/analytics/public/posts/*", "/analytics/public/profiles/*/summary",
-            "/recommendations/posts", "/recommendations/tags"
+            "/recommendations/posts", "/recommendations/tags", "/privacy/data-processing"
     };
 
     /** Account state is checked before session authentication is used. */

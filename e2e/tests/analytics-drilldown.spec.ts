@@ -42,6 +42,8 @@ const feedResponse = (page: Page) =>
       response.request().method() === 'GET'
   );
 
+const isTrendingPosts = (url: URL) => url.pathname === '/api/analytics/trending-posts';
+
 test('analytics drill-down preserves exact windows, pagination, reload, Back and current visibility', async ({
   page,
   request,
@@ -96,8 +98,12 @@ test('analytics drill-down preserves exact windows, pagination, reload, Back and
       `SELECT view_count FROM posts WHERE id IN (${ids}) ORDER BY id;`
     );
     await page.goto('/dashboard?period=30d&metric=posts&activityTable=1&categoryTable=1');
+    const loadingDashboard = page.getByRole('main').locator('[aria-busy="true"]');
     const chart = page.getByRole('region', { name: 'Posts and comments by day' });
     const categoryCard = page.getByRole('region', { name: 'Posts by category' });
+    const topPostsLoading = page
+      .getByRole('region', { name: 'Most active posts' })
+      .getByRole('status', { name: 'Loading top posts' });
     const table = categoryCard.getByRole('table');
     const categoryLink = table.getByRole('link', { name: new RegExp(`Open 16 posts in ${name}`) });
     await expect(categoryLink).toBeVisible();
@@ -108,9 +114,14 @@ test('analytics drill-down preserves exact windows, pagination, reload, Back and
       await request.get(`${gatewayURL}/api/analytics/public/activity?period=30d`)
     ).json()) as PublicActivityDto;
     expect(distribution.categories.find((row) => row.category?.id === categoryId)?.posts).toBe(16);
+    await expect(loadingDashboard).toHaveCount(0);
     await categoryLink.scrollIntoViewIfNeeded();
     await categoryLink.focus();
     const sourceY = await page.evaluate(() => window.scrollY);
+    await testInfo.attach('dashboard-before-drill-down.png', {
+      body: await page.screenshot({ animations: 'disabled' }),
+      contentType: 'image/png',
+    });
     await testInfo.attach('scroll-departure.json', {
       body: JSON.stringify(
         await page.evaluate(() => ({
@@ -159,10 +170,35 @@ test('analytics drill-down preserves exact windows, pagination, reload, Back and
     }
     await page.goBack(); // first page of the same selection
     await expect(page.getByText('Page 1 of 2')).toBeVisible();
-    await page.goBack();
-    await expect(page).toHaveURL(dashboardUrl);
-    await expect(table).toBeVisible();
-    await expect(chart.getByRole('table')).toBeVisible();
+    // Let the tables render before releasing the real top-posts response. The skeleton is taller
+    // than the empty result, so restoring against that intermediate layout can lose the offset.
+    let resumeTopPosts!: () => void;
+    const holdTopPosts = new Promise<void>((resolve) => {
+      resumeTopPosts = resolve;
+    });
+    await page.route(
+      isTrendingPosts,
+      async (route) => {
+        await holdTopPosts;
+        await route.continue();
+      },
+      { times: 1 }
+    );
+    try {
+      await page.goBack();
+      await expect(page).toHaveURL(dashboardUrl);
+      await expect(topPostsLoading).toBeVisible();
+      await expect(table).toBeVisible();
+      await expect(chart.getByRole('table')).toBeVisible();
+      const topPostsResponse = page.waitForResponse((response) =>
+        isTrendingPosts(new URL(response.url()))
+      );
+      resumeTopPosts();
+      expect((await topPostsResponse).status()).toBe(200);
+      await expect(loadingDashboard).toHaveCount(0);
+    } finally {
+      resumeTopPosts();
+    }
     await expect(page.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
       'aria-pressed',
       'true'
@@ -180,6 +216,10 @@ test('analytics drill-down preserves exact windows, pagination, reload, Back and
     await expect
       .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - sourceY))
       .toBeLessThan(8);
+    await testInfo.attach('dashboard-after-back.png', {
+      body: await page.screenshot({ animations: 'disabled' }),
+      contentType: 'image/png',
+    });
 
     // Exercise both keyboard and pointer departures repeatedly; every transition must pass.
     for (const action of ['keyboard', 'pointer', 'keyboard'] as const) {
@@ -193,6 +233,7 @@ test('analytics drill-down preserves exact windows, pagination, reload, Back and
       await page.goBack();
       await expect(table).toBeVisible();
       await expect(chart.getByRole('table')).toBeVisible();
+      await expect(loadingDashboard).toHaveCount(0);
       await expect
         .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - departureY))
         .toBeLessThan(8);

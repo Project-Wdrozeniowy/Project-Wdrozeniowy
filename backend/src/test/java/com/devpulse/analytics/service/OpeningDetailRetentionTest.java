@@ -99,6 +99,8 @@ class OpeningDetailRetentionTest {
         assertThat(reader(otherType)).isEqualTo(alice);
         assertThat(jdbc.queryForObject("SELECT opening_id FROM activity_events WHERE id = ?", UUID.class, old))
                 .isNotNull();
+        assertThat(jdbc.queryForObject("SELECT updated_at FROM activity_events WHERE id = ?",
+                OffsetDateTime.class, old)).isAfter(CUTOFF);
 
         assertThat(analytics.dailyPostOpenings(post, FIRST_DAY, LAST_DAY)).isEqualTo(daily);
         assertThat(rows()).isEqualTo(7);
@@ -115,6 +117,29 @@ class OpeningDetailRetentionTest {
         assertThat(reader(recent)).isNull();
         assertThat(analytics.dailyPostOpenings(post, FIRST_DAY, LAST_DAY)).isEqualTo(daily);
         assertThat(viewCount()).isEqualTo(views);
+    }
+
+    @Test
+    void newOpeningsStoreTheAccountOnlyForSignedInReadersAndLeaveOptionalColumnsEmpty() {
+        UUID signedInOpening = UUID.randomUUID();
+        UUID guestOpening = UUID.randomUUID();
+
+        analytics.recordPostOpening(post, "alice-" + run, signedInOpening);
+        analytics.recordPostOpening(post, null, guestOpening);
+
+        String query = """
+                SELECT user_id, event_type, entity_type, entity_id, created_at, updated_at, ip_address, metadata
+                FROM activity_events WHERE opening_id = ?
+                """;
+        assertThat(jdbc.queryForMap(query, signedInOpening))
+                .containsEntry("user_id", alice).containsEntry("event_type", "POST_VIEWED")
+                .containsEntry("entity_type", "POST").containsEntry("entity_id", post)
+                .containsEntry("ip_address", null).containsEntry("metadata", null);
+        assertThat(jdbc.queryForMap(query, guestOpening))
+                .containsEntry("user_id", null).containsEntry("ip_address", null).containsEntry("metadata", null);
+        assertThat(jdbc.queryForObject("SELECT created_at = updated_at FROM activity_events WHERE opening_id = ?",
+                Boolean.class, signedInOpening)).isTrue();
+        assertThat(viewCount()).isEqualTo(7);
     }
 
     @Test
@@ -172,16 +197,16 @@ class OpeningDetailRetentionTest {
     @Test
     void theRetentionAndBatchSizeMustBePositive() {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        assertThatThrownBy(() -> new OpeningDetailRetention(analytics, clock, Duration.ZERO, 10))
+        assertThatThrownBy(() -> new OpeningDetailRetention(analytics, clock, Duration.ZERO, 10, "-"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new OpeningDetailRetention(analytics, clock, Duration.ofDays(-1), 10))
+        assertThatThrownBy(() -> new OpeningDetailRetention(analytics, clock, Duration.ofDays(-1), 10, "-"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new OpeningDetailRetention(analytics, clock, Duration.ofDays(30), 0))
+        assertThatThrownBy(() -> new OpeningDetailRetention(analytics, clock, Duration.ofDays(30), 0, "-"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     private OpeningDetailRetention retention(Instant now, int batchSize) {
-        return new OpeningDetailRetention(analytics, Clock.fixed(now, ZoneOffset.UTC), Duration.ofDays(30), batchSize);
+        return new OpeningDetailRetention(analytics, Clock.fixed(now, ZoneOffset.UTC), Duration.ofDays(30), batchSize, "-");
     }
 
     private Long reader(long event) {
@@ -205,11 +230,11 @@ class OpeningDetailRetentionTest {
         boolean legacyRead = type.equals("POST_READ_LEGACY");
         return jdbc.queryForObject("""
                 INSERT INTO activity_events (user_id, event_type, entity_type, entity_id, opening_id,
-                                             ip_address, metadata, created_at)
-                VALUES (?, ?, 'POST', ?, ?, CAST(? AS inet), CAST(? AS jsonb), ?) RETURNING id
+                                             ip_address, metadata, created_at, updated_at)
+                VALUES (?, ?, 'POST', ?, ?, CAST(? AS inet), CAST(? AS jsonb), ?, ?) RETURNING id
                 """, Long.class, reader, type, post, openingId,
                 legacyRead ? "192.0.2.10" : null, legacyRead ? "{\"referrer\": \"https://example.test/\"}" : null,
-                OffsetDateTime.parse(createdAt));
+                OffsetDateTime.parse(createdAt), OffsetDateTime.parse(createdAt));
     }
 
     private long user(String name) {

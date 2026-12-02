@@ -53,6 +53,9 @@
   }, {
     "description" : "Administration endpoints, ADMIN role only",
     "name" : "Admin"
+  }, {
+    "description" : "Public data-processing information",
+    "name" : "Privacy"
   } ],
   "paths" : {
     "/admin/ping" : {
@@ -2652,6 +2655,34 @@
         "tags" : [ "Notifications" ]
       }
     },
+    "/privacy/data-processing" : {
+      "get" : {
+        "description" : "Versioned processing metadata for the running instance, independent of the caller's session.",
+        "operationId" : "getDataProcessingOverview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataProcessingOverviewDto"
+                }
+              }
+            },
+            "description" : "General processing purposes, audiences, retention and available controls",
+            "headers" : {
+              "Cache-Control" : {
+                "schema" : {
+                  "example" : "no-store"
+                },
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "summary" : "Get the public data-processing overview",
+        "tags" : [ "Privacy" ]
+      }
+    },
     "/recommendations/posts" : {
       "get" : {
         "description" : "Public. Signed-in callers never get posts they wrote, voted on or commented on. Posts are ordered by: (1) posts sharing a tag with the caller's interest posts (the public posts they wrote, upvoted or commented on), then posts in a category of those posts, then the rest; (2) shared tags, most first; (3) activity in the last 7 days, views + 2 x votes + 3 x comments; (4) vote score, newest, highest id. Anonymous callers and callers without activity get order (3)–(4) only.",
@@ -3422,6 +3453,52 @@
         },
         "required" : [ "collectedFrom", "commentCount", "downvoteCount", "postId", "upvoteCount", "viewCount", "voteScore" ]
       },
+      "Category" : {
+        "type" : "object",
+        "properties" : {
+          "audiences" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "fields" : {
+            "type" : "array",
+            "description" : "Data types, without values",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "Stable category identifier",
+            "example" : "post-openings"
+          },
+          "ownerControls" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "retentionStages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "unavailable" : {
+            "type" : "array",
+            "description" : "Fields that are not collected or views that are not available",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "audiences", "fields", "id", "ownerControls", "purpose", "retentionStages", "unavailable" ]
+      },
       "CategoryDto" : {
         "type" : "object",
         "description" : "Forum category",
@@ -3661,6 +3738,32 @@
         },
         "required" : [ "headerName", "token" ]
       },
+      "DataProcessingOverviewDto" : {
+        "type" : "object",
+        "description" : "General processing metadata for this instance. Contains no account values or event records.",
+        "properties" : {
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Category"
+            }
+          },
+          "openingDetails" : {
+            "$ref" : "#/components/schemas/OpeningDetails"
+          },
+          "schemaVersion" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Version of this response contract",
+            "example" : 1
+          },
+          "tagProviderConfigured" : {
+            "type" : "boolean",
+            "description" : "Whether a tag provider is configured. Does not indicate provider availability."
+          }
+        },
+        "required" : [ "categories", "openingDetails", "schemaVersion", "tagProviderConfigured" ]
+      },
       "MyProfileDto" : {
         "type" : "object",
         "description" : "Own profile — the public profile plus private account fields",
@@ -3797,6 +3900,22 @@
           }
         },
         "required" : [ "createdAt", "destination", "entityId", "entityType", "id", "message", "read", "senderUsername", "type" ]
+      },
+      "OpeningDetails" : {
+        "type" : "object",
+        "properties" : {
+          "detailRetention" : {
+            "type" : "string",
+            "format" : "duration",
+            "description" : "Configured ISO 8601 age threshold for clearing identifying details. Older records are eligible when cleanup runs.",
+            "example" : "PT36H"
+          },
+          "scheduledCleanupEnabled" : {
+            "type" : "boolean",
+            "description" : "Whether scheduled opening-detail cleanup is enabled"
+          }
+        },
+        "required" : [ "detailRetention", "scheduledCleanupEnabled" ]
       },
       "PagedResponseCommentDto" : {
         "type" : "object",

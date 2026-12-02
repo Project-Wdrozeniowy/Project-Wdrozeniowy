@@ -42,6 +42,7 @@ export default function StatCard({
           <span
             role="status"
             aria-label={`Loading ${label}`}
+            aria-busy="true"
             className="h-9 w-20 bg-raised rounded animate-pulse"
           />
         ) : isError || value === undefined ? (

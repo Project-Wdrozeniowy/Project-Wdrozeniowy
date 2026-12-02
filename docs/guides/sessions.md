@@ -81,6 +81,7 @@ as guests. Existing service ownership checks remain authoritative.
 | GET/PATCH `/users/me`; POST `/users/me/password`; GET `/users/me/subscriptions`                                                           | Current authenticated account only                                    |
 | GET/PUT `/users/me/analytics-visibility`                                                                                                 | Current authenticated account only; PUT requires CSRF                 |
 | GET/HEAD `/analytics/public/profiles/{username}/summary`                                                                                 | Public for active accounts with publication enabled                   |
+| GET/HEAD `/privacy/data-processing`                                                                                                      | Public processing metadata                                         |
 | POST `/forum/posts`                                                                                                                       | Authenticated; existing category/content validation                   |
 | PATCH/DELETE `/forum/posts/{slug}`                                                                                                        | Author, ADMIN or MODERATOR via PostSecurity                           |
 | PATCH `/forum/posts/{slug}/pin`                                                                                                           | ADMIN or MODERATOR                                                    |
