@@ -48,6 +48,8 @@ import type { DataProcessingOverviewDto } from './models/dataProcessingOverviewD
 
 import type { GetActivityTrendParams } from './models/getActivityTrendParams.dto';
 
+import type { GetMyActivityTrendParams } from './models/getMyActivityTrendParams.dto';
+
 import type { GetMyPostOpeningsParams } from './models/getMyPostOpeningsParams.dto';
 
 import type { GetPublicActivityComparisonParams } from './models/getPublicActivityComparisonParams.dto';
@@ -133,6 +135,8 @@ import type { UpdatePostRequest } from './models/updatePostRequest.dto';
 import type { UpdateProfileRequest } from './models/updateProfileRequest.dto';
 
 import type { UserActivitySummaryDto } from './models/userActivitySummaryDto.dto';
+
+import type { UserActivityTrendDto } from './models/userActivityTrendDto.dto';
 
 import type { UserProfileDto } from './models/userProfileDto.dto';
 
@@ -6106,6 +6110,142 @@ export const invalidatePublicProfile = async (
   options?: InvalidateOptions
 ): Promise<QueryClient> => {
   await queryClient.invalidateQueries({ queryKey: getPublicProfileQueryKey(username) }, options);
+
+  return queryClient;
+};
+
+/**
+ * The caller's own published or locked posts and visible comments, per UTC day, for the last 7 or 30 UTC days ending with the current, still partial day. Records count as they are now, by creation time, with the rules of GET /analytics/me: drafts, deleted posts and hidden or deleted comments are left out, also from the days they were created on. Days that ended before the caller's history started (collectedFrom) have measured false and null counts; a measured quiet day has 0. Window sums are not all-time totals, and votes are not part of the series. The series is always the caller's, whatever their public profile summary setting; no parameter selects another member.
+ * @summary Get my daily posts and comments
+ */
+export const getMyActivityTrend = (
+  params?: GetMyActivityTrendParams,
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<UserActivityTrendDto>(
+    { url: `/analytics/me/activity`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetMyActivityTrendQueryKey = (params?: GetMyActivityTrendParams) => {
+  return [`/analytics/me/activity`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMyActivityTrendQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyActivityTrend>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyActivityTrend>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyActivityTrendQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyActivityTrend>>> = ({ signal }) =>
+    getMyActivityTrend(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyActivityTrend>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMyActivityTrendQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyActivityTrend>>
+>;
+export type GetMyActivityTrendQueryError = ErrorType<ProblemDetail>;
+
+export function useGetMyActivityTrend<
+  TData = Awaited<ReturnType<typeof getMyActivityTrend>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: undefined | GetMyActivityTrendParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyActivityTrend>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyActivityTrend>>,
+          TError,
+          Awaited<ReturnType<typeof getMyActivityTrend>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMyActivityTrend<
+  TData = Awaited<ReturnType<typeof getMyActivityTrend>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyActivityTrendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getMyActivityTrend>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyActivityTrend>>,
+          TError,
+          Awaited<ReturnType<typeof getMyActivityTrend>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMyActivityTrend<
+  TData = Awaited<ReturnType<typeof getMyActivityTrend>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyActivityTrend>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get my daily posts and comments
+ */
+
+export function useGetMyActivityTrend<
+  TData = Awaited<ReturnType<typeof getMyActivityTrend>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetMyActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyActivityTrend>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMyActivityTrendQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetMyActivityTrend} query
+ */
+export const invalidateGetMyActivityTrend = async (
+  queryClient: QueryClient,
+  params?: GetMyActivityTrendParams,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetMyActivityTrendQueryKey(params) }, options);
 
   return queryClient;
 };

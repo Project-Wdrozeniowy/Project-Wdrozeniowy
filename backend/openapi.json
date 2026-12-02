@@ -3227,6 +3227,110 @@
         "summary" : "Get public profile by username",
         "tags" : [ "Users" ]
       }
+    },
+    "/analytics/me/activity" : {
+      "get" : {
+        "description" : "The caller's own published or locked posts and visible comments, per UTC day, for the last 7 or 30 UTC days ending with the current, still partial day. Records count as they are now, by creation time, with the rules of GET /analytics/me: drafts, deleted posts and hidden or deleted comments are left out, also from the days they were created on. Days that ended before the caller's history started (collectedFrom) have measured false and null counts; a measured quiet day has 0. Window sums are not all-time totals, and votes are not part of the series. The series is always the caller's, whatever their public profile summary setting; no parameter selects another member.",
+        "operationId" : "getMyActivityTrend",
+        "parameters" : [ {
+          "description" : "Number of UTC days",
+          "example" : "7d",
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "7d", "30d" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "Member who joined three days ago" : {
+                    "description" : "Member who joined three days ago",
+                    "value" : {
+                      "period" : "7d",
+                      "windowStart" : "2026-11-20T00:00:00Z",
+                      "windowEnd" : "2026-11-27T00:00:00Z",
+                      "generatedAt" : "2026-11-26T14:30:00.000Z",
+                      "collectedFrom" : "2026-11-23T10:15:00.000Z",
+                      "postsInWindow" : 2,
+                      "commentsInWindow" : 3,
+                      "days" : [ {
+                        "date" : "2026-11-20",
+                        "measured" : false,
+                        "posts" : null,
+                        "comments" : null
+                      }, {
+                        "date" : "2026-11-21",
+                        "measured" : false,
+                        "posts" : null,
+                        "comments" : null
+                      }, {
+                        "date" : "2026-11-22",
+                        "measured" : false,
+                        "posts" : null,
+                        "comments" : null
+                      }, {
+                        "date" : "2026-11-23",
+                        "measured" : true,
+                        "posts" : 1,
+                        "comments" : 1
+                      }, {
+                        "date" : "2026-11-24",
+                        "measured" : true,
+                        "posts" : 0,
+                        "comments" : 0
+                      }, {
+                        "date" : "2026-11-25",
+                        "measured" : true,
+                        "posts" : 1,
+                        "comments" : 1
+                      }, {
+                        "date" : "2026-11-26",
+                        "measured" : true,
+                        "posts" : 0,
+                        "comments" : 1
+                      } ]
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserActivityTrendDto"
+                }
+              }
+            },
+            "description" : "Series returned"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid period"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not authenticated"
+          }
+        },
+        "security" : [ {
+          "sessionAuth" : [ ]
+        } ],
+        "summary" : "Get my daily posts and comments",
+        "tags" : [ "Analytics" ]
+      }
     }
   },
   "components" : {
@@ -5339,6 +5443,91 @@
           }
         },
         "required" : [ "available", "commentId", "postSlug", "unavailableReason" ]
+      },
+      "UserActivityDayDto" : {
+        "type" : "object",
+        "description" : "The caller's posts and comments created on one UTC day, as they count now. A measured day without any has 0 for both; a day that ended before the caller's history started is not measured and has null for both.",
+        "properties" : {
+          "comments" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Visible comments of the caller created on this day; null when the day is not measured",
+            "example" : 3
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "UTC day",
+            "example" : "2026-11-25"
+          },
+          "measured" : {
+            "type" : "boolean",
+            "description" : "Whether the day is covered by the caller's history; the day it starts counts from collectedFrom"
+          },
+          "posts" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Published or locked posts of the caller created on this day; null when the day is not measured",
+            "example" : 1
+          }
+        },
+        "required" : [ "comments", "date", "measured", "posts" ]
+      },
+      "UserActivityTrendDto" : {
+        "type" : "object",
+        "description" : "The caller's own posts and comments per UTC day, over the window of the public activity. Counts the records that count now, by creation time, with the rules of the caller's activity summary: published or locked posts and visible comments. Drafts, deleted posts and hidden or deleted comments are left out, also from the days they were created on. Votes are not part of the series.",
+        "properties" : {
+          "collectedFrom" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The caller's history starts at this instant: the creation of the account, or an older counted post or comment. Days that ended before it are not measured.",
+            "example" : "2026-11-23T10:15:00Z"
+          },
+          "commentsInWindow" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Comments on the measured days of the window; not the caller's all-time total",
+            "example" : 5
+          },
+          "days" : {
+            "type" : "array",
+            "description" : "One row per UTC day, oldest first and ending with the current day; as many rows as the window has days",
+            "items" : {
+              "$ref" : "#/components/schemas/UserActivityDayDto"
+            }
+          },
+          "generatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When these figures were read; the current UTC day counts up to this moment",
+            "example" : "2026-11-26T14:30:00Z"
+          },
+          "period" : {
+            "type" : "string",
+            "description" : "Requested window",
+            "enum" : [ "7d", "30d" ],
+            "example" : "7d"
+          },
+          "postsInWindow" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Posts on the measured days of the window; not the caller's all-time total",
+            "example" : 2
+          },
+          "windowEnd" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Start of the UTC day after the last one, exclusive",
+            "example" : "2026-11-27T00:00:00Z"
+          },
+          "windowStart" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Start of the first UTC day, inclusive",
+            "example" : "2026-11-20T00:00:00Z"
+          }
+        },
+        "required" : [ "collectedFrom", "commentsInWindow", "days", "generatedAt", "period", "postsInWindow", "windowEnd", "windowStart" ]
       }
     },
     "securitySchemes" : {

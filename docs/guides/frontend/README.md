@@ -306,8 +306,8 @@ menu and the sidebar card show the same name.
   error with a retry. A section that is not open does not request anything.
 - **Comments** and **Saved** are shown as "Not available yet": the API has no endpoint that lists a
   user's comments and no bookmarks. Neither has a ticket yet (see `PROFILE_TABS`).
-- **Activity** shows the user's totals from `/analytics/me`. The chart over time is PWDRZ-153's: the
-  API has no per-day series of the user's own activity.
+- **Activity** shows the user's totals from `/analytics/me`. The chart over time is PWDRZ-153's; its
+  data is the user's own per-day series, `/analytics/me/activity` (PWDRZ-209).
 - **Left out of the design on purpose:** karma, badges, recent activity, followers, location, website
   and Follow. There is no data for them, and the numbers would be invented. The profile card shows
   the real vote totals (upvotes received, downvotes received, votes cast) instead. Reviewers should

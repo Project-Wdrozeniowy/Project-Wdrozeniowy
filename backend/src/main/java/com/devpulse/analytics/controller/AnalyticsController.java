@@ -8,15 +8,20 @@ import com.devpulse.analytics.dto.PublicActivityComparisonDto;
 import com.devpulse.analytics.dto.PublicActivityDto;
 import com.devpulse.analytics.dto.PublicCategoryDistributionDto;
 import com.devpulse.analytics.dto.UserActivitySummaryDto;
+import com.devpulse.analytics.dto.UserActivityTrendDto;
 import com.devpulse.analytics.service.AnalyticsService;
 import com.devpulse.forum.dto.PostSummaryDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,6 +48,43 @@ public class AnalyticsController {
     @GetMapping("/me")
     public UserActivitySummaryDto getMyActivitySummary() {
         return analyticsService.myActivity();
+    }
+
+    @Operation(summary = "Get my daily posts and comments",
+            description = "The caller's own published or locked posts and visible comments, per UTC day, for the "
+                    + "last 7 or 30 UTC days ending with the current, still partial day. Records count as they are "
+                    + "now, by creation time, with the rules of GET /analytics/me: drafts, deleted posts and hidden "
+                    + "or deleted comments are left out, also from the days they were created on. Days that ended "
+                    + "before the caller's history started (collectedFrom) have measured false and null counts; a "
+                    + "measured quiet day has 0. Window sums are not all-time totals, and votes are not part of the "
+                    + "series. The series is always the caller's, whatever their public profile summary setting; "
+                    + "no parameter selects another member.",
+            security = @SecurityRequirement(name = "sessionAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Series returned",
+                content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = UserActivityTrendDto.class),
+                        examples = @ExampleObject(name = "Member who joined three days ago", value = """
+                                {"period":"7d","windowStart":"2026-11-20T00:00:00Z","windowEnd":"2026-11-27T00:00:00Z",
+                                 "generatedAt":"2026-11-26T14:30:00.000Z","collectedFrom":"2026-11-23T10:15:00.000Z",
+                                 "postsInWindow":2,"commentsInWindow":3,"days":[
+                                 {"date":"2026-11-20","measured":false,"posts":null,"comments":null},
+                                 {"date":"2026-11-21","measured":false,"posts":null,"comments":null},
+                                 {"date":"2026-11-22","measured":false,"posts":null,"comments":null},
+                                 {"date":"2026-11-23","measured":true,"posts":1,"comments":1},
+                                 {"date":"2026-11-24","measured":true,"posts":0,"comments":0},
+                                 {"date":"2026-11-25","measured":true,"posts":1,"comments":1},
+                                 {"date":"2026-11-26","measured":true,"posts":0,"comments":1}]}
+                                """))),
+        @ApiResponse(responseCode = "400", description = "Invalid period"),
+        @ApiResponse(responseCode = "401", description = "Not authenticated")
+    })
+    @GetMapping("/me/activity")
+    public UserActivityTrendDto getMyActivityTrend(
+            @Parameter(description = "Number of UTC days", example = "7d",
+                    schema = @Schema(allowableValues = {"7d", "30d"}))
+            @RequestParam(defaultValue = "7d") String period) {
+        return analyticsService.myActivityTrend(period);
     }
 
     @Operation(summary = "Get daily openings of one of my posts",
