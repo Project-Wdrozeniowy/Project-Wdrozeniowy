@@ -409,13 +409,22 @@ public class PostService {
 
     /** Deleted posts and other users' drafts (except for admins) read as 404. */
     private static void requireReadable(Post post) {
-        if (post.getStatus() == PostStatus.DELETED) {
+        if (!isReadable(post.getStatus(), post.getAuthor().getUsername())) {
             throw notFound();
         }
-        if (post.getStatus() == PostStatus.DRAFT
-                && !isAdmin(auth()) && !isUser(auth(), post.getAuthor().getUsername())) {
-            throw notFound();
-        }
+    }
+
+    /**
+     * Whether the caller may read a post with {@code status} written by the
+     * user named {@code author}: never a deleted one, and a draft only as its
+     * author or an admin.
+     */
+    static boolean isReadable(PostStatus status, String author) {
+        return switch (status) {
+            case PUBLISHED, LOCKED -> true;
+            case DELETED -> false;
+            case DRAFT -> isAdmin(auth()) || isUser(auth(), author);
+        };
     }
 
     /** Locked posts may only be changed by staff. */

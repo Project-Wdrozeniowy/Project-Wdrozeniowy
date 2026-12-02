@@ -68,6 +68,8 @@ import type { GetTrendingPostsParams } from './models/getTrendingPostsParams.dto
 
 import type { ListCommentsParams } from './models/listCommentsParams.dto';
 
+import type { ListMyCommentsParams } from './models/listMyCommentsParams.dto';
+
 import type { ListNotificationsParams } from './models/listNotificationsParams.dto';
 
 import type { ListPostsParams } from './models/listPostsParams.dto';
@@ -81,6 +83,8 @@ import type { NotificationDto } from './models/notificationDto.dto';
 import type { PagedResponseCommentDto } from './models/pagedResponseCommentDto.dto';
 
 import type { PagedResponseNotificationDto } from './models/pagedResponseNotificationDto.dto';
+
+import type { PagedResponseOwnCommentDto } from './models/pagedResponseOwnCommentDto.dto';
 
 import type { PagedResponsePostSummaryDto } from './models/pagedResponsePostSummaryDto.dto';
 
@@ -6246,6 +6250,138 @@ export const invalidateGetMyActivityTrend = async (
   options?: InvalidateOptions
 ): Promise<QueryClient> => {
   await queryClient.invalidateQueries({ queryKey: getGetMyActivityTrendQueryKey(params) }, options);
+
+  return queryClient;
+};
+
+/**
+ * The caller's own visible comments, newest first; comments of the same time are ordered by the higher id, so consecutive pages neither overlap nor skip comments. Comments the caller deleted or a moderator hid are left out, so totalElements is totalComments of GET /analytics/me. A page past the last one is empty with the same totals. destination names the post and comment to open only while the caller may read them; otherwise the comment stays listed and nothing of the post is returned. The list is always the caller's: no parameter selects another member.
+ * @summary List my comments
+ */
+export const listMyComments = (
+  params?: ListMyCommentsParams,
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<PagedResponseOwnCommentDto>(
+    { url: `/users/me/comments`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getListMyCommentsQueryKey = (params?: ListMyCommentsParams) => {
+  return [`/users/me/comments`, ...(params ? [params] : [])] as const;
+};
+
+export const getListMyCommentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyComments>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: ListMyCommentsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyComments>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyCommentsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyComments>>> = ({ signal }) =>
+    listMyComments(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyComments>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListMyCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyComments>>>;
+export type ListMyCommentsQueryError = ErrorType<ProblemDetail>;
+
+export function useListMyComments<
+  TData = Awaited<ReturnType<typeof listMyComments>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: undefined | ListMyCommentsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyComments>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyComments>>,
+          TError,
+          Awaited<ReturnType<typeof listMyComments>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyComments<
+  TData = Awaited<ReturnType<typeof listMyComments>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: ListMyCommentsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyComments>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyComments>>,
+          TError,
+          Awaited<ReturnType<typeof listMyComments>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyComments<
+  TData = Awaited<ReturnType<typeof listMyComments>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: ListMyCommentsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyComments>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary List my comments
+ */
+
+export function useListMyComments<
+  TData = Awaited<ReturnType<typeof listMyComments>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: ListMyCommentsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyComments>>, TError, TData>>;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMyCommentsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useListMyComments} query
+ */
+export const invalidateListMyComments = async (
+  queryClient: QueryClient,
+  params?: ListMyCommentsParams,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getListMyCommentsQueryKey(params) }, options);
 
   return queryClient;
 };

@@ -8,12 +8,16 @@ import com.devpulse.common.dto.PagedResponse;
 import com.devpulse.exception.AppException;
 import com.devpulse.forum.dto.CommentDto;
 import com.devpulse.forum.dto.CreateCommentRequest;
+import com.devpulse.forum.dto.OwnCommentDestinationDto;
+import com.devpulse.forum.dto.OwnCommentDestinationDto.UnavailableReason;
+import com.devpulse.forum.dto.OwnCommentDto;
 import com.devpulse.forum.dto.UpdateCommentRequest;
 import com.devpulse.forum.entity.Comment;
 import com.devpulse.forum.entity.CommentStatus;
 import com.devpulse.forum.entity.Post;
 import com.devpulse.forum.entity.PostStatus;
 import com.devpulse.forum.repository.CommentRepository;
+import com.devpulse.forum.repository.OwnCommentRow;
 import com.devpulse.forum.repository.PostRepository;
 import com.devpulse.notification.entity.NotificationType;
 import com.devpulse.notification.service.NotificationService;
@@ -56,6 +60,10 @@ import static com.devpulse.forum.security.ForumAuthorities.isStaff;
  *   <li>{@code posts.comment_count} and {@code users.comment_count} count
  *       comments that are not deleted, with atomic updates; a new comment is
  *       also the post's latest activity.</li>
+ *   <li>The list of own comments is for the caller only and holds their
+ *       visible comments, newest first. A comment leads to its discussion
+ *       while the caller may read the post and the thread shows the comment;
+ *       otherwise it stays listed and names nothing of the post.</li>
  *   <li>A new comment notifies the post's subscribers
  *       ({@link PostSubscriptionService#subscribersToNotify}) with
  *       {@code COMMENT_ON_POST}, and the author of the comment it replies to,
@@ -94,14 +102,50 @@ public class CommentService {
      */
     @Transactional(readOnly = true)
     public PagedResponse<CommentDto> list(String slug, int page, int size) {
-        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-            throw new AppException("page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE,
-                    HttpStatus.BAD_REQUEST);
-        }
+        requirePage(page, size);
         Post post = postService.loadReadable(slug);
         Page<Comment> roots = commentRepository.findRoots(post.getId(), LISTED, PageRequest.of(page, size));
         Map<Long, List<Comment>> replies = repliesBelow(roots.getContent());
         return PagedResponse.from(roots, root -> tree(root, replies));
+    }
+
+    /**
+     * One page of the caller's visible comments, newest first.
+     *
+     * @throws AppException HTTP 400 if the page or size is out of range
+     */
+    @Transactional(readOnly = true)
+    public PagedResponse<OwnCommentDto> listOwn(int page, int size) {
+        requirePage(page, size);
+        Page<OwnCommentRow> comments = commentRepository.findOwn(
+                currentUser.currentUser().getId(), CommentStatus.VISIBLE, PageRequest.of(page, size));
+        Set<Long> belowHidden = comments.hasContent()
+                ? commentRepository.findBelowHidden(comments.map(OwnCommentRow::id).getContent())
+                : Set.of();
+        return PagedResponse.from(comments, comment -> OwnCommentDto.builder()
+                .id(comment.id())
+                .content(comment.content())
+                .createdAt(comment.createdAt())
+                .updatedAt(comment.updatedAt())
+                .destination(destination(comment, belowHidden.contains(comment.id())))
+                .build());
+    }
+
+    private static OwnCommentDestinationDto destination(OwnCommentRow comment, boolean belowHidden) {
+        if (!PostService.isReadable(comment.postStatus(), comment.postAuthor())) {
+            return OwnCommentDestinationDto.unavailable(UnavailableReason.POST_UNAVAILABLE);
+        }
+        if (belowHidden) {
+            return OwnCommentDestinationDto.unavailable(UnavailableReason.THREAD_UNAVAILABLE);
+        }
+        return OwnCommentDestinationDto.at(comment.postTitle(), comment.postSlug(), comment.id());
+    }
+
+    private static void requirePage(int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new AppException("page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE,
+                    HttpStatus.BAD_REQUEST);
+        }
     }
 
     /**
