@@ -29,6 +29,21 @@ must label and consume the intended metric, not silently treat them as equivalen
 not votes on its comments. All counters are read from the same database statement
 snapshot as the resource visibility check.
 
+## Comparing own posts (PWDRZ-205)
+
+GET `/analytics/me/posts` lists the caller's published, locked and draft posts with the response
+to each. Guests get 401. The list is always the caller's, staff included. Parameters: `period=7d|30d`,
+`sort=createdAt|openings|comments|voteScore`, `direction=desc|asc`, `page`, `size` (1 to 50).
+Posts with the same sort value are ordered by the newer one, then by the higher id.
+
+- `openingsInWindow`, `commentsInWindow`: made in the UTC window of the public activity, also on older posts.
+- `currentVoteScore`, `currentUpvotes`, `currentDownvotes`: votes as they are now. Past votes are not kept.
+- `totalOpenings`, `totalComments`: all-time, equal to `viewCount` and `commentCount` of `/analytics/me/posts/{id}`.
+- `openingsCoverage` is `FULL`, `PARTIAL` or `NONE`. With `NONE`, `openingsInWindow` is null, not 0.
+
+For the platform beside it use `/analytics/public/activity` and `/analytics/public/comparison` with
+the same `period`.
+
 ## Unpublishing and republication
 
 The existing author PATCH changes PUBLISHED to DRAFT or DRAFT to PUBLISHED. It

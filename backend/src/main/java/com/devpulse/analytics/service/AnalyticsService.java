@@ -3,6 +3,8 @@ package com.devpulse.analytics.service;
 import com.devpulse.analytics.dto.ActivityChangeDto;
 import com.devpulse.analytics.dto.ActivityTrendDto;
 import com.devpulse.analytics.dto.OpeningsCoverage;
+import com.devpulse.analytics.dto.OwnPostMetricsDto;
+import com.devpulse.analytics.dto.OwnPostMetricsPageDto;
 import com.devpulse.analytics.dto.PlatformSummaryDto;
 import com.devpulse.analytics.dto.PostOpeningDayDto;
 import com.devpulse.analytics.dto.PostOpeningTrendDto;
@@ -20,9 +22,11 @@ import com.devpulse.analytics.dto.UserActivityDayDto;
 import com.devpulse.analytics.dto.UserActivitySummaryDto;
 import com.devpulse.analytics.dto.UserActivityTrendDto;
 import com.devpulse.analytics.repository.AnalyticsRepository;
+import com.devpulse.analytics.repository.AnalyticsRepository.OwnPostSort;
 import com.devpulse.analytics.repository.AnalyticsRepository.PostScope;
 import com.devpulse.auth.entity.User;
 import com.devpulse.auth.util.AuthenticatedUserResolver;
+import com.devpulse.common.dto.PagedResponse;
 import com.devpulse.exception.AppException;
 import com.devpulse.forum.dto.PostSummaryDto;
 import com.devpulse.forum.entity.Post;
@@ -30,7 +34,9 @@ import com.devpulse.forum.entity.PostStatus;
 import com.devpulse.forum.repository.PostRepository;
 import com.devpulse.forum.service.PostService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,6 +105,11 @@ import java.util.stream.Collectors;
  *       starts at the creation of the account, or at an older counted record;
  *       days that ended before it are not measured and have no figures. It
  *       does not depend on the public profile summary preference.</li>
+ *   <li>The metrics of the caller's posts are for their author only and cover
+ *       every post that is not deleted, drafts included. Openings and comments
+ *       count when they happened in the window of the public activity, also on
+ *       older posts; votes are the current ones, since past votes are not
+ *       kept; all-time totals are separate.</li>
  * </ul>
  */
 @Service
@@ -124,6 +135,17 @@ public class AnalyticsService {
     static final Map<String, Duration> PUBLIC_ACTIVITY_PERIODS = Map.of(
             "7d", Duration.ofDays(7),
             "30d", Duration.ofDays(30));
+
+    public static final int MAX_POSTS_PAGE_SIZE = 50;
+
+    /** What the metrics of the caller's posts can be ordered by. */
+    static final Map<String, OwnPostSort> OWN_POST_SORTS = Map.of(
+            "createdAt", OwnPostSort.CREATED_AT,
+            "openings", OwnPostSort.OPENINGS,
+            "comments", OwnPostSort.COMMENTS,
+            "voteScore", OwnPostSort.VOTE_SCORE);
+
+    private static final Map<String, Boolean> ASCENDING = Map.of("asc", true, "desc", false);
 
     private static final List<String> METRICS = List.of("posts", "comments", "votes", "users");
 
@@ -412,6 +434,51 @@ public class AnalyticsService {
     }
 
     /**
+     * One page of the caller's posts with the response to each in the last
+     * {@code period} UTC days, the current votes and the all-time totals.
+     *
+     * @throws AppException HTTP 400 for an unknown period, sort or direction,
+     *                      or a page or size out of range
+     */
+    @Transactional(readOnly = true)
+    public OwnPostMetricsPageDto myPosts(String period, String sort, String direction, int page, int size) {
+        PublicWindow window = publicWindow(period);
+        OwnPostSort order = oneOf(OWN_POST_SORTS, "sort", sort);
+        boolean ascending = oneOf(ASCENDING, "direction", direction);
+        if (page < 0 || size < 1 || size > MAX_POSTS_PAGE_SIZE) {
+            throw new AppException("page must be >= 0 and size between 1 and " + MAX_POSTS_PAGE_SIZE,
+                    HttpStatus.BAD_REQUEST);
+        }
+        User caller = currentUser.currentUser();
+        OffsetDateTime collectedFrom = analyticsRepository.collectedFrom(AnalyticsRepository.POST_VIEWED);
+        OpeningsCoverage coverage = OpeningsCoverage.of(window.start(), window.now(), collectedFrom);
+        Page<AnalyticsRepository.OwnPost> posts = analyticsRepository.ownPosts(caller.getId(),
+                window.firstDay(), window.lastDay(), order, ascending, PageRequest.of(page, size));
+        return OwnPostMetricsPageDto.builder()
+                .period(period)
+                .windowStart(window.start())
+                .windowEnd(window.end())
+                .generatedAt(window.now())
+                .openingsCollectedFrom(collectedFrom)
+                .openingsCoverage(coverage)
+                .posts(PagedResponse.from(posts, post -> OwnPostMetricsDto.builder()
+                        .postId(post.id())
+                        .title(post.title())
+                        .slug(post.slug())
+                        .status(post.status())
+                        .createdAt(post.createdAt())
+                        .openingsInWindow(coverage == OpeningsCoverage.NONE ? null : post.openings())
+                        .commentsInWindow(post.comments())
+                        .currentVoteScore(post.voteScore())
+                        .currentUpvotes(post.upvotes())
+                        .currentDownvotes(post.downvotes())
+                        .totalOpenings(post.totalOpenings())
+                        .totalComments(post.totalComments())
+                        .build()))
+                .build();
+    }
+
+    /**
      * Whether {@code day} is measured for figures available from
      * {@code availableFrom} on: it is when it ends after that instant, so the
      * day they become available counts from then.
@@ -504,11 +571,15 @@ public class AnalyticsService {
     }
 
     private static Duration window(Map<String, Duration> periods, String period) {
-        Duration window = periods.get(period);
-        if (window == null) {
-            throw new AppException("period must be one of " + periods.keySet().stream().sorted().toList(),
+        return oneOf(periods, "period", period);
+    }
+
+    private static <T> T oneOf(Map<String, T> values, String parameter, String name) {
+        T value = values.get(name);
+        if (value == null) {
+            throw new AppException(parameter + " must be one of " + values.keySet().stream().sorted().toList(),
                     HttpStatus.BAD_REQUEST);
         }
-        return window;
+        return value;
     }
 }

@@ -1,6 +1,7 @@
 package com.devpulse.analytics.controller;
 
 import com.devpulse.analytics.dto.ActivityTrendDto;
+import com.devpulse.analytics.dto.OwnPostMetricsPageDto;
 import com.devpulse.analytics.dto.PostAnalyticsDto;
 import com.devpulse.analytics.dto.PlatformSummaryDto;
 import com.devpulse.analytics.dto.PostOpeningTrendDto;
@@ -85,6 +86,54 @@ public class AnalyticsController {
                     schema = @Schema(allowableValues = {"7d", "30d"}))
             @RequestParam(defaultValue = "7d") String period) {
         return analyticsService.myActivityTrend(period);
+    }
+
+    @Operation(summary = "Compare my posts",
+            description = "The caller's own published, locked and draft posts with the response to each; deleted posts "
+                    + "are left out. Openings and comments are those made in the last 7 or 30 UTC days ending with the "
+                    + "current, still partial day, also on older posts. Votes are the current ones and totals are "
+                    + "all-time, in separate fields. Comments are the visible ones the thread shows, as in "
+                    + "GET /analytics/me/posts/{id}. openingsCoverage says how far openings were collected during the "
+                    + "window; without any coverage openingsInWindow is null, not 0. Posts with the same sort value are "
+                    + "ordered by the newer one, then by the higher id, in both directions. The list is always the "
+                    + "caller's, staff included: no parameter selects another author. For the platform beside it use "
+                    + "GET /analytics/public/activity and /analytics/public/comparison with the same period.",
+            security = @SecurityRequirement(name = "sessionAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Posts returned",
+                content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = OwnPostMetricsPageDto.class),
+                        examples = @ExampleObject(name = "Openings collected inside the window", value = """
+                                {"period":"7d","windowStart":"2026-11-20T00:00:00Z","windowEnd":"2026-11-27T00:00:00Z",
+                                 "generatedAt":"2026-11-26T14:30:00.000Z","openingsCollectedFrom":"2026-11-23T10:15:00Z",
+                                 "openingsCoverage":"PARTIAL","posts":{"content":[
+                                 {"postId":140,"title":"A new draft","slug":"a-new-draft","status":"DRAFT",
+                                  "createdAt":"2026-11-25T09:00:00Z","openingsInWindow":0,"commentsInWindow":0,
+                                  "currentVoteScore":0,"currentUpvotes":0,"currentDownvotes":0,
+                                  "totalOpenings":0,"totalComments":0},
+                                 {"postId":101,"title":"How to use Spring Boot","slug":"how-to-use-spring-boot",
+                                  "status":"PUBLISHED","createdAt":"2026-10-02T08:30:00Z","openingsInWindow":24,
+                                  "commentsInWindow":5,"currentVoteScore":7,"currentUpvotes":9,"currentDownvotes":2,
+                                  "totalOpenings":24,"totalComments":31}],
+                                 "page":0,"size":20,"totalElements":2,"totalPages":1,"first":true,"last":true}}
+                                """))),
+        @ApiResponse(responseCode = "400", description = "Invalid period, sort, direction or pagination"),
+        @ApiResponse(responseCode = "401", description = "Not authenticated")
+    })
+    @GetMapping("/me/posts")
+    public OwnPostMetricsPageDto getMyPosts(
+            @Parameter(description = "Number of UTC days", example = "7d",
+                    schema = @Schema(allowableValues = {"7d", "30d"}))
+            @RequestParam(defaultValue = "7d") String period,
+            @Parameter(description = "Order by creation, by openings or comments in the window, or by the current "
+                    + "vote score",
+                    schema = @Schema(allowableValues = {"createdAt", "openings", "comments", "voteScore"}))
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @Parameter(description = "Sort direction", schema = @Schema(allowableValues = {"desc", "asc"}))
+            @RequestParam(defaultValue = "desc") String direction,
+            @Parameter(description = "Page number (0-based)", example = "0") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size, 1 to 50", example = "20") @RequestParam(defaultValue = "20") int size) {
+        return analyticsService.myPosts(period, sort, direction, page, size);
     }
 
     @Operation(summary = "Get daily openings of one of my posts",
