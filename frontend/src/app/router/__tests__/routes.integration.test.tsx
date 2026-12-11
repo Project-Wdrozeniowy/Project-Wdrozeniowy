@@ -176,7 +176,7 @@ it.each([
   await waitFor(() => expect(screen.getByRole('button', { name: 'Account menu' })).toBeVisible());
   expect(router.state.location.pathname).toBe(path);
 });
-it.each(['/settings', '/settings/privacy', '/settings/nonsense'])(
+it.each(['/settings', '/settings/notifications', '/settings/nonsense'])(
   'sends %s to the profile section of the settings',
   async (path) => {
     useStore.setState({ isAuthenticated: true });
@@ -190,6 +190,17 @@ it.each(['/settings', '/settings/privacy', '/settings/nonsense'])(
     expect(await screen.findByRole('form', { name: 'Profile information' })).toBeVisible();
   }
 );
+it('opens the privacy section of the settings at its own address', async () => {
+  useStore.setState({ isAuthenticated: true });
+  vi.mocked(orvalTransport).mockImplementation(async (config) => {
+    if (config.url === '/users/me') return user as never;
+    if (config.url === '/users/me/analytics-visibility') return { enabled: false } as never;
+    throw new Error('Network is isolated in this routing test');
+  });
+  const router = await open('/settings/privacy');
+  expect(await screen.findByRole('form', { name: 'Public analytics summary' })).toBeVisible();
+  expect(router.state.location.pathname).toBe('/settings/privacy');
+});
 describe('leaving a settings section with unsaved changes', () => {
   async function openProfileSection() {
     useStore.setState({ isAuthenticated: true });
@@ -231,6 +242,54 @@ describe('leaving a settings section with unsaved changes', () => {
 
   it('does not ask when nothing was changed', async () => {
     const router = await openProfileSection();
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Account' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/account'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+describe('leaving the privacy section with an unsaved choice', () => {
+  async function openPrivacySection() {
+    useStore.setState({ isAuthenticated: true });
+    vi.mocked(orvalTransport).mockImplementation(async (config) => {
+      if (config.url === '/users/me') return user as never;
+      if (config.url === '/users/me/analytics-visibility') return { enabled: false } as never;
+      throw new Error('Network is isolated in this routing test');
+    });
+    const router = await open('/settings/privacy');
+    await screen.findByRole('form', { name: 'Public analytics summary' });
+    return router;
+  }
+  const choice = () => screen.getByRole('switch', { name: /make my analytics summary public/i });
+
+  it('asks first, and keeps the choice when the user stays', async () => {
+    const router = await openPrivacySection();
+    const person = userEvent.setup();
+    await person.click(await screen.findByRole('switch'));
+
+    await person.click(screen.getByRole('link', { name: 'Account' }));
+
+    expect(await screen.findByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/settings/privacy');
+    await person.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(choice()).toBeChecked();
+  });
+
+  it('leaves and drops the choice when the user chooses to', async () => {
+    const router = await openPrivacySection();
+    const person = userEvent.setup();
+    await person.click(await screen.findByRole('switch'));
+
+    await person.click(screen.getByRole('link', { name: 'Account' }));
+    await person.click(await screen.findByRole('button', { name: 'Leave and discard changes' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/account'));
+  });
+
+  it('does not ask when nothing was changed', async () => {
+    const router = await openPrivacySection();
 
     await userEvent.setup().click(screen.getByRole('link', { name: 'Account' }));
 
