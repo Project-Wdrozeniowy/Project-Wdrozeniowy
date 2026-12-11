@@ -12,3 +12,5 @@ export function usePublicActivityComparison(period: AnalyticsPeriod) {
     { query: { staleTime: ANALYTICS_STALE_MS, retry: false }, request: ANALYTICS_REQUEST }
   );
 }
+
+export type PublicActivityComparisonQuery = ReturnType<typeof usePublicActivityComparison>;

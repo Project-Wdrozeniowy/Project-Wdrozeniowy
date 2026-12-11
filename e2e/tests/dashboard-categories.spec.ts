@@ -1,38 +1,8 @@
-import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import type { Locator } from '@playwright/test';
 import type { PublicCategoryDistributionDto } from '../../frontend/src/shared/api/generated/models/publicCategoryDistributionDto.dto.js';
 import { test, expect, gatewayURL, apiSignIn } from '../support/fixtures.js';
-
-/** Synthetic setup only, following the existing fixture convention. Never accepts a developer DB. */
-function fixtureSql(sql: string) {
-  const project = process.env.E2E_PROJECT ?? '';
-  if (!/^orbita-e2e-\d+-[a-f0-9]+$/.test(project)) throw new Error('Not an owned E2E database');
-  const result = spawnSync(
-    'docker',
-    [
-      'compose',
-      '-f',
-      'compose.yml',
-      '-p',
-      project,
-      'exec',
-      '-T',
-      'postgres',
-      'psql',
-      '-U',
-      'orbita_e2e',
-      '-d',
-      'orbita_e2e',
-      '-At',
-      '-v',
-      'ON_ERROR_STOP=1',
-    ],
-    { input: sql, encoding: 'utf8', timeout: 10_000, windowsHide: true }
-  );
-  expect(result.status, result.stderr).toBe(0);
-  return result.stdout.trim();
-}
+import { fixtureSql } from '../support/managedDatabase.js';
 
 const formatShare = (share: number | null) =>
   share === null
@@ -132,7 +102,7 @@ test('category distribution matches real public totals for guests, both windows,
         (response) => response.url() === url && response.request().method() === 'GET'
       );
       if (period === '7d') await page.goto('/dashboard');
-      else await page.getByRole('button', { name: 'Last 30 days' }).click();
+      else await page.getByRole('radio', { name: 'Last 30 days' }).press('Space');
       const response = await answered;
       expect(response.status()).toBe(200);
       const data = (await response.json()) as PublicCategoryDistributionDto;
@@ -212,7 +182,7 @@ test('category transport failures recover through keyboard retry with real serve
     await page.route('**/api/analytics/public/categories?period=30d', (route) =>
       route.abort('failed')
     );
-    await page.getByRole('button', { name: 'Last 30 days' }).click();
+    await page.getByRole('radio', { name: 'Last 30 days' }).press('Space');
     const alert = card.getByRole('alert');
     await expect(alert).toContainText('We could not load this. Please try again.');
     await expect(card.getByRole('group', { name: /^Posts by category,/ })).toHaveCount(0);

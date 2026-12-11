@@ -69,19 +69,156 @@ const card = (label: string) =>
     .find((node) => !node.closest('fieldset'))!
     .closest('div')!.parentElement!;
 
+describe('previous-period comparison', () => {
+  const heading = 'Compared with the previous period';
+
+  it('shows both UTC windows and equivalent values, including a measured zero baseline', async () => {
+    fakeAnalyticsServer(mock, {
+      comparison: (period) => {
+        const fixture = makeComparison(31, 5, period);
+        const end = '2026-11-18T10:00:24.125Z';
+        return {
+          ...fixture,
+          generatedAt: end,
+          current: { ...fixture.current, end },
+          previous: {
+            ...fixture.previous,
+            start: new Date(2 * Date.parse(fixture.current.start) - Date.parse(end)).toISOString(),
+            posts: 24,
+          },
+          posts: { current: 31, previous: 24, change: 7, changePercent: 29.2 },
+        };
+      },
+    });
+    renderPage();
+
+    const region = within(screen.getByRole('region', { name: heading }));
+    const table = within(await region.findByRole('table'));
+    const posts = within(table.getByRole('rowheader', { name: 'Posts' }).closest('tr')!);
+    const comments = within(table.getByRole('rowheader', { name: 'Comments' }).closest('tr')!);
+    expect(posts.getByRole('cell', { name: '31' })).toBeInTheDocument();
+    expect(posts.getByRole('cell', { name: '24' })).toBeInTheDocument();
+    expect(posts.getByRole('cell', { name: 'Increase +7' })).toBeInTheDocument();
+    expect(posts.getByRole('cell', { name: '+29.2%' })).toBeInTheDocument();
+    expect(comments.getByRole('cell', { name: /percentage unavailable/i })).toHaveTextContent(
+      'n/a'
+    );
+    expect(comments.getByRole('cell', { name: '0' })).toBeInTheDocument();
+    expect(comments.getByRole('cell', { name: /\+5/ })).toBeInTheDocument();
+    const mobile = within(region.getByRole('group', { name: 'Comparison values' }));
+    expect(mobile.getAllByText('Previous')).toHaveLength(2);
+    expect(mobile.getByText('24')).toBeInTheDocument();
+    expect(mobile.getByText('+29.2%')).toBeInTheDocument();
+
+    const currentEnd = '2026-11-18T10:00:24.125Z';
+    const start = '2026-11-12T00:00:00Z';
+    const previousStart = new Date(2 * Date.parse(start) - Date.parse(currentEnd)).toISOString();
+    expect(
+      [...region.getByRole('region', { name: 'Comparison windows' }).querySelectorAll('time')].map(
+        (time) => time.dateTime
+      )
+    ).toEqual([start, currentEnd, previousStart, start]);
+    expect(region.getAllByText('18 Nov 2026 10:00:24.125 UTC')).toHaveLength(2);
+    expect(region.getByText(/window starts are inclusive/i)).toBeInTheDocument();
+    expect(region.getByText(/records that are public now/i)).toBeInTheDocument();
+
+    const explanation = region.getByRole('button', { name: 'Percentage information' });
+    if (explanation.getAttribute('aria-expanded') === 'false') await userEvent.click(explanation);
+    expect(region.getByText(/previous count is a real 0/i)).toBeVisible();
+  });
+
+  it('shares one response across the dashboard and sidebar when the period changes', async () => {
+    fakeAnalyticsServer(mock);
+    renderPage();
+    const region = within(screen.getByRole('region', { name: heading }));
+    const sidebar = within(screen.getByRole('region', { name: 'Community activity' }));
+    await region.findByRole('table');
+    expect(sidebar.getByText('Current 60 · Previous 40 · Change +20')).toBeInTheDocument();
+
+    const month = screen.getByRole('radio', { name: 'Last 30 days' });
+    await userEvent.click(month);
+    expect(month).toBeChecked();
+    await sidebar.findByText('Current 210 · Previous 40 · Change +170');
+    const windows = region.getByRole('region', { name: 'Comparison windows' });
+    expect(windows).toHaveTextContent('20 Oct 2026 00:00 UTC');
+    expect(windows).not.toHaveTextContent('12 Nov 2026');
+    expect(
+      requestsTo(mock, '/analytics/public/comparison').map((request) => request.params)
+    ).toEqual([{ period: '7d' }, { period: '30d' }]);
+  });
+
+  it.each([
+    { current: 15, previous: 15, changePercent: 0, direction: 'No change 0' },
+    { current: 25_001, previous: 25_000, changePercent: 0, direction: 'Increase +1' },
+    { current: 0, previous: 0, changePercent: null, direction: 'No change 0' },
+  ])('labels a $current versus $previous comparison using the count change', async (scenario) => {
+    const { current, previous, changePercent, direction } = scenario;
+    fakeAnalyticsServer(mock, {
+      comparison: (period) => {
+        const fixture = makeComparison(current, current, period);
+        const metric = { current, previous, change: current - previous, changePercent };
+        return {
+          ...fixture,
+          posts: metric,
+          comments: metric,
+          previous: { ...fixture.previous, posts: previous, comments: previous },
+        };
+      },
+    });
+    renderPage();
+    const region = within(screen.getByRole('region', { name: heading }));
+    const table = within(await region.findByRole('table'));
+    expect(table.getAllByRole('cell', { name: direction })).toHaveLength(2);
+    if (previous > 0) {
+      expect(table.getAllByRole('cell', { name: '0.0%' })).toHaveLength(2);
+      const explanation = region.getByRole('button', { name: 'Percentage information' });
+      expect(explanation).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(explanation);
+      expect(region.getByText(/rounded to one decimal place/)).toBeVisible();
+    } else {
+      expect(table.getAllByRole('cell', { name: 'Percentage unavailable' })).toHaveLength(2);
+      expect(region.getByText('Neither window recorded public posts or comments.')).toBeVisible();
+    }
+  });
+
+  it('keeps other sections and returns focus to the comparison heading after retry', async () => {
+    mock.onGet('/analytics/public/comparison').replyOnce(500, { detail: 'stack trace' });
+    fakeAnalyticsServer(mock);
+    renderPage();
+
+    const region = within(screen.getByRole('region', { name: heading }));
+    const retry = await region.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('region', { name: 'Community activity' })).toHaveTextContent(
+      'Comparison could not be loaded'
+    );
+    expect(await screen.findByRole('link', { name: 'Hot this week' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Posts by category' })).toHaveTextContent(
+      '60 public posts'
+    );
+    expect(document.body).not.toHaveTextContent('stack trace');
+
+    retry.focus();
+    await userEvent.keyboard('{Enter}');
+    await region.findByRole('table');
+    await waitFor(() => expect(region.getByRole('heading', { name: heading })).toHaveFocus());
+    expect(requestsTo(mock, '/analytics/public/comparison')).toHaveLength(2);
+  });
+});
+
 describe('showing the real figures', () => {
   it("shows the public figures with their change, and the user's own", async () => {
     fakeAnalyticsServer(mock);
     renderPage();
 
-    expect(await screen.findByText('60')).toBeInTheDocument();
+    expect(await within(card('Posts')).findByText('60')).toBeInTheDocument();
     const posts = within(card('Posts'));
     expect(posts.getByText('60')).toBeInTheDocument();
-    expect(posts.getByText('+50% vs the window before')).toBeInTheDocument();
+    expect(posts.getByText('vs previous period: 40')).toBeInTheDocument();
+    expect(posts.getByText('+50.0%')).toBeInTheDocument();
     const comments = within(card('Comments'));
     expect(comments.getByText('100')).toBeInTheDocument();
-    // The previous window had no comments, so there is nothing to compare with.
-    expect(comments.getByText('No earlier data to compare')).toBeInTheDocument();
+    expect(comments.getByText('vs previous period: 0')).toBeInTheDocument();
+    expect(comments.getByText('n/a')).toBeInTheDocument();
     expect(within(card('Your posts')).getByText('12')).toBeInTheDocument();
     expect(within(card('Upvotes you received')).getByText('300')).toBeInTheDocument();
     expect(screen.getAllByText('All time')).toHaveLength(2);
@@ -117,7 +254,7 @@ describe('showing the real figures', () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Data table' }));
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: /comments per day/i });
     expect(within(table).getByRole('columnheader', { name: 'Comments' })).toBeInTheDocument();
     expect(within(table).getByRole('rowheader', { name: 'Nov 17, 2026' })).toBeInTheDocument();
     expect(within(table).getByRole('cell', { name: '30' })).toBeInTheDocument();
@@ -138,16 +275,17 @@ describe('showing the real figures', () => {
     expect(within(rows[1]).getByRole('link', { name: 'Second best' })).toBeInTheDocument();
   });
 
-  it('shows the top posts first, under the window choice, then the figures and the charts', async () => {
+  it('shows figures and comparison under the window choice, then the charts and top posts', async () => {
     fakeAnalyticsServer(mock);
     renderPage();
     await screen.findByRole('link', { name: 'Hot this week' });
 
     const order = [
       'Time window',
-      'Most active posts',
       'Key figures',
+      'Compared with the previous period',
       'Posts and comments by day',
+      'Most active posts',
     ].map((name) => screen.getByRole(name === 'Time window' ? 'group' : 'region', { name }));
     order.slice(1).forEach((node, index) => {
       expect(
@@ -176,9 +314,10 @@ describe('what each card says about its figures', () => {
 
     const figures = await screen.findByRole('region', { name: 'Key figures' });
     await within(figures).findByText('60');
-    expect(figures).toHaveTextContent(
-      'Counted from Nov 12, 2026, 00:00 UTC up to the read time. Updated Nov 18, 2026, 10:00 UTC. Counts for today may grow.'
-    );
+    const comparison = screen.getByRole('region', { name: 'Compared with the previous period' });
+    expect(comparison).toHaveTextContent('Current: 12 Nov 2026 00:00 UTC – 18 Nov 2026 10:00 UTC');
+    expect(comparison).toHaveTextContent('Read at 18 Nov 2026 10:00 UTC');
+    expect(comparison).toHaveTextContent('The current UTC day is still in progress');
 
     const chart = screen.getByRole('region', { name: 'Posts and comments by day' });
     await within(chart).findByRole('group', { name: /^Posts per day/ });
@@ -207,7 +346,7 @@ describe('what each card says about its figures', () => {
       DEFAULT_ANALYTICS.activity('7d').days.length
     );
     expect(chart.querySelectorAll('circle[data-point]')).toHaveLength(0);
-    await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
     await waitFor(() =>
       expect(chart.querySelectorAll('rect[data-point="measured"]')).toHaveLength(
         DEFAULT_ANALYTICS.activity('30d').days.length
@@ -218,7 +357,7 @@ describe('what each card says about its figures', () => {
   it('gives the posts and the comments card their own picture', async () => {
     fakeAnalyticsServer(mock);
     renderPage();
-    await screen.findByText('60');
+    await within(card('Posts')).findByText('60');
 
     const picture = (label: string) => card(label).querySelector('svg')?.innerHTML ?? '';
     expect(picture('Posts')).not.toBe('');
@@ -226,18 +365,19 @@ describe('what each card says about its figures', () => {
     expect(picture('Your posts')).not.toBe(picture('Upvotes you received'));
   });
 
-  it('shows the key figures note after every card, and no empty row while loading', async () => {
+  it('shows a comparison skeleton while loading, followed by its own window information', async () => {
     fakeAnalyticsServer(mock);
     renderPage();
-    const figures = screen.getByRole('region', { name: 'Key figures' });
-    // Loading: the cards are there, no note row yet.
-    // The four cards and nothing else: an empty row would leave a gap that then jumps.
-    expect(figures.children).toHaveLength(4);
-
-    await screen.findByText('Your posts');
-    const note = await within(figures).findByText(/Counted from/);
-    const lastCard = card('Upvotes you received');
-    expect(lastCard.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const comparison = within(
+      screen.getByRole('region', { name: 'Compared with the previous period' })
+    );
+    expect(comparison.getByRole('status', { name: 'Loading comparison' })).toBeInTheDocument();
+    expect(
+      comparison.queryByRole('region', { name: 'Comparison windows' })
+    ).not.toBeInTheDocument();
+    expect(
+      await comparison.findByRole('region', { name: 'Comparison windows' })
+    ).toBeInTheDocument();
   });
 
   it('makes no claim of live data anywhere on the page', async () => {
@@ -266,7 +406,7 @@ describe('what each card says about its figures', () => {
 
     for (const period of ['7d', '30d'] as const) {
       if (period === '30d')
-        await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+        await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
       const { posts, comments } = DEFAULT_ANALYTICS.comparison(period);
       await within(chart).findByText(
         new RegExp(`^${posts.current} public posts and ${comments.current} comments`)
@@ -293,19 +433,13 @@ describe('the time window', () => {
   it('asks every endpoint again for 30 days and shows the answers', async () => {
     fakeAnalyticsServer(mock);
     renderPage();
-    await screen.findByText('60');
-    expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    await within(card('Posts')).findByText('60');
+    expect(screen.getByRole('radio', { name: 'Last 7 days' })).toBeChecked();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
 
-    expect(await screen.findByText('210')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(await within(card('Posts')).findByText('210')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
     expect(screen.getAllByText('Last 30 days').length).toBeGreaterThan(0);
     for (const url of [
       '/analytics/public/comparison',
@@ -336,12 +470,13 @@ describe('when there is nothing or something fails', () => {
     expect(screen.getByText('No public posts in this window yet.')).toBeInTheDocument();
   });
 
-  it('shows "Not available" for a figure that failed, with no toast and no server text', async () => {
+  it('shows the comparison failure in key figures, with no toast and no server text', async () => {
     fakeAnalyticsServer(mock);
     mock.onGet('/analytics/public/comparison').reply(500, { detail: 'PSQLException at db:5432' });
     renderPage();
 
-    expect(await screen.findAllByText('Not available')).toHaveLength(2);
+    const figures = within(screen.getByRole('region', { name: 'Key figures' }));
+    expect(await figures.findByText('Comparison could not be loaded')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('PSQLException');
     expect(toast.error).not.toHaveBeenCalled();
     expect(within(card('Your posts')).getByText('12')).toBeInTheDocument();
@@ -352,7 +487,7 @@ describe('when there is nothing or something fails', () => {
     mock.onGet('/analytics/me').reply(500);
     renderPage();
 
-    await screen.findByText('60');
+    await within(card('Posts')).findByText('60');
     await waitFor(() => expect(screen.getAllByText('Not available')).toHaveLength(2));
   });
 
@@ -374,17 +509,26 @@ describe('when there is nothing or something fails', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows how many posts a window has when the previous one had none to compare', async () => {
+  it('distinguishes a decrease to zero from zero in both windows', async () => {
     fakeAnalyticsServer(mock, { comparison: () => makeComparison(0, 0) });
     renderPage();
 
-    expect(await screen.findAllByText('-100% vs the window before')).toHaveLength(1);
+    const table = within(await screen.findByRole('table', { name: /public posts and comments/i }));
+    const posts = within(table.getByRole('rowheader', { name: 'Posts' }).closest('tr')!);
+    const comments = within(table.getByRole('rowheader', { name: 'Comments' }).closest('tr')!);
+    expect(posts.getByRole('cell', { name: 'Decrease −40' })).toBeInTheDocument();
+    expect(posts.getByRole('cell', { name: '−100.0%' })).toBeInTheDocument();
+    expect(comments.getByRole('cell', { name: 'No change 0' })).toBeInTheDocument();
+    expect(comments.getByRole('cell', { name: /percentage unavailable/i })).toBeInTheDocument();
   });
 
   it('keeps the last figures and says so, with a retry, when a refresh fails', async () => {
     fakeAnalyticsServer(mock);
     const { client } = renderPage();
     const figures = await screen.findByRole('region', { name: 'Key figures' });
+    const comparison = within(
+      screen.getByRole('region', { name: 'Compared with the previous period' })
+    );
     expect(await within(figures).findByText('60')).toBeInTheDocument();
 
     // The first handler that matches answers, so the failing one replaces the stand-ins.
@@ -394,10 +538,10 @@ describe('when there is nothing or something fails', () => {
     await client.invalidateQueries({ queryKey: ['/analytics/public/comparison'] });
     await client.invalidateQueries({ queryKey: ['/analytics/public/activity'] });
 
-    const keyAlert = await within(figures).findByRole('alert');
-    expect(keyAlert).toHaveTextContent(
-      'Could not update the key figures. Showing the last loaded data.'
-    );
+    expect(await comparison.findByText('· Stale')).toBeInTheDocument();
+    expect(
+      comparison.getByText('Could not refresh. Showing values read at 18 Nov 2026 10:00 UTC.')
+    ).toBeInTheDocument();
     const chart = screen.getByRole('region', { name: 'Posts and comments by day' });
     const chartAlert = await within(chart).findByRole('alert');
     expect(chartAlert).toHaveTextContent('Could not update the activity chart.');
@@ -413,8 +557,8 @@ describe('when there is nothing or something fails', () => {
     // Retry asks again, and the notices go once the answers are good.
     mock.resetHandlers();
     fakeAnalyticsServer(mock);
-    await userEvent.click(within(keyAlert).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(within(figures).queryByRole('alert')).not.toBeInTheDocument());
+    await userEvent.click(comparison.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(comparison.queryByText('· Stale')).not.toBeInTheDocument());
     await userEvent.click(within(chartAlert).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(within(chart).queryByRole('alert')).not.toBeInTheDocument());
   });
@@ -424,7 +568,7 @@ describe('when there is nothing or something fails', () => {
     useStore.setState({ isAuthenticated: false });
     renderPage();
 
-    await screen.findByText('60');
+    await within(card('Posts')).findByText('60');
     expect(card('Posts')).toBeInTheDocument();
     expect(card('Comments')).toBeInTheDocument();
     expect(screen.queryByText('Your posts')).not.toBeInTheDocument();
@@ -442,7 +586,7 @@ describe('category distribution integration', () => {
     const categories = screen.getByRole('region', { name: 'Posts by category' });
     for (const period of ['7d', '30d'] as const) {
       if (period === '30d')
-        await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+        await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
       const expected = DEFAULT_ANALYTICS.categories(period);
       await within(categories).findByText(`${expected.totalPosts} public posts`);
       expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.activity(period).totalPosts);

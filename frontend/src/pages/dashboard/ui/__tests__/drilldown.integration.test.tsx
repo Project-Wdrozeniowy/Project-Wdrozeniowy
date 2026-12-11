@@ -58,12 +58,10 @@ it('restores period, metric and both tables through navigation and remount from 
   const router = mount('/dashboard?period=30d&metric=posts&activityTable=1&categoryTable=1');
   const user = userEvent.setup();
   await screen.findAllByRole('link', { name: /Open 80 posts.*Oct 20/ });
-  expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
-  expect(screen.getAllByRole('table')).toHaveLength(2);
+  expect(screen.getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
+  expect(screen.getByRole('table', { name: /posts per day/i })).toBeVisible();
   const categories = screen.getByRole('region', { name: 'Posts by category' });
+  expect(within(categories).getByRole('table')).toBeVisible();
   const link = within(categories).getAllByRole('link', { name: /Open .*Science/ })[0];
   await user.click(link);
   await screen.findByText(/No public posts match/);
@@ -82,10 +80,7 @@ it('restores period, metric and both tables through navigation and remount from 
     'aria-expanded',
     'true'
   );
-  expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  expect(screen.getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: 'Comments' }));
   await waitFor(() =>
     expect(new URLSearchParams(router.state.location.search).get('metric')).toBe('comments')
@@ -109,10 +104,7 @@ it('opens identical UTC day bounds from graph and table', async () => {
 it('uses safe URL defaults and replaces screen-setting changes without losing unrelated parameters', async () => {
   const router = mount('/dashboard?period=bad&metric=bad&activityTable=no&keep=1');
   await screen.findByRole('button', { name: 'Data table' });
-  expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  expect(screen.getByRole('radio', { name: 'Last 7 days' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'Posts' })).toBeChecked();
   expect(screen.getByRole('button', { name: 'Data table' })).toHaveAttribute(
     'aria-expanded',

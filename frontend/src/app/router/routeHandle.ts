@@ -4,8 +4,13 @@
  */
 export interface RouteHandle {
   wide?: boolean;
+  sidebar?: 'page';
 }
 
 export function isWideRoute(handle: unknown): boolean {
   return (handle as RouteHandle | undefined)?.wide === true;
+}
+
+export function hasPageSidebar(handle: unknown): boolean {
+  return (handle as RouteHandle | undefined)?.sidebar === 'page';
 }
