@@ -13,6 +13,7 @@ test('the dashboard and the sidebar show the public analytics of the API', async
   account,
 }, testInfo) => {
   const analyticsRequests: string[] = [];
+  await page.setViewportSize({ width: 1440, height: 1000 });
   page.on('request', (call) => {
     const { pathname, search } = new URL(call.url());
     if (call.url().startsWith(`${gatewayURL}/api/analytics`)) {
@@ -60,6 +61,10 @@ test('the dashboard and the sidebar show the public analytics of the API', async
   const sidebar = page.getByRole('region', { name: 'Community activity' });
   await expect(sidebar).toContainText(String(week.posts.current));
   await expect(sidebar).toContainText(String(week.comments.current));
+  await testInfo.attach('PWDRZ-181-member-7d', {
+    body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+    contentType: 'image/png',
+  });
 
   // The list of the most active posts is the API's list, in the API's order.
   const trending = (await (
@@ -84,10 +89,15 @@ test('the dashboard and the sidebar show the public analytics of the API', async
       response.url() === `${gatewayURL}/api/analytics/public/comparison?period=30d` &&
       response.request().method() === 'GET'
   );
-  await page.getByRole('button', { name: 'Last 30 days' }).click();
+  await page.getByRole('radio', { name: 'Last 30 days' }).press('Space');
   expect((await answered).status()).toBe(200);
   await expect(figures).toContainText(String(month.posts.current));
-  await expect(figures).toContainText('Last 30 days');
+  await expect(page.getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
+  await expect(sidebar).toContainText(`Current ${month.posts.current.toLocaleString('en-US')}`);
+  await testInfo.attach('PWDRZ-181-member-30d', {
+    body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+    contentType: 'image/png',
+  });
 
   // Only the documented, public analytics endpoints (and the user's own totals) were used.
   await testInfo.attach('analytics-requests.txt', {

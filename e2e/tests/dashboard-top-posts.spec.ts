@@ -86,10 +86,10 @@ test('a guest sees the ranked posts of each window, reads how they are ranked an
   }
   await expect(card).not.toContainText(draft.title);
 
-  // It leads the page, under the window choice.
+  // The comparison and charts lead the dashboard, followed by the ranking.
   const topOfCard = (await card.boundingBox())!.y;
   const topOfFigures = (await page.getByRole('region', { name: 'Key figures' }).boundingBox())!.y;
-  expect(topOfCard).toBeLessThan(topOfFigures);
+  expect(topOfCard).toBeGreaterThan(topOfFigures);
 
   // The formula, the span and the ties, from the contract, in words.
   await expect(card).toContainText(
@@ -108,9 +108,9 @@ test('a guest sees the ranked posts of each window, reads how they are ranked an
 
   // The other window is asked from the API and shown, by keyboard.
   const monthAnswer = trendingAnswer(page, '30d');
-  const month = page.getByRole('button', { name: 'Last 30 days' });
-  await month.focus();
-  await page.keyboard.press('Enter');
+  const month = page.getByRole('radio', { name: 'Last 30 days' });
+  await page.getByRole('radio', { name: 'Last 7 days' }).focus();
+  await page.keyboard.press('ArrowRight');
   expect((await monthAnswer).status()).toBe(200);
   const monthRanked = await ranked(request, '30d');
   await expect(card).toContainText('30 days (720 hours)');
@@ -208,7 +208,7 @@ test('an empty window and a failing endpoint show no post', async ({ page }) => 
       body: JSON.stringify({ status: 500, detail: 'PSQLException secret-host:5432' }),
     })
   );
-  await page.getByRole('button', { name: 'Last 30 days' }).click();
+  await page.getByRole('radio', { name: 'Last 30 days' }).press('Space');
   await expect(card.getByRole('alert')).toContainText('We could not load this. Please try again.');
   await expect(card.getByRole('link')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('PSQLException');

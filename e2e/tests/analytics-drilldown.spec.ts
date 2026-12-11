@@ -199,10 +199,7 @@ test('analytics drill-down preserves exact windows, pagination, reload, Back and
     } finally {
       resumeTopPosts();
     }
-    await expect(page.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    await expect(page.getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
     await testInfo.attach('scroll-return.json', {
       body: JSON.stringify(
         await page.evaluate(() => ({

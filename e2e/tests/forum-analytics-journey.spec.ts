@@ -381,7 +381,7 @@ test('journey: browser publication becomes reader engagement, author insights an
           (r) => r.url() === `${gatewayURL}/api${activityPath(period)}`
         );
         if (period === '7d') await page.goto('/dashboard');
-        else await page.getByRole('button', { name: 'Last 30 days', exact: true }).press('Enter');
+        else await page.getByRole('radio', { name: 'Last 30 days', exact: true }).press('Space');
         const response = await answer;
         expect(response.status()).toBe(200);
         const activity = (await response.json()) as PublicActivityDto;

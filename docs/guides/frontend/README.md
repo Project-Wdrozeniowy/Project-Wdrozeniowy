@@ -533,12 +533,12 @@ values as a text alternative.
 `/analytics/public/activity` and `/analytics/public/comparison` take `period=7d|30d` and either
 `categoryId` or `uncategorized=true` (PWDRZ-207). Without a filter they cover all categories.
 
-| Request | Posts, comments | Openings | Scope |
-| --- | --- | --- | --- |
-| `/public/activity` | per day and total | per day and total | all, one category or uncategorized |
+| Request              | Posts, comments         | Openings                                  | Scope                              |
+| -------------------- | ----------------------- | ----------------------------------------- | ---------------------------------- |
+| `/public/activity`   | per day and total       | per day and total                         | all, one category or uncategorized |
 | `/public/comparison` | both windows and change | both windows; change only when comparable | all, one category or uncategorized |
-| `/public/categories` | posts only | none | always all categories |
-| `/trending-posts` | ranking only | part of the ranking | always all categories |
+| `/public/categories` | posts only              | none                                      | always all categories              |
+| `/trending-posts`    | ranking only            | part of the ranking                       | always all categories              |
 
 - Both filters together or a malformed value give 400. A category readers cannot see gives 404:
   an unknown one, or a hidden one without public posts. The response repeats the applied filter.
@@ -653,8 +653,8 @@ and colours from the real layout at both widths and in both themes.
 
 ## Dashboard: the most active posts (PWDRZ-175)
 
-The "Most active posts" card leads the dashboard, under the choice of window, as in Figma Dashboard
-`25:1715`. It lists what `GET /analytics/trending-posts` returns for the shared 7/30-day window with
+The "Most active posts" card follows the charts in the dashboard comparison layout. It lists what
+`GET /analytics/trending-posts` returns for the shared 7/30-day window with
 `limit=5` (the contract allows 1-50), in the server's order; every title links to its post by slug
 (`postHref`), with its category chip and its totals. Another window shows its own loading state, never
 the previous window's posts. Empty, failed and failed-refresh states use fixed words and a retry, and
@@ -735,18 +735,14 @@ reader. Another post runs it again.
 
 ## Dashboard for guests: window, read time and failed refresh (PWDRZ-174)
 
-`/dashboard` is public and a reload on it works for a guest; only `/admin` keeps its role guard. Every
-card that counts public activity says, from its own response, which UTC days it covers, when the
-platform read it and that today's count may grow (`WindowMeta`; the key figures give the start and say the count runs up to the read time). No card claims to be live, and the three sources (key figures, activity chart,
-categories) are separate requests, so each card keeps its own read time. The activity chart also
-shows its total posts and comments (`totalPosts`, `totalComments`), the same numbers as the key figures
-and the category total for that window; an empty window shows zeros, never a missing figure.
+`/dashboard` is public and a reload on it works for a guest. The /admin route keeps its role guard.
+The activity and category cards show the UTC dates, read time, and partial-day note from their own
+responses using `WindowMeta`. The activity chart shows its total posts and comments. Each card
+keeps its own read time because the endpoints are queried independently.
 
-A failed background refresh keeps the last values and adds a fixed message with Try again
-(`RefreshFailedNotice`, used by the key figures, the activity chart and the categories); a first
-load that fails shows "Not available" or the panel error. Never the server's text, never a toast, never
-a fixed number. `ActivityChart` takes the screen's notes through its `meta` slot and shows them only
-with figures. The time formats live in `pages/dashboard/lib/utcTime.ts`.
+A failed background refresh keeps the last values with a fixed message and Try again
+(`RefreshFailedNotice` in the activity and category cards). An initial failure has its own panel
+and retry. `ActivityChart` renders its notes through the `meta` slot when it has figures.
 
 The activity card follows Figma Dashboard `25:1715`: one bar per UTC day ("Posts and comments by
 day"; the data table and the metric switch stay), and each key figure has its own picture (posts,
@@ -773,6 +769,29 @@ own.
 - The account is part of the query key, and earlier values stay on screen while another page or
   window loads only for the same account. Their labels follow the window of the data, not the switch.
 - `/forum/<slug>#insights` opens the post with its analytics shown.
+
+## Previous-period comparison (PWDRZ-181)
+
+The public key figures, detailed comparison and dashboard's Community activity use the same
+comparison query. The 7d/30d radio group reads and writes the dashboard URL. The sidebar on other
+routes keeps its global 7-day summary. Personal lifetime counts, daily activity, categories and
+the ranking retain their own requests and failure states.
+
+The comparison table and its narrow-screen list show the same current and previous counts,
+signed count change and percentage. A zero baseline is a measured value and has an unavailable
+percentage. All four bounds and the read time come from the comparison response. The windows are
+adjacent, equal in duration and half-open, and the current window ends at the read time during the
+current UTC day. Counts reflect records currently eligible for public analytics. The labels use
+`exactUtcMoment` to preserve the API's sub-minute precision when it matters.
+
+Initial failure can be retried from either public comparison panel. Background refresh keeps
+the same window's last values, with an updating message or a stale read time and retry. The scope
+of PWDRZ-208 includes selecting categories and openings and verifying them through the dashboard.
+The [desktop display](https://www.figma.com/design/J2k3T1a2db6v51UckdUyEU?node-id=493-15722),
+[request states](https://www.figma.com/design/J2k3T1a2db6v51UckdUyEU?node-id=493-20620) and
+[390 px display](https://www.figma.com/design/J2k3T1a2db6v51UckdUyEU?node-id=493-23370) define the
+comparison. Dark mode combines that layout with the existing
+[dark dashboard palette](https://www.figma.com/design/J2k3T1a2db6v51UckdUyEU?node-id=25-1194).
 
 ## References
 
