@@ -3,11 +3,11 @@ import { signedDifference } from '@/pages/dashboard/lib/comparisonNumbers';
 import type { PublicActivityComparisonQuery } from '@/shared/api/analytics/usePublicActivityComparison';
 import { getLoadPhase } from '@/shared/lib/loadPhase';
 
-export default function ComparisonSummary({
-  comparison,
-}: {
+interface ComparisonSummaryProps {
   comparison: PublicActivityComparisonQuery;
-}) {
+}
+
+export default function ComparisonSummary({ comparison }: ComparisonSummaryProps) {
   const phase = getLoadPhase(comparison);
   const data = comparison.data;
 

@@ -1,6 +1,14 @@
 import { comparisonPercent, signedDifference } from '@/pages/dashboard/lib/comparisonNumbers';
 
-export function ComparisonDifference({ value }: { value: number }) {
+interface ComparisonDifferenceProps {
+  value: number;
+}
+
+interface ComparisonPercentageProps {
+  value: number | null;
+}
+
+export function ComparisonDifference({ value }: ComparisonDifferenceProps) {
   const direction = value > 0 ? 'Increase' : value < 0 ? 'Decrease' : 'No change';
   return (
     <span className="font-medium">
@@ -13,7 +21,7 @@ export function ComparisonDifference({ value }: { value: number }) {
   );
 }
 
-export function ComparisonPercentage({ value }: { value: number | null }) {
+export function ComparisonPercentage({ value }: ComparisonPercentageProps) {
   return value === null ? (
     <span>
       <span className="sr-only">Percentage unavailable</span>

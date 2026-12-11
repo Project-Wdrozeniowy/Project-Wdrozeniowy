@@ -11,7 +11,23 @@ const TITLE = 'Compared with the previous period';
 const COLUMNS = ['Current', 'Previous', 'Change', 'Change %'];
 const cellClass = 'px-2 py-2 text-right wrap-anywhere tabular-nums';
 
-function ComparisonValues({ data }: { data: PublicActivityComparisonDto }) {
+interface ComparisonValuesProps {
+  data: PublicActivityComparisonDto;
+}
+
+interface PercentageInformationProps {
+  data: PublicActivityComparisonDto;
+}
+
+interface UtcTimeProps {
+  value: string;
+}
+
+interface ComparisonSectionProps {
+  comparison: PublicActivityComparisonQuery;
+}
+
+function ComparisonValues({ data }: ComparisonValuesProps) {
   const rows = [
     { name: 'Posts', metric: data.posts },
     { name: 'Comments', metric: data.comments },
@@ -77,7 +93,7 @@ function ComparisonValues({ data }: { data: PublicActivityComparisonDto }) {
   );
 }
 
-function PercentageInformation({ data }: { data: PublicActivityComparisonDto }) {
+function PercentageInformation({ data }: PercentageInformationProps) {
   const hasZeroBaseline = data.posts.previous === 0 || data.comments.previous === 0;
   const bothWindowsEmpty =
     data.current.posts + data.current.comments === 0 &&
@@ -112,8 +128,8 @@ function PercentageInformation({ data }: { data: PublicActivityComparisonDto }) 
           </p>
         ) : (
           <p>
-            The percentage is the difference divided by the previous count, rounded to one decimal
-            place.
+            Divide the change by the previous count and multiply by 100. The result is rounded to
+            one decimal place.
           </p>
         )}
       </div>
@@ -121,15 +137,11 @@ function PercentageInformation({ data }: { data: PublicActivityComparisonDto }) 
   );
 }
 
-function UtcTime({ value }: { value: string }) {
+function UtcTime({ value }: UtcTimeProps) {
   return <time dateTime={value}>{exactUtcMoment(value)}</time>;
 }
 
-export default function ComparisonSection({
-  comparison,
-}: {
-  comparison: PublicActivityComparisonQuery;
-}) {
+export default function ComparisonSection({ comparison }: ComparisonSectionProps) {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const phase = getLoadPhase(comparison);
