@@ -131,6 +131,7 @@ it('opens the dashboard for a guest too: its figures are public', async () => {
   expect(router.state.location.pathname).toBe('/dashboard');
   expect(router.state.errors).toBeNull();
   expect(await screen.findByRole('heading', { name: 'Analytics Dashboard' })).toBeVisible();
+  expect(screen.getAllByRole('complementary')).toHaveLength(1);
   // The user's own totals need a session, so a guest is not offered them.
   expect(screen.queryByText('Your posts')).not.toBeInTheDocument();
 });

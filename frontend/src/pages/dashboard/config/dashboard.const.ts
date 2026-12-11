@@ -22,8 +22,8 @@ export const TOP_POSTS_RULES = [
   'Only published or locked posts with some activity in the window are listed, so there can be fewer than {limit}.',
   'The score itself is not published, and the numbers under each title are not the score.',
 ] as const;
-export const NO_EARLIER_DATA_TEXT = 'No earlier data to compare';
 export const UNAVAILABLE_TEXT = 'Not available';
+export const COMPARISON_LOAD_ERROR = 'Comparison could not be loaded';
 
 /** Colours of the line and bar charts (the chart text and grid follow the theme). */
 export const CHART_COLORS = {

@@ -28,3 +28,20 @@ export function utcDay(iso: string): string {
 export function utcMoment(iso: string): string {
   return momentFormat.format(new Date(iso));
 }
+
+const comparisonDayFormat = new Intl.DateTimeFormat('en-GB', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Show the comparison bounds at the precision returned by the API. */
+export function exactUtcMoment(iso: string): string {
+  const date = new Date(iso);
+  const time = date
+    .toISOString()
+    .slice(11, 23)
+    .replace(/(?::00\.000|\.000)$/, '');
+  return `${comparisonDayFormat.format(date)} ${time} UTC`;
+}

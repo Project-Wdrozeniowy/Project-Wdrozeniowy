@@ -56,6 +56,7 @@ export const routes: RouteObject[] = [
             // Public: the figures come from the public analytics endpoints; only the user's own
             // totals need a session, and the page shows them only when there is one.
             path: 'dashboard',
+            handle: { sidebar: 'page' } satisfies RouteHandle,
             lazy: async () => ({
               Component: (await import('@/pages/dashboard')).DashboardPage,
             }),
