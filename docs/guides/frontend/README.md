@@ -758,6 +758,22 @@ reload, 30 days by keyboard), compares totals, table rows and read times with th
 checks that a draft and the author's identity are not in the public responses, and fails the
 analytics endpoints to see the fixed failure states. Ranking of the top posts has its own owner.
 
+## Comparing own posts (PWDRZ-206)
+
+`/profile/publications` (signed-in only, linked from the profile's posts) lists the author's posts
+with the response to each, from `GET /analytics/me/posts`; one line below gives the platform's totals
+of the same window from `GET /analytics/public/comparison`. The two queries fail and retry on their
+own.
+
+- The window, order and page live in the address. Orders are server orders, always descending:
+  openings (the default), comments, current vote score, newest. Nothing is re-sorted in the browser.
+- A row shows one number and a bar relative to the largest on the page; its details name every value
+  with what it counts over (the window, now, all time).
+- Unknown openings (`null`, or coverage `NONE`) read "Not collected", never 0.
+- The account is part of the query key, and earlier values stay on screen while another page or
+  window loads only for the same account. Their labels follow the window of the data, not the switch.
+- `/forum/<slug>#insights` opens the post with its analytics shown.
+
 ## References
 
 The concrete tree is a project choice following

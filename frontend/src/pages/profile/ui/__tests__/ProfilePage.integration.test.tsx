@@ -402,3 +402,23 @@ describe('the Activity section', () => {
     expect(screen.queryByText(/stack trace/)).toBeNull();
   });
 });
+
+describe('the way to the comparison of own posts (PWDRZ-206)', () => {
+  it('is offered with the posts', async () => {
+    mock.onGet('/forum/posts').reply(200, pageOf([30], 0, true));
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Compare my posts' })).toHaveAttribute(
+      'href',
+      '/profile/publications'
+    );
+  });
+
+  it('is not repeated in another section', async () => {
+    route.search = 'tab=activity';
+    renderPage();
+
+    await screen.findByText('Alice');
+    expect(screen.queryByRole('link', { name: 'Compare my posts' })).not.toBeInTheDocument();
+  });
+});

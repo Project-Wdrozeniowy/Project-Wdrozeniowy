@@ -46,6 +46,13 @@ export const PROFILE_TABS = [
 export type ProfileTabId = (typeof PROFILE_TABS)[number]['id'];
 export const DEFAULT_PROFILE_TAB: ProfileTabId = 'posts';
 
+/** The way from the user's posts to the comparison of how they did. */
+export const PROFILE_COMPARE = {
+  to: '/profile/publications',
+  label: 'Compare my posts',
+  text: 'Compare the response to your posts',
+} as const;
+
 /** The design's last entry: not a section but the way to the settings. */
 export const PROFILE_SETTINGS_LINK = { label: 'Settings', to: '/settings' } as const;
 
