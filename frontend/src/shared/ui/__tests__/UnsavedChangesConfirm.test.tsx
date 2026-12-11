@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import UnsavedChangesConfirm from '@/features/edit-profile/UnsavedChangesConfirm';
+import UnsavedChangesConfirm from '@/shared/ui/UnsavedChangesConfirm';
 
 function renderConfirm() {
   const onStay = vi.fn();

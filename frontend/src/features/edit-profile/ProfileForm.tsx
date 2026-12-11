@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useBlocker } from 'react-router';
-import UnsavedChangesConfirm from '@/features/edit-profile/UnsavedChangesConfirm';
+import UnsavedChangesConfirm from '@/shared/ui/UnsavedChangesConfirm';
 import {
   BIO_MAX_LENGTH,
   PROFILE_FIELDS,

@@ -399,7 +399,17 @@ whole width with no sidebar, as in the design: a route says so with `handle: { w
   design's upload is shown as "not available yet" text, with no control.
 - **Change password** is a separate form (`POST /users/me/password`). It confirms first, because it
   signs the user out everywhere; a wrong current password is said and nothing changes.
-- **Not available yet:** Notifications, Appearance, Privacy and Content are shown, cannot be opened,
+- **Privacy** ([PWDRZ-211](https://project-wdrz.atlassian.net/browse/PWDRZ-211)) holds one choice:
+  whether the limited public analytics summary (the number of public posts and of visible comments
+  for 7 or 30 UTC days) is public. The server is the only source of the state
+  (`GET/PUT /users/me/analytics-visibility`, private by default); the box is applied only by Save,
+  a failed save is never reported as saved and keeps the draft with Retry, and the page says before
+  enabling who can see it, which two numbers become public, what stays private and how to turn it
+  off. When it is on, the preview is the real public summary; when it is off, the cached public
+  summary of the account is removed from the application as the change is observed. Copies a
+  visitor already made cannot be recalled, and the text says so. Links to "My data and privacy" and
+  to the public profile wait for those pages (PWDRZ-218, PWDRZ-189/212).
+- **Not available yet:** Notifications, Appearance and Content are shown, cannot be opened,
   and are never sent to `PATCH /users/me`; Delete account has no working button. Location, website,
   e-mail preferences and upload have no API. The dependency of each is written in
   `settingsView.const.ts`. None has a ticket yet.
