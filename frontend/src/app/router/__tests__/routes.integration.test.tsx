@@ -113,14 +113,18 @@ it('reads the dynamic post slug from the browser route and asks the API for that
     )
   );
 });
-it.each(['/profile', '/settings', '/settings/account', '/notifications', '/admin'])(
-  'redirects a guest opening %s directly',
-  async (path) => {
-    const router = await open(path);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    expect(await screen.findByRole('heading', { name: 'Welcome Back' })).toBeVisible();
-  }
-);
+it.each([
+  '/profile',
+  '/profile/publications',
+  '/settings',
+  '/settings/account',
+  '/notifications',
+  '/admin',
+])('redirects a guest opening %s directly', async (path) => {
+  const router = await open(path);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+  expect(await screen.findByRole('heading', { name: 'Welcome Back' })).toBeVisible();
+});
 it('opens the dashboard for a guest too: its figures are public', async () => {
   const router = await open('/dashboard');
   await waitFor(() => expect(router.state.navigation.state).toBe('idle'));

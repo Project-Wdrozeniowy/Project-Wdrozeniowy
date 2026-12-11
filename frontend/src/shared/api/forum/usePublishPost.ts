@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   getCreatePostMutationOptions,
+  getGetMyPostsQueryKey,
   getListPostsQueryKey,
 } from '@/shared/api/generated/orbita.api';
 import type { CreatePostMutationError } from '@/shared/api/generated/orbita.api';
@@ -22,6 +23,8 @@ export function getPublishPostMutationOptions<TError = CreatePostMutationError, 
       // Publishing succeeds before background feed refetches finish. A caller's own
       // callback still participates in TanStack Query's awaited mutation lifecycle.
       void queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
+      // The author's comparison of publications lists the new post too.
+      void queryClient.invalidateQueries({ queryKey: getGetMyPostsQueryKey() });
       return generated.onSuccess?.(...args);
     },
   };

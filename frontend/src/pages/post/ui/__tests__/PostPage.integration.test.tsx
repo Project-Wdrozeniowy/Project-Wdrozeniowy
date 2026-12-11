@@ -729,3 +729,26 @@ describe('the post changing under the reader', () => {
     expect(await screen.findByRole('link', { name: '5 Comments' })).toBeInTheDocument();
   });
 });
+
+describe('arriving to read the analytics (PWDRZ-206)', () => {
+  it('shows the insights at once for #insights', async () => {
+    hash = '#insights';
+    servePost();
+    renderPage();
+
+    expect(await screen.findByRole('region', { name: 'Post insights' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Analytics' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  });
+
+  it('keeps them closed, with no analytics request, without it', async () => {
+    servePost();
+    renderPage();
+
+    const button = await screen.findByRole('button', { name: 'Analytics' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(mock.history.get.some((request) => request.url?.startsWith('/analytics'))).toBe(false);
+  });
+});

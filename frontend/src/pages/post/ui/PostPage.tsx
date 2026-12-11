@@ -8,6 +8,7 @@ import { isPostNotFound } from '@/pages/post/lib/postView';
 import { useScrollToComments } from '@/pages/post/lib/useScrollToComments';
 import { usePost } from '@/shared/api/forum/usePost';
 import { useRecordPostOpening } from '@/shared/api/forum/useRecordPostOpening';
+import { POST_INSIGHTS_HASH } from '@/shared/constants/postInsights.const';
 import PanelError from '@/shared/ui/PanelError';
 import PostArticle from './PostArticle';
 import PostInsights from './PostInsights';
@@ -20,8 +21,10 @@ export default function PostPage() {
   const { hash } = useLocation();
   const viewer = useCurrentUser();
   const identity = `${query.data?.id ?? slug}:${viewer?.id ?? 'guest'}`;
-  const [visibility, setVisibility] = useState({ identity, open: false, denied: false });
-  if (visibility.identity !== identity) setVisibility({ identity, open: false, denied: false });
+  // A link to `#insights` asks for the analytics, so they start open.
+  const asked = hash === POST_INSIGHTS_HASH;
+  const [visibility, setVisibility] = useState({ identity, open: asked, denied: false });
+  if (visibility.identity !== identity) setVisibility({ identity, open: asked, denied: false });
   const analyticsId = useId();
   const available =
     Boolean(query.data && canReadInsights(query.data, viewer?.id)) &&
@@ -32,6 +35,8 @@ export default function PostPage() {
   // browser's own scroll to a fragment has already come and gone by then, so scroll here, and keep
   // the comments in place while what loads above them (the insights) changes the page's height.
   useScrollToComments('comments', hash === '#comments' ? (query.data?.id ?? null) : null);
+
+  useScrollToComments(analyticsId, asked ? (query.data?.id ?? null) : null);
 
   // The reader opened this post: the platform counts it once, when it is on screen.
   useRecordPostOpening(slug, query.data !== undefined);
