@@ -3,6 +3,7 @@ import { COMPARISON_LOAD_ERROR } from '@/pages/dashboard/config/dashboard.const'
 import { exactUtcMoment } from '@/pages/dashboard/lib/utcTime';
 import type { PublicActivityComparisonQuery } from '@/shared/api/analytics/usePublicActivityComparison';
 import type { PublicActivityComparisonDto } from '@/shared/api/generated/models/publicActivityComparisonDto.dto';
+import { cn } from '@/shared/lib/cn';
 import { getLoadPhase } from '@/shared/lib/loadPhase';
 import { ComparisonDifference, ComparisonPercentage } from './ComparisonChange';
 import ComparisonError from './ComparisonError';
@@ -199,9 +200,9 @@ export default function ComparisonSection({ comparison }: ComparisonSectionProps
               <p>Window starts are inclusive. Window ends are exclusive.</p>
             </section>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-              <p className="font-semibold">
+              <p className={cn('font-semibold', comparison.isRefetchError && 'text-danger')}>
                 Read at <UtcTime value={data.generatedAt} />
-                {comparison.isRefetchError && <span className="text-fg-muted"> · Stale</span>}
+                {comparison.isRefetchError && <span> · Stale</span>}
               </p>
               <span role="status" className="text-fg-muted">
                 {comparison.isFetching && !comparison.isRefetchError ? 'Updating…' : ''}

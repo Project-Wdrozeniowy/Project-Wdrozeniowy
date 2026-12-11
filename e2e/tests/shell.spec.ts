@@ -75,9 +75,10 @@ test('the shell works for a guest at every width the design is compared at', asy
         await expect(header.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
         await expect(header.getByRole('link', { name: 'Sign up', exact: true })).toBeVisible();
       } else {
-        await page.getByRole('button', { name: 'Account menu' }).click();
-        await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Sign up', exact: true })).toBeVisible();
+        const header = page.getByRole('banner');
+        await header.getByRole('button', { name: 'Account menu' }).click();
+        await expect(header.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+        await expect(header.getByRole('link', { name: 'Sign up', exact: true })).toBeVisible();
         await page.keyboard.press('Escape');
       }
       await page.goto('/forum');
