@@ -1,4 +1,5 @@
 import ProfileLoadError from '@/shared/ui/ProfileLoadError';
+import AnalyticsVisibilityForm from '@/features/analytics-visibility/AnalyticsVisibilityForm';
 import ChangePasswordForm from '@/features/change-password/ChangePasswordForm';
 import ProfileForm from '@/features/edit-profile/ProfileForm';
 import { useMyProfile } from '@/shared/api/profile/currentUser';
@@ -34,6 +35,10 @@ export default function SettingsView({ section }: SettingsViewProps) {
     return <SettingsSkeleton />;
   }
 
+  if (section === 'privacy') {
+    // Keyed by account: an unsaved choice never moves to the account that takes over.
+    return <AnalyticsVisibilityForm key={data.id} username={data.username} />;
+  }
   if (section === 'account') {
     return (
       <>

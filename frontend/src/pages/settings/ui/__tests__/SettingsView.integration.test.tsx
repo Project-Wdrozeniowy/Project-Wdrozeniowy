@@ -393,3 +393,67 @@ describe('the two sections', () => {
     expect(mock.history.post).toHaveLength(0);
   });
 });
+
+describe('the privacy section', () => {
+  it('shows the analytics visibility form with the saved server state, next to no profile form', async () => {
+    mock.onGet('/users/me').reply(200, PROFILE);
+    mock.onGet('/users/me/analytics-visibility').reply(200, { enabled: true });
+    mock.onGet('/analytics/public/profiles/alice/summary').reply(200, {
+      period: '7d',
+      windowStart: '2026-12-05T00:00:00Z',
+      windowEnd: '2026-12-11T10:00:00Z',
+      generatedAt: '2026-12-11T10:00:00Z',
+      postCount: 1,
+      commentCount: 2,
+    });
+    renderView('privacy');
+
+    expect(
+      await screen.findByRole('form', { name: 'Public analytics summary' })
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Currently public')).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Profile information' })).not.toBeInTheDocument();
+    // The public summary is addressed by the signed-in account's username.
+    expect(mock.history.get.some((r) => r.url === '/analytics/public/profiles/alice/summary')).toBe(
+      true
+    );
+  });
+
+  it("does not show one account's choice to the account that takes over", async () => {
+    mock
+      .onGet('/users/me')
+      .replyOnce(200, PROFILE)
+      .onGet('/users/me')
+      .reply(200, {
+        ...PROFILE,
+        id: 2,
+        username: 'bob',
+      });
+    mock
+      .onGet('/users/me/analytics-visibility')
+      .replyOnce(200, { enabled: true })
+      .onGet('/users/me/analytics-visibility')
+      .reply(200, { enabled: false });
+    mock.onGet(/\/analytics\/public\/profiles\/.*/).reply(200, {
+      period: '7d',
+      windowStart: 'x',
+      windowEnd: 'x',
+      generatedAt: 'x',
+      postCount: 1,
+      commentCount: 1,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderView('privacy', client);
+    expect(await screen.findByText('Currently public')).toBeInTheDocument();
+
+    // What the session code does when another account takes over: new generation, caches cleared.
+    await act(async () => {
+      sessionEvents.advance();
+      client.clear();
+    });
+    expect(await screen.findByText('Currently private')).toBeInTheDocument();
+    expect(
+      screen.getByRole('switch', { name: /make my analytics summary public/i })
+    ).not.toBeChecked();
+  });
+});

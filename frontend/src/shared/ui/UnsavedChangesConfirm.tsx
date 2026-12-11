@@ -5,7 +5,7 @@ import {
   UNSAVED_STAY_LABEL,
   UNSAVED_TEXT,
   UNSAVED_TITLE,
-} from '@/features/edit-profile/profile.const';
+} from '@/shared/ui/unsavedChanges.const';
 
 interface UnsavedChangesConfirmProps {
   onStay: () => void;

@@ -36,9 +36,13 @@ describe('the settings sections', () => {
       '/settings/account'
     );
     // The sections that can be opened, and nothing else, are the links of the section bar.
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+      'href',
+      '/settings/privacy'
+    );
     expect(
       within(screen.getByRole('navigation', { name: 'Settings sections' })).getAllByRole('link')
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it('has a way back to the profile, since the settings have no sidebar', () => {
@@ -68,11 +72,19 @@ describe('the settings sections', () => {
     expect(screen.getByTestId('view')).toHaveTextContent('account');
   });
 
+  it('opens the privacy section and marks it as the current one', () => {
+    params = { section: 'privacy' };
+    render(<SettingsPage />);
+
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('view')).toHaveTextContent('privacy');
+  });
+
   it('shows the other tabs as not available yet, and they cannot be opened', () => {
     params = { section: 'profile' };
     render(<SettingsPage />);
 
-    for (const name of ['Notifications', 'Appearance', 'Privacy', 'Content']) {
+    for (const name of ['Notifications', 'Appearance', 'Content']) {
       expect(screen.queryByRole('link', { name: new RegExp(name) })).not.toBeInTheDocument();
       const tab = screen.getByText(name).closest('[aria-disabled]');
       expect(tab).toHaveAttribute('aria-disabled', 'true');
@@ -81,7 +93,7 @@ describe('the settings sections', () => {
     }
   });
 
-  it.each([undefined, 'privacy', 'nonsense'])(
+  it.each([undefined, 'notifications', 'nonsense'])(
     'sends "%s" to the profile section instead of showing an empty page',
     (section) => {
       params = { section };
