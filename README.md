@@ -246,7 +246,8 @@ npm --prefix gateway run lint
 npm --prefix gateway run format:check
 ```
 
-Formatter config: [`frontend/.prettierrc`](frontend/.prettierrc), [`gateway/.prettierrc`](gateway/.prettierrc)  
+Formatter config: [`frontend/.prettierrc`](frontend/.prettierrc), [`gateway/.prettierrc.json`](gateway/.prettierrc.json)
+
 `semi: true` · `singleQuote: true` · `tabWidth: 2` · `printWidth: 100` · `endOfLine: lf`
 
 The CI **Lint** workflow enforces `format:check` and `lint` on every push to `main`/`develop` and on all PRs.
