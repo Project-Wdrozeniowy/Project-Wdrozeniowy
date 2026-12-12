@@ -96,12 +96,18 @@ for (const [name, clipboard] of [
     ).toBe(await field.inputValue());
     await expect(page.getByText('Link copied')).toHaveCount(0);
 
+    // A font wider than the one here must not push the panel out of the card (seen on CI).
+    await page.addStyleTag({ content: 'input { font-size: 24px !important; }' });
+
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 720 });
       await expect(field).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       ).toBeLessThanOrEqual(0);
+      const card = await page.getByRole('article').boundingBox();
+      const close = await page.getByRole('button', { name: 'Close' }).boundingBox();
+      expect(close!.x + close!.width).toBeLessThanOrEqual(card!.x + card!.width);
     }
 
     await page.keyboard.press('Escape');

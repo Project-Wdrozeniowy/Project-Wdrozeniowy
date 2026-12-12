@@ -59,7 +59,7 @@ export default function ShareButton({ slug, context, draft = false }: ShareButto
         </p>
       )}
       {manual !== null && (
-        <div className="order-last basis-full">
+        <div className="order-last basis-full min-w-0">
           <ShareFallback
             key={manual.attempt}
             url={manual.url}

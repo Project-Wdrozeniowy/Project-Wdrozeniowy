@@ -47,6 +47,8 @@ export default function ShareFallback({ url, onClose }: ShareFallbackProps) {
           ref={inputRef}
           id={inputId}
           type="text"
+          // Its width comes from the row: the browser's own default grows with the font.
+          size={1}
           readOnly
           value={url}
           aria-describedby={noteId}
