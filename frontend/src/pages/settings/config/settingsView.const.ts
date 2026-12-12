@@ -23,8 +23,8 @@ export const SETTINGS_UNAVAILABLE_LABEL = 'Not available yet';
  *
  * When one exists: make its entry `available`, give it a form that shares `ProfileForm`'s
  * validation, save path and cache where it edits the profile, and drop its note here. The privacy
- * section (PWDRZ-211) holds the analytics summary visibility only; its links to "My data and
- * privacy" (PWDRZ-218) and to the public profile (PWDRZ-189/212) wait for those pages.
+ * section (PWDRZ-211) holds the analytics summary visibility and a link to "My data and privacy";
+ * a link to the public profile (PWDRZ-189/212) waits for that page.
  */
 export const SETTINGS_SECTIONS = [
   { id: 'profile', label: 'Profile', available: true },

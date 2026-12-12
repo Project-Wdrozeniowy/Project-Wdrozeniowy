@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { DATA_PAGE_PATH, DATA_PAGE_TITLE } from '@/shared/constants/dataPage.const';
 import ProfileLoadError from '@/shared/ui/ProfileLoadError';
 import AnalyticsVisibilityForm from '@/features/analytics-visibility/AnalyticsVisibilityForm';
 import ChangePasswordForm from '@/features/change-password/ChangePasswordForm';
@@ -37,7 +39,17 @@ export default function SettingsView({ section }: SettingsViewProps) {
 
   if (section === 'privacy') {
     // Keyed by account: an unsaved choice never moves to the account that takes over.
-    return <AnalyticsVisibilityForm key={data.id} username={data.username} />;
+    return (
+      <>
+        <AnalyticsVisibilityForm key={data.id} username={data.username} />
+        <Link
+          to={DATA_PAGE_PATH}
+          className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
+        >
+          {DATA_PAGE_TITLE}
+        </Link>
+      </>
+    );
   }
   if (section === 'account') {
     return (

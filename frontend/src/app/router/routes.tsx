@@ -53,6 +53,12 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('@/pages/search')).SearchPage }),
           },
           {
+            // Public: the general description is for everyone; own values appear with a session.
+            path: 'privacy',
+            handle: { wide: true } satisfies RouteHandle,
+            lazy: async () => ({ Component: (await import('@/pages/privacy')).PrivacyPage }),
+          },
+          {
             // Public: the figures come from the public analytics endpoints; only the user's own
             // totals need a session, and the page shows them only when there is one.
             path: 'dashboard',

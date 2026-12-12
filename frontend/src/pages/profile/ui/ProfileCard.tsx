@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ROLE_LABELS } from '@/pages/profile/config/profileView.const';
+import { ROLE_LABELS } from '@/shared/constants/account.const';
+import { DATA_PAGE_PATH, DATA_PAGE_TITLE } from '@/shared/constants/dataPage.const';
 import { formatDate } from '@/shared/lib/formatDate';
 import { isHttpUrl } from '@/shared/lib/url';
 import type { MyProfileDto as MyProfile } from '@/shared/api/generated/models/myProfileDto.dto';
@@ -72,6 +73,12 @@ export default function ProfileCard({ profile, votes }: ProfileCardProps) {
         className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
       >
         Edit profile
+      </Link>
+      <Link
+        to={DATA_PAGE_PATH}
+        className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
+      >
+        {DATA_PAGE_TITLE}
       </Link>
     </section>
   );

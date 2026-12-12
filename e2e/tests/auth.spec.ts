@@ -180,8 +180,12 @@ for (const [name, size] of [
 
       // Every link in the form goes to a page that exists.
       const links = page.locator('form a[href]');
-      await expect(links).toHaveCount(1);
-      await links.first().click();
+      // Registration also offers the data description (PWDRZ-218), in a new tab.
+      await expect(links).toHaveCount(path === '/register' ? 2 : 1);
+      if (path === '/register') {
+        await expect(page.locator('form a[target="_blank"]')).toHaveAttribute('href', '/privacy');
+      }
+      await page.locator(`form a[href="${other}"]`).click();
       await expect(page).toHaveURL(other);
       await expect(page.locator('form')).toBeVisible();
       await expect(page.getByText(/page not found/i)).toHaveCount(0);

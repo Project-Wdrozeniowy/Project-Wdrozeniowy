@@ -7,6 +7,7 @@ import type { RegisterError } from '@/features/sign-up/register';
 import { registerSchema } from '@/features/sign-up/register.schema';
 import type { RegisterFormData } from '@/features/sign-up/register.schema';
 import { useSignUp } from '@/features/sign-up/useSignUp';
+import { DATA_PAGE_PATH, DATA_PAGE_PUBLIC_LABEL } from '@/shared/constants/dataPage.const';
 import { cn } from '@/shared/lib/cn';
 import SocialSignInNotice from '@/shared/ui/SocialSignInNotice';
 import FormField from '@/shared/ui/FormField';
@@ -138,6 +139,15 @@ export default function RegisterForm() {
           </span>
         </label>
         {errors.terms && <p className="text-red-500 text-xs">{errors.terms.message}</p>}
+        {/* A new tab, so what was typed in the form is not lost. */}
+        <Link
+          to={DATA_PAGE_PATH}
+          target="_blank"
+          rel="noopener"
+          className="self-start px-4 text-sm text-accent hover:text-accent-hover underline"
+        >
+          {DATA_PAGE_PUBLIC_LABEL} (opens in a new tab)
+        </Link>
       </div>
 
       <button

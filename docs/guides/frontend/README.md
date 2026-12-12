@@ -420,8 +420,8 @@ whole width with no sidebar, as in the design: a route says so with `handle: { w
   enabling who can see it, which two numbers become public, what stays private and how to turn it
   off. When it is on, the preview is the real public summary; when it is off, the cached public
   summary of the account is removed from the application as the change is observed. Copies a
-  visitor already made cannot be recalled, and the text says so. Links to "My data and privacy" and
-  to the public profile wait for those pages (PWDRZ-218, PWDRZ-189/212).
+  visitor already made cannot be recalled, and the text says so. The section links to "My data and
+  privacy" (PWDRZ-218); a link to the public profile waits for that page (PWDRZ-189/212).
 - **Not available yet:** Notifications, Appearance and Content are shown, cannot be opened,
   and are never sent to `PATCH /users/me`; Delete account has no working button. Location, website,
   e-mail preferences and upload have no API. The dependency of each is written in
@@ -431,6 +431,22 @@ whole width with no sidebar, as in the design: a route says so with `handle: { w
 - **Tests.** Unit tests cover each rule above; `settings.spec.ts` runs them on the real stack: save
   and reload, validation then correction, discard, leaving with a draft, the way back to the
   profile, a wrong current password, the password change and signing in again.
+
+## My data and privacy (PWDRZ-218)
+
+`/privacy` (`pages/privacy`) is public. It renders the categories of
+`GET /api/privacy/data-processing` (PWDRZ-217) with the server's own words for purpose, fields,
+audiences, retention and controls; the opening retention is read from `openingDetails`, never
+written by hand. A `schemaVersion` other than 1 is not rendered. The browser storage topic reuses
+the items of the storage dialog, so the two cannot disagree. It is not a privacy policy and makes
+no compliance claim.
+
+A signed-in user also sees their own values, keyed by account: the profile (`GET /users/me`), the
+totals (`GET /analytics/me`), followed posts (`GET /users/me/subscriptions`, listed here because
+there is no page for them), the analytics visibility and the two optional storage choices. Each
+section loads and fails on its own. Editing stays in the settings and the storage dialog. A guest
+causes no private request. It is linked from the main footer, registration (new tab), the profile card
+and the Privacy settings.
 
 ## Session state and the signed-in user (PWDRZ-150)
 
