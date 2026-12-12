@@ -1,5 +1,5 @@
-import app from './app';
-import config from './config';
+import { app } from './app';
+import { config } from './config';
 import { assertSpaBuild } from './routes/spa';
 import { createGatewayServer } from './server';
 

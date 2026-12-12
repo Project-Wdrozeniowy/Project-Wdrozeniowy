@@ -1,5 +1,5 @@
 import cors from 'cors';
-import config from '../config';
+import { config } from '../config';
 
 const corsMiddleware = cors({
   origin: (origin, callback) => {
@@ -14,4 +14,4 @@ const corsMiddleware = cors({
   allowedHeaders: ['Content-Type', 'X-CSRF-TOKEN'],
 });
 
-export default corsMiddleware;
+export { corsMiddleware };

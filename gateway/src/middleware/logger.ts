@@ -29,4 +29,3 @@ const logger = {
 };
 
 export { accessLogger, errorLogger, logger };
-export default accessLogger;

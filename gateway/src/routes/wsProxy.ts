@@ -1,7 +1,7 @@
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import type { IncomingMessage } from 'node:http';
 import type { Request, Response } from 'express';
-import config from '../config';
+import { config } from '../config';
 import { logger } from '../middleware/logger';
 import { sendError } from '../middleware/errorHandler';
 
@@ -63,4 +63,4 @@ const wsProxyMiddleware = createProxyMiddleware<Request, Response>({
     },
   },
 });
-export default wsProxyMiddleware;
+export { wsProxyMiddleware };

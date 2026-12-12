@@ -1,11 +1,14 @@
 import request from 'supertest';
 import express from 'express';
-import app from '../app';
+import { app } from '../app';
 import { errorHandler } from '../middleware/errorHandler';
 
 jest.mock('../routes/proxy', () => ({
-  __esModule: true,
-  default: (_req: express.Request, _res: express.Response, next: express.NextFunction): void => {
+  proxyMiddleware: (
+    _req: express.Request,
+    _res: express.Response,
+    next: express.NextFunction
+  ): void => {
     next();
   },
 }));

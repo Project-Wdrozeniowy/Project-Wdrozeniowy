@@ -198,9 +198,7 @@ useful existing public-entry filenames.
 ### Functions
 
 - Use named exports for gateway modules, including middleware and proxy
-  functions (`authMiddleware`, `errorHandler`, `proxyMiddleware`). Existing
-  default exports require a separate migration of imports and tests under
-  [PWDRZ-136](https://project-wdrz.atlassian.net/browse/PWDRZ-136).
+  functions (`corsMiddleware`, `errorHandler`, `proxyMiddleware`).
 - Express handlers: `(req, res, next) => …` typed with Express's
   `Request` / `Response` / `NextFunction`.
 
@@ -417,9 +415,7 @@ public entry points.
 #### Функции
 
 - Для gateway modules, включая middleware и proxy functions, используйте
-  named exports (`authMiddleware`, `errorHandler`, `proxyMiddleware`).
-  Существующие default exports и их импорты/тесты меняются отдельно в
-  [PWDRZ-136](https://project-wdrz.atlassian.net/browse/PWDRZ-136).
+  named exports (`corsMiddleware`, `errorHandler`, `proxyMiddleware`).
 - Express handlers имеют вид `(req, res, next) => …` и типы Express
   `Request` / `Response` / `NextFunction`.
 

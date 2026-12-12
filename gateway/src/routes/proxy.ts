@@ -1,6 +1,6 @@
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import type { Request, Response } from 'express';
-import config from '../config';
+import { config } from '../config';
 import { sendError } from '../middleware/errorHandler';
 import { logger } from '../middleware/logger';
 
@@ -74,4 +74,4 @@ const proxyMiddleware = createProxyMiddleware<Request, Response>({
     },
   },
 });
-export default proxyMiddleware;
+export { proxyMiddleware };
