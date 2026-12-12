@@ -30,11 +30,11 @@ it('forwards the first Upgrade and SockJS HTTP paths with the backend context pr
   const previous = process.env.BACKEND_URL;
   process.env.BACKEND_URL = `http://127.0.0.1:${String((upstream.address() as AddressInfo).port)}`;
   jest.resetModules();
-  const proxy = (await import('../wsProxy')).default;
+  const { wsProxyMiddleware } = await import('../wsProxy');
   const { createGatewayServer } = await import('../../server');
   const app = express();
   app.use(express.raw({ type: () => true }));
-  app.use(proxy);
+  app.use(wsProxyMiddleware);
   const gateway = createGatewayServer(app);
   await new Promise<void>((resolve) => gateway.listen(0, '127.0.0.1', resolve));
   const port = (gateway.address() as AddressInfo).port;

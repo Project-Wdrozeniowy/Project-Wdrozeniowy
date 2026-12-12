@@ -53,7 +53,7 @@ function close(server: http.Server): Promise<void> {
 async function appProxyingTo(port: number): Promise<Express> {
   process.env.BACKEND_URL = `http://127.0.0.1:${String(port)}`;
   jest.resetModules();
-  return (await import('../../app')).default;
+  return (await import('../../app')).app;
 }
 
 beforeEach(() => {

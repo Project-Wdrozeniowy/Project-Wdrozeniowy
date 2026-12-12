@@ -69,4 +69,4 @@ const config: GatewayConfig = {
     bodyTimeoutMs: integer('BODY_TIMEOUT_MS', 10000),
   },
 };
-export default config;
+export { config };

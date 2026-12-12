@@ -1,14 +1,13 @@
 import express from 'express';
 import helmet from 'helmet';
-import corsMiddleware from './middleware/cors';
-import rateLimiter from './middleware/rateLimiter';
+import { corsMiddleware } from './middleware/cors';
+import { csrfLimiter, loginLimiter, rateLimiter } from './middleware/rateLimiter';
 import { accessLogger, errorLogger } from './middleware/logger';
 import { boundedBody } from './middleware/boundedBody';
-import { loginLimiter, csrfLimiter } from './middleware/rateLimiter';
-import proxyMiddleware from './routes/proxy';
+import { proxyMiddleware } from './routes/proxy';
 import { errorHandler, sendError } from './middleware/errorHandler';
-import wsProxyMiddleware from './routes/wsProxy';
-import config from './config';
+import { wsProxyMiddleware } from './routes/wsProxy';
+import { config } from './config';
 import { spaMiddleware } from './routes/spa';
 
 export function createApp(spaDirectory?: string): express.Express {
@@ -57,4 +56,4 @@ export function createApp(spaDirectory?: string): express.Express {
   return app;
 }
 
-export default createApp(config.spa.enabled ? config.spa.directory : undefined);
+export const app = createApp(config.spa.enabled ? config.spa.directory : undefined);

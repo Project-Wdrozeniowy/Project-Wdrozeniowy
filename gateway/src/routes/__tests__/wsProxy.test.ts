@@ -27,9 +27,9 @@ it('terminates an HTTP/SockJS request with 502 when the upstream is unavailable'
   try {
     process.env.BACKEND_URL = `http://127.0.0.1:${String(port)}`;
     jest.resetModules();
-    const proxy = (await import('../wsProxy')).default;
+    const { wsProxyMiddleware } = await import('../wsProxy');
     const app = express();
-    app.use(proxy);
+    app.use(wsProxyMiddleware);
 
     const response = await request(app).get('/ws/info').timeout(3000);
 

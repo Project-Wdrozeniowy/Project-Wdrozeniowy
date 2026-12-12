@@ -1,6 +1,6 @@
 import express from 'express';
 import type { RequestHandler } from 'express';
-import config from '../config';
+import { config } from '../config';
 import { sendError } from './errorHandler';
 
 /** Bound the original bytes before any upstream mutation can receive a partial oversized body. */

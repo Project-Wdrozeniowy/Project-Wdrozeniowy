@@ -1,10 +1,9 @@
 import express from 'express';
 import request from 'supertest';
-import rateLimiter from '../rateLimiter';
+import { rateLimiter } from '../rateLimiter';
 
 jest.mock('../../config', () => ({
-  __esModule: true,
-  default: { rateLimit: { windowMs: 60000, max: 2, loginMax: 2, csrfMax: 2 } },
+  config: { rateLimit: { windowMs: 60000, max: 2, loginMax: 2, csrfMax: 2 } },
 }));
 
 it('allows the configured requests then returns the unified 429 response and rate headers', async () => {
