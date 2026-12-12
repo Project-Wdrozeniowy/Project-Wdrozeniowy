@@ -1,11 +1,11 @@
 import { parseProfileTab, profileTabHref } from '@/pages/profile/lib/profileTab';
 
 describe('parseProfileTab', () => {
-  it.each(['posts', 'activity'])('opens %s', (id) => {
+  it.each(['posts', 'comments', 'activity'])('opens %s', (id) => {
     expect(parseProfileTab(id)).toBe(id);
   });
 
-  it.each([null, '', 'comments', 'saved', 'Activity', 'constructor', '__proto__'])(
+  it.each([null, '', 'saved', 'Activity', 'constructor', '__proto__'])(
     'falls back to the posts for %j: missing, unknown, or without data behind it',
     (value) => {
       expect(parseProfileTab(value)).toBe('posts');

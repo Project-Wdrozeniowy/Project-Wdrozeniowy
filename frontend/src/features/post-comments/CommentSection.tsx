@@ -7,15 +7,29 @@ import { useCurrentUser } from '@/shared/api/profile/currentUser';
 import { useStore } from '@/store';
 import { CommentForm } from './CommentForm';
 import { CommentItem } from './CommentItem';
+import { COMMENT_TARGET_FAILED_TEXT, COMMENT_TARGET_TEXT } from './comment.const';
+import { containsComment } from './comments';
+import { useCommentTarget } from './useCommentTarget';
+import RetryButton from '@/shared/ui/RetryButton';
+import { cn } from '@/shared/lib/cn';
 
 const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
 interface CommentSectionProps {
   slug: string;
   postId: number;
+  /** The comment a link asked to see. */
+  targetId?: number | null;
+  /** That comment is on screen. Must be stable between renders. */
+  onTargetFound?: (commentId: number) => void;
 }
 
-export function CommentSection({ slug, postId }: CommentSectionProps) {
+export function CommentSection({
+  slug,
+  postId,
+  targetId = null,
+  onTargetFound,
+}: CommentSectionProps) {
   const user = useCurrentUser() ?? null;
   const isAuthenticated = useStore((state) => state.isAuthenticated);
   // False until the session restore after a reload has finished. Until then we do not know yet
@@ -26,6 +40,21 @@ export function CommentSection({ slug, postId }: CommentSectionProps) {
   const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const comments = data?.pages.flatMap((page) => page.content) ?? [];
   const totalRoots = data?.pages[0]?.totalElements ?? 0;
+
+  const { refetch } = query;
+  const loadNextPage = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+  const { status: target, retry } = useCommentTarget({
+    targetId,
+    found: targetId !== null && containsComment(comments, targetId),
+    loaded: data !== undefined,
+    hasNextPage: Boolean(hasNextPage),
+    fetching: query.isFetching,
+    failed: isError,
+    nextPageFailed: query.isFetchNextPageError,
+    loadNextPage,
+    reload: refetch,
+    onFound: onTargetFound,
+  });
 
   const getErrorMessage = useCallback((error: unknown) => {
     // The server explains client errors usefully (for example the nesting depth limit). Anything
@@ -78,6 +107,22 @@ export function CommentSection({ slug, postId }: CommentSectionProps) {
         <p className="text-sm text-fg-subtle">No comments yet. Be the first!</p>
       )}
 
+      {/* Mounted for the whole visit, so a screen reader hears the text change. */}
+      {targetId !== null && (
+        <p
+          role="status"
+          className={cn('text-sm text-fg-subtle', !COMMENT_TARGET_TEXT[target] && 'sr-only')}
+        >
+          {COMMENT_TARGET_TEXT[target]}
+        </p>
+      )}
+      {target === 'failed' && data && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-fg-muted">{COMMENT_TARGET_FAILED_TEXT}</p>
+          <RetryButton onRetry={retry} retrying={query.isFetching} variant="outline" />
+        </div>
+      )}
+
       {comments.length > 0 && (
         <ul className="flex flex-col gap-3">
           {comments.map((comment) => (
@@ -85,6 +130,7 @@ export function CommentSection({ slug, postId }: CommentSectionProps) {
               key={comment.id}
               comment={comment}
               user={user}
+              targetId={targetId}
               onReply={handleReply}
               onDelete={handleDelete}
               getErrorMessage={getErrorMessage}

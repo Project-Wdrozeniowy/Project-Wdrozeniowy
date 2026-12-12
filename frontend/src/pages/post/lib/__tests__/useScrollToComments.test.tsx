@@ -195,3 +195,21 @@ describe('keeping the comments in view for a #comments link', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a target nested inside the page', () => {
+  it('watches the page column, so what loads above the thread does not push it away', () => {
+    function Nested() {
+      useScrollToComments('comment-7', 1);
+      return (
+        <div data-testid="page" data-scroll-column>
+          <ul>
+            <li id="comment-7">Comment</li>
+          </ul>
+        </div>
+      );
+    }
+    render(<Nested />);
+
+    expect(observed).toEqual([document.querySelector('[data-testid="page"]')]);
+  });
+});

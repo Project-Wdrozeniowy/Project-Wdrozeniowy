@@ -1,9 +1,14 @@
 import SkeletonStatus from '@/shared/ui/SkeletonStatus';
 import { PROFILE_POSTS_LOADING_LABEL } from '@/pages/profile/config/profileView.const';
 
-export default function PostsSkeleton() {
+interface PostsSkeletonProps {
+  /** Names the placeholder when it stands for another list of the profile. */
+  label?: string;
+}
+
+export default function PostsSkeleton({ label = PROFILE_POSTS_LOADING_LABEL }: PostsSkeletonProps) {
   return (
-    <SkeletonStatus label={PROFILE_POSTS_LOADING_LABEL} className="flex flex-col gap-3">
+    <SkeletonStatus label={label} className="flex flex-col gap-3">
       {Array.from({ length: 3 }).map((_, i) => (
         <div
           key={i}

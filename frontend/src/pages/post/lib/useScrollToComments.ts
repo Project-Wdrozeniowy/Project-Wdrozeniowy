@@ -43,7 +43,8 @@ export function useScrollToComments(targetId: string, shownPost: number | null) 
       if (window.scrollY !== scrollY) release();
       else if (target.getBoundingClientRect().top !== top) show();
     };
-    const column = target.parentElement;
+    // A target nested inside the page (one comment) watches the page's column, not its own list.
+    const column = target.closest('[data-scroll-column]') ?? target.parentElement;
     const observer =
       column && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onColumnResize) : null;
     if (column) observer?.observe(column);

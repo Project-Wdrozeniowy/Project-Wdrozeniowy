@@ -7,10 +7,14 @@ import {
 import type { Comment } from '@/shared/api/forum/comment.dto';
 import type { UserProfileDto as UserProfile } from '@/shared/api/generated/models/userProfileDto.dto';
 import { CommentForm } from './CommentForm';
+import { commentAnchorId } from '@/shared/lib/commentAnchor';
+import { cn } from '@/shared/lib/cn';
 
 interface CommentItemProps {
   comment: Comment;
   user: UserProfile | null;
+  /** The comment a link asked to see; it is marked. */
+  targetId?: number | null;
   onReply: (parentId: number, content: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
   getErrorMessage: (error: unknown) => string;
@@ -19,10 +23,12 @@ interface CommentItemProps {
 export function CommentItem({
   comment,
   user,
+  targetId = null,
   onReply,
   onDelete,
   getErrorMessage,
 }: CommentItemProps) {
+  const isTarget = comment.id === targetId;
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -48,8 +54,18 @@ export function CommentItem({
   }
 
   return (
-    <li className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1 rounded-lg bg-surface px-4 py-3">
+    <li
+      id={commentAnchorId(comment.id)}
+      tabIndex={isTarget ? -1 : undefined}
+      aria-current={isTarget ? 'true' : undefined}
+      className="flex flex-col gap-2 focus:outline-none"
+    >
+      <div
+        className={cn(
+          'flex flex-col gap-1 rounded-lg bg-surface px-4 py-3',
+          isTarget && 'ring-2 ring-blue-500'
+        )}
+      >
         {deleted ? (
           <p className="text-sm italic text-fg-subtle">[comment deleted]</p>
         ) : (
@@ -116,6 +132,7 @@ export function CommentItem({
               key={reply.id}
               comment={reply}
               user={user}
+              targetId={targetId}
               onReply={onReply}
               onDelete={onDelete}
               getErrorMessage={getErrorMessage}
