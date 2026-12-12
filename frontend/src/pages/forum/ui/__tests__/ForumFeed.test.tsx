@@ -141,17 +141,16 @@ describe('ForumFeed – data flow', () => {
     );
   });
 
-  it('disables sharing and saving on real posts, and says why', async () => {
+  it('offers sharing on real posts and keeps saving disabled, saying why', async () => {
     list.mockResolvedValue(pageOf([7]));
     renderFeed();
     await screen.findByText('Post 7');
     const card = within(screen.getByRole('article'));
 
-    for (const name of ['Share', 'Save']) {
-      const button = card.getByRole('button', { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute('title', ACTION_UNAVAILABLE_HINT);
-    }
+    expect(card.getByRole('button', { name: 'Share Post 7' })).toBeEnabled();
+    const save = card.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute('title', ACTION_UNAVAILABLE_HINT);
   });
 
   it('sends a guest to the login page instead of voting', async () => {

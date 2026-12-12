@@ -171,13 +171,12 @@ describe('PostCard', () => {
     );
   });
 
-  it('disables share and save with an explanation', () => {
+  it('offers to share this post, and keeps save disabled with an explanation', () => {
     renderCard(post);
-    for (const name of ['Share', 'Save']) {
-      const button = screen.getByRole('button', { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute('title', ACTION_UNAVAILABLE_HINT);
-    }
+    expect(screen.getByRole('button', { name: `Share ${post.title}` })).toBeEnabled();
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute('title', ACTION_UNAVAILABLE_HINT);
   });
 
   it('renders no tag list when the post has no tags', () => {

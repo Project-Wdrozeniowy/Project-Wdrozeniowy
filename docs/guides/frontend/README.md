@@ -132,8 +132,14 @@ Spring; Spring owns JDBC sessions and CSRF; Express transparently forwards HTTP 
 Each card in the feed opens its own post: the title links to `/forum/<slug>` and the "N Comments"
 link to `/forum/<slug>#comments` (the post page scrolls to the discussion once it has loaded). Both
 are real links, so keyboard, middle-click and a copied address work, and the comments link is named
-"3 Comments on <title>" so a list of links is not the same words once per card. Share and Save have
-no API and stay disabled with "Not available yet"; they are not described as actions.
+"3 Comments on <title>" so a list of links is not the same words once per card. Save has no API and
+stays disabled with "Not available yet"; it is not described as an action.
+
+**Share** (PWDRZ-216, `features/post-interactions/ShareButton`, on the cards and the post page)
+copies `<origin>/forum/<slug>`, built from the slug so no query or fragment travels with it. "Link
+copied" is said only when the clipboard took it; where it is denied or does not exist (an insecure
+origin), the link is shown selected to copy by hand. The link grants nothing: the server still
+decides who may read the post. A draft cannot be shared, and no share event is recorded.
 
 The feed keeps the topic, tag and page in the URL (`?topic=`, `?tag=`, `?page=`), so Back from a
 post returns to the same page of the same filter, and the browser restores the scroll position. The
@@ -269,7 +275,7 @@ named "Orbita", and no horizontal scroll). Decisions:
   analytics, and only the user's own totals need one (they are shown to a member only).
 - **Unsupported actions.** An entry or action whose feature does not exist is left out of a menu
   (Messages, Saved posts, Your stats, Achievements, followers), or, where the design shows it
-  inside a control we do have, shown disabled with "Not available yet" (Share, Save, the profile
+  inside a control we do have, shown disabled with "Not available yet" (Save, the profile
   and settings tabs). No counter, badge or trend is invented to imitate the design.
 - **Sidebar.** The user card links only pages the app has (Profile, Notifications with its real
   unread count, Settings) with an icon each, and shows real post and comment counts. Community
