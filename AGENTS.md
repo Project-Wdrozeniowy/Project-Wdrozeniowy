@@ -323,7 +323,7 @@ Tests annotated with `@MigratedSchemaTest` (`com.devpulse.support`) are the exce
 
 ### TypeScript / TSX (frontend + gateway)
 
-- **Formatter**: Prettier 3 — config in `frontend/.prettierrc` and `gateway/.prettierrc`
+- **Formatter**: Prettier 3 — config in `frontend/.prettierrc` and `gateway/.prettierrc.json`
   - `semi: true`, `singleQuote: true`, `tabWidth: 2`, `trailingComma: "es5"`, `printWidth: 100`, `endOfLine: "lf"`, `jsxSingleQuote: false`
 - **Linter**: ESLint 9 (`typescript-eslint` with the react, react-hooks and jsx-a11y plugins) for frontend; ESLint 10 (`typescript-eslint`) for gateway
 
