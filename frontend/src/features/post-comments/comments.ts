@@ -18,3 +18,8 @@ export function canDeleteComment(comment: Comment, user: UserProfile | null): bo
 export function canReplyToComment(comment: Comment, user: UserProfile | null): boolean {
   return user !== null && !isCommentDeleted(comment) && comment.depth < MAX_COMMENT_DEPTH;
 }
+
+/** Whether the comment is among these or their replies. */
+export function containsComment(comments: ReadonlyArray<Comment>, id: number): boolean {
+  return comments.some((comment) => comment.id === id || containsComment(comment.replies, id));
+}

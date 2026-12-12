@@ -3,6 +3,7 @@ import { PROFILE_TAB_PARAM } from '@/pages/profile/config/profileView.const';
 import { parseProfileTab } from '@/pages/profile/lib/profileTab';
 import { useMyProfile } from '@/shared/api/profile/currentUser';
 import ProfileActivity from './ProfileActivity';
+import ProfileComments from './ProfileComments';
 import ProfileCompareLink from './ProfileCompareLink';
 import ProfilePosts from './ProfilePosts';
 import ProfileTabs from './ProfileTabs';
@@ -21,6 +22,7 @@ export default function ProfilePage() {
       {/* If the profile failed to load, the card above says so with a retry: whose posts are these? */}
       {tab === 'posts' && <ProfileCompareLink />}
       {tab === 'posts' && !isLoadingError && <ProfilePosts username={data?.username ?? ''} />}
+      {tab === 'comments' && !isLoadingError && <ProfileComments userId={data?.id ?? null} />}
       {tab === 'activity' && <ProfileActivity />}
     </div>
   );

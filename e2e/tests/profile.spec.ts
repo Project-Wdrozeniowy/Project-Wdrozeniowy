@@ -58,17 +58,16 @@ test("the profile lists the user's own posts and the sidebar shows real counts",
   await expect(posts.getByRole('heading', { name: titles[0], exact: true })).toBeVisible();
   await expect(posts.getByRole('button', { name: 'Load more' })).toHaveCount(0);
 
-  // The sections without an API are shown as not available, not as a skeleton that never loads.
-  // Posts and Activity are open (links); Comments and Saved are not.
+  // The section without an API is shown as not available, not as a skeleton that never loads.
+  // Posts, Comments and Activity are open (links); Saved is not.
   const tabs = page.getByRole('navigation', { name: 'Profile sections' });
   await expect(tabs.getByRole('link', { name: 'Posts', exact: true })).toHaveAttribute(
     'aria-current',
     'page'
   );
+  await expect(tabs.getByRole('link', { name: 'Comments', exact: true })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Activity', exact: true })).toBeVisible();
-  for (const label of ['Comments', 'Saved']) {
-    await expect(tabs).toContainText(`${label} (Not available yet)`);
-  }
+  await expect(tabs).toContainText('Saved (Not available yet)');
 
   // The sidebar card shows the user's real post count and no invented figures.
   const card = page.getByRole('complementary');
@@ -101,10 +100,8 @@ test('the profile sections: Activity has content, the others are not available, 
   // A new account has no posts: a truthful empty text, not a skeleton that never ends.
   await expect(page.getByText('You have not published a post yet.')).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-  for (const name of ['Comments', 'Saved']) {
-    await expect(sections.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
-    await expect(sections.getByText(`${name} (Not available yet)`)).toBeVisible();
-  }
+  await expect(sections.getByRole('link', { name: /Saved/ })).toHaveCount(0);
+  await expect(sections.getByText('Saved (Not available yet)')).toBeVisible();
 
   await sections.getByRole('link', { name: 'Activity', exact: true }).click();
   await expect(page).toHaveURL(/\/profile\?tab=activity$/);

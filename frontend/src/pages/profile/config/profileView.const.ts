@@ -29,8 +29,7 @@ export const PROFILE_TAB_PARAM = 'tab';
  * - posts: `GET /forum/posts?author=`.
  * - activity: the totals of `GET /analytics/me`. The activity chart over time needs a per-day
  *   series of the user's own activity that the API does not have; it belongs to PWDRZ-153.
- * - comments: there is no endpoint that lists a user's comments (`/forum/comments/{id}` only edits
- *   or deletes one). There is no ticket for it yet; it is a backend/product decision.
+ * - comments: the owner's own, `GET /users/me/comments` (PWDRZ-213).
  * - saved: there is no bookmark endpoint, so nothing is saved anywhere (the Save buttons on posts
  *   are unavailable for the same reason). There is no ticket for it yet.
  *
@@ -39,7 +38,7 @@ export const PROFILE_TAB_PARAM = 'tab';
  */
 export const PROFILE_TABS = [
   { id: 'posts', label: 'Posts', available: true },
-  { id: 'comments', label: 'Comments', available: false },
+  { id: 'comments', label: 'Comments', available: true },
   { id: 'saved', label: 'Saved', available: false },
   { id: 'activity', label: 'Activity', available: true },
 ] as const;

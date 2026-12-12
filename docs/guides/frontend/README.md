@@ -302,10 +302,17 @@ menu and the sidebar card show the same name.
 
 - **Sections** are links (`/profile?tab=activity`), so a reload, the back button and a shared link
   keep the open one. A missing, unknown or unavailable value opens the posts (`parseProfileTab`).
-- **Posts** and **Activity** have data. Each state is truthful: loading, an empty text, or a fixed
-  error with a retry. A section that is not open does not request anything.
-- **Comments** and **Saved** are shown as "Not available yet": the API has no endpoint that lists a
-  user's comments and no bookmarks. Neither has a ticket yet (see `PROFILE_TABS`).
+- **Posts**, **Comments** and **Activity** have data. Each state is truthful: loading, an empty
+  text, or a fixed error with a retry. A section that is not open does not request anything.
+- **Saved** is shown as "Not available yet": the API has no bookmarks, and there is no ticket for
+  them yet (see `PROFILE_TABS`).
+- **Comments** (PWDRZ-214) lists the owner's visible comments from `GET /users/me/comments`, newest
+  first, 10 per page (`useOwnComments`, keyed by the account). An available destination links to
+  `/forum/{slug}#comment-{id}`; otherwise the row says why and names nothing of the post. Creating
+  and deleting a comment refresh the list and the comment totals. Editing is PWDRZ-193's.
+- **A link to one comment** (`#comment-{id}`, `shared/lib/commentAnchor.ts`): the thread is paged,
+  oldest first, and the API cannot say which page holds a comment, so `CommentSection` loads pages
+  until it finds it, then marks, focuses and scrolls to it. A deleted or missing one is said so.
 - **Activity** shows the user's totals from `/analytics/me`. The chart over time is PWDRZ-153's; its
   data is the user's own per-day series, `/analytics/me/activity` (PWDRZ-209).
 - **Left out of the design on purpose:** karma, badges, recent activity, followers, location, website

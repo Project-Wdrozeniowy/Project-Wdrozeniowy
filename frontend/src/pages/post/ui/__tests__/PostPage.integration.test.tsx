@@ -677,6 +677,50 @@ describe('the comments anchor', () => {
     expect(scrollIntoView.mock.instances[0]).toBe(document.getElementById('comments'));
   });
 
+  it('scrolls to the one comment a link names, and marks it', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    hash = '#comment-41';
+    servePost();
+    mock.onGet('/forum/posts/hello/comments').reply(200, {
+      ...EMPTY_COMMENTS,
+      totalElements: 1,
+      totalPages: 1,
+      content: [
+        {
+          id: 41,
+          postId: 5,
+          parentId: null,
+          content: 'The one I wrote',
+          status: 'VISIBLE',
+          voteScore: 0,
+          depth: 0,
+          author: POST.author,
+          replies: [],
+          createdAt: '2026-11-18T11:00:00Z',
+          updatedAt: '2026-11-18T11:00:00Z',
+        },
+      ],
+    });
+    renderPage();
+
+    await waitFor(() =>
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('comment-41'))
+    );
+    expect(document.getElementById('comment-41')).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('shows the comments section when the named comment is gone', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    hash = '#comment-999';
+    servePost();
+    renderPage();
+
+    expect(await screen.findByText(/could not find that comment/i)).toBeInTheDocument();
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('comments'));
+  });
+
   it('does not scroll when the address has no anchor', async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;

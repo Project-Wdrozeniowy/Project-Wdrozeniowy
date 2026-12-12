@@ -268,7 +268,7 @@ describe('when the profile or the list misbehaves', () => {
 });
 
 describe('the sections of the profile', () => {
-  it('opens Posts and Activity, shows Comments and Saved as not available yet, and links to Settings', async () => {
+  it('opens Posts, Comments and Activity, shows Saved as not available yet, and links to Settings', async () => {
     mock.onGet('/forum/posts').reply(200, pageOf([1], 0, true));
     renderPage();
 
@@ -282,10 +282,14 @@ describe('the sections of the profile', () => {
       'href',
       '/profile?tab=activity'
     );
+    expect(within(tabs).getByRole('link', { name: 'Comments' })).toHaveAttribute(
+      'href',
+      '/profile?tab=comments'
+    );
     // Settings is the way to another page, not a section: it is outside the list of sections.
     expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
-    for (const label of ['Comments', 'Saved']) {
+    for (const label of ['Saved']) {
       const tab = within(tabs).getByText(label, { exact: false }).closest('[aria-disabled]');
       expect(tab).toHaveAttribute('aria-disabled', 'true');
       expect(tab).toHaveTextContent('Not available yet');
@@ -295,7 +299,7 @@ describe('the sections of the profile', () => {
     }
   });
 
-  it.each(['comments', 'saved', 'nonsense', ''])(
+  it.each(['saved', 'nonsense', ''])(
     'falls back to the posts for ?tab=%s, which cannot be opened',
     async (value) => {
       route.search = `tab=${value}`;
@@ -306,6 +310,27 @@ describe('the sections of the profile', () => {
       expect(screen.queryByRole('region', { name: 'Your activity' })).toBeNull();
     }
   );
+});
+
+describe('the Comments section', () => {
+  it('lists the own comments instead of the posts, and keeps the profile card', async () => {
+    route.search = 'tab=comments';
+    mock.onGet('/users/me/comments').reply(200, {
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
+    });
+    renderPage();
+
+    expect(await screen.findByText('You have not written a comment yet.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Alice' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Posts' })).toBeNull();
+    expect(postRequests()).toHaveLength(0);
+  });
 });
 
 describe('the vote totals in the profile card', () => {

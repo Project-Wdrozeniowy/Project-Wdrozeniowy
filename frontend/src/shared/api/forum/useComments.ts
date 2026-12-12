@@ -3,7 +3,12 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { commentService } from '@/shared/api/forum/forumClient';
 import { COMMENTS_PAGE_SIZE } from '@/shared/api/forum/commentQuery.const';
 import { FEED_QUERY_KEY } from '@/shared/api/forum/feedQuery.const';
-import { getGetPostQueryKey } from '@/shared/api/generated/orbita.api';
+import {
+  getGetPostQueryKey,
+  getGetMyActivitySummaryQueryKey,
+  getListMyCommentsQueryKey,
+} from '@/shared/api/generated/orbita.api';
+import { currentUserQueryKey } from '@/shared/api/profile/currentUser';
 import { invalidatePostEngagement } from '@/shared/api/analytics/postEngagement';
 
 export function useComments(slug: string, postId: number) {
@@ -16,6 +21,10 @@ export function useComments(slug: string, postId: number) {
       queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(slug) }),
       queryClient.invalidateQueries({ queryKey: FEED_QUERY_KEY }),
       invalidatePostEngagement(queryClient, postId),
+      // The author's own list and comment totals, shown on the profile.
+      queryClient.invalidateQueries({ queryKey: getListMyCommentsQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getGetMyActivitySummaryQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
     ]);
 
   const query = useInfiniteQuery({
