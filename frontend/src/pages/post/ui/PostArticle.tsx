@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { EditPostButton } from '@/features/edit-post/EditPostButton';
 import { fullDate, postBadges } from '@/pages/post/lib/postView';
+import ShareButton from '@/features/post-interactions/ShareButton';
 import ActionButton from '@/features/post-interactions/ActionButton';
 import ActionLink from '@/features/post-interactions/ActionLink';
 import { PostVoteColumn } from '@/features/post-interactions/PostVoteColumn';
@@ -8,7 +9,7 @@ import type { PostDto as Post } from '@/shared/api/generated/models/postDto.dto'
 import { authorName, initialOf } from '@/shared/lib/author';
 import { topicHref } from '@/shared/lib/topicUrl';
 import CategoryChip from '@/shared/ui/CategoryChip';
-import { CommentIcon, SaveIcon, ShareIcon } from '@/shared/ui/icons';
+import { CommentIcon, SaveIcon } from '@/shared/ui/icons';
 import Markdown from '@/shared/ui/Markdown';
 import { formatTimeAgo } from '@/utils/format';
 import { ACTION_UNAVAILABLE_HINT, PostTagLinks, commentsLabel } from '@/widgets/post-feed';
@@ -86,12 +87,7 @@ export default function PostArticle({ post, analytics }: PostArticleProps) {
             to="#comments"
             replace
           />
-          <ActionButton
-            icon={<ShareIcon />}
-            label="Share"
-            disabled
-            title={ACTION_UNAVAILABLE_HINT}
-          />
+          <ShareButton key={post.slug} slug={post.slug} draft={post.status === 'DRAFT'} />
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
           <EditPostButton post={post} />
           {analytics && <AnalyticsButton {...analytics} />}

@@ -2,9 +2,10 @@ import { Link } from 'react-router';
 import { ACTION_UNAVAILABLE_HINT } from '@/widgets/post-feed/config/postCard.const';
 import { commentsLabel } from '@/widgets/post-feed/lib/postCard';
 import type { PostCardData } from '@/widgets/post-feed/lib/postCard';
-import { CommentIcon, ShareIcon, SaveIcon } from '@/shared/ui/icons';
+import { CommentIcon, SaveIcon } from '@/shared/ui/icons';
 import PostTagLinks from './PostTagLinks';
 import CategoryChip from '@/shared/ui/CategoryChip';
+import ShareButton from '@/features/post-interactions/ShareButton';
 import ActionButton from '@/features/post-interactions/ActionButton';
 import ActionLink from '@/features/post-interactions/ActionLink';
 import { postHref } from '@/shared/lib/searchUrl';
@@ -59,12 +60,7 @@ export default function PostCard({ post }: PostCardProps) {
             context={`on ${post.title}`}
             to={`${postHref(post.slug)}#comments`}
           />
-          <ActionButton
-            icon={<ShareIcon />}
-            label="Share"
-            disabled
-            title={ACTION_UNAVAILABLE_HINT}
-          />
+          <ShareButton slug={post.slug} context={post.title} />
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
         </div>
       </div>

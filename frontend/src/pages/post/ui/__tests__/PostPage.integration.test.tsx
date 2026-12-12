@@ -439,16 +439,53 @@ describe('showing the post', () => {
     expect(within(article).getByRole('link', { name: label })).toHaveAttribute('href', '#comments');
   });
 
-  it('keeps share and save disabled with a reason, as in the feed', async () => {
+  it('offers sharing and keeps save disabled with a reason, as in the feed', async () => {
     servePost();
     renderPage();
 
     const article = await screen.findByRole('article');
-    for (const name of ['Share', 'Save']) {
-      const button = within(article).getByRole('button', { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute('title', 'Not available yet');
-    }
+    expect(within(article).getByRole('button', { name: 'Share' })).toBeEnabled();
+    const save = within(article).getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute('title', 'Not available yet');
+  });
+
+  it('drops the manual link of one post when the page shows another', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    servePost();
+    mock
+      .onGet('/forum/posts/other')
+      .reply(200, { ...POST, id: 6, slug: 'other', title: 'Other thread' });
+    mock.onGet('/forum/posts/other/comments').reply(200, EMPTY_COMMENTS);
+    mock.onPost('/forum/posts/other/openings').reply(204);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <PostPage />
+      </QueryClientProvider>
+    );
+    // Both posts are in the cache, so the page goes from one to the other without a skeleton.
+    slug = 'other';
+    const { rerender } = render(view());
+    await screen.findByRole('article', { name: 'Other thread' });
+    slug = 'hello';
+    rerender(view());
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    await screen.findByRole('textbox', { name: 'Post link' });
+
+    slug = 'other';
+    rerender(view());
+
+    expect(await screen.findByRole('article', { name: 'Other thread' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Post link' })).toBeNull();
+  });
+
+  it('does not offer to share a draft', async () => {
+    servePost({ status: 'DRAFT' });
+    renderPage(true);
+
+    const article = await screen.findByRole('article');
+    expect(within(article).getByRole('button', { name: 'Share' })).toBeDisabled();
   });
 
   it('shows the comments of the post below it, at the anchor the comment links point to', async () => {
