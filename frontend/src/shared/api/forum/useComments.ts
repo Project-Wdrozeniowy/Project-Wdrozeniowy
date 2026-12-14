@@ -1,4 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { InfiniteData } from '@tanstack/react-query';
+import type { PagedResponse } from '@/shared/api/client/pagination.dto';
+import type { Comment } from '@/shared/api/forum/comment.dto';
 // The published comments API is implemented; full integration acceptance remains PWDRZ-67.
 import { commentService } from '@/shared/api/forum/forumClient';
 import { COMMENTS_PAGE_SIZE } from '@/shared/api/forum/commentQuery.const';
@@ -8,6 +11,10 @@ import {
   getGetMyActivitySummaryQueryKey,
   getListMyCommentsQueryKey,
 } from '@/shared/api/generated/orbita.api';
+import { apiErrorStatus } from '@/shared/api/client/apiError';
+import { replaceEdited } from '@/shared/api/forum/commentCache';
+import { COMMENT_EDIT_GONE } from '@/shared/api/forum/commentQuery.const';
+import { toast } from '@/shared/lib/toast';
 import { currentUserQueryKey } from '@/shared/api/profile/currentUser';
 import { invalidatePostEngagement } from '@/shared/api/analytics/postEngagement';
 
@@ -45,5 +52,31 @@ export function useComments(slug: string, postId: number) {
     onSuccess: refresh,
   });
 
-  return { query, addComment, deleteComment };
+  /**
+   * Replaces the text of an own comment (`PATCH /forum/comments/{id}`). The server's answer is
+   * written into the loaded thread in place, so the comment keeps its position and nothing is read
+   * again; only the profile's own list, which shows the text, is marked old. An edit changes no
+   * count, so the totals, the post and the analytics are left alone. A 404 means the comment is
+   * gone: then everything is read again, and the thread shows what is there.
+   */
+  const updateComment = useMutation({
+    mutationFn: ({ id, content }: { id: number; content: string }) =>
+      commentService.update(id, { content }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<InfiniteData<PagedResponse<Comment>>>(queryKey, (data) =>
+        replaceEdited(data, updated)
+      );
+      void queryClient.invalidateQueries({ queryKey: getListMyCommentsQueryKey() });
+    },
+    onError: (error) => {
+      if (apiErrorStatus(error) === 404) {
+        // The thread is read again and the comment goes, with its editor and the editor's own
+        // message: this one stays.
+        toast.error(COMMENT_EDIT_GONE);
+        void refresh();
+      }
+    },
+  });
+
+  return { query, addComment, deleteComment, updateComment };
 }

@@ -154,7 +154,10 @@ describe('commentService.update >-65 PATCH /forum/comments/:id', () => {
     const data = { content: 'Edited comment' };
     mockApiClient.patch.mockResolvedValue({ ...mockComment, content: 'Edited comment' });
     const result = await commentService.update(1, data);
-    expect(mockApiClient.patch).toHaveBeenCalledWith('/forum/comments/1', data);
+    // The editor words every failure itself, so the global toast with the server's detail is off.
+    expect(mockApiClient.patch).toHaveBeenCalledWith('/forum/comments/1', data, {
+      skipErrorToast: true,
+    });
     expect(result.content).toBe('Edited comment');
   });
 });

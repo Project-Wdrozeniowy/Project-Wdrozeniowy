@@ -166,7 +166,12 @@ test('a guest opens the dashboard directly and after a reload, and sees what the
         const rounded =
           (Math.sign(delta) * Math.round(Math.abs((delta * 1000) / previous[key]))) / 10;
         expect(comparison[key].changePercent).toBe(rounded || 0);
-        const displayed = `${rounded > 0 ? '+' : ''}${rounded.toFixed(1).replace('-', '−')}%`;
+        // Grouped as the reader sees it: a large change reads "+2,000.0%", not "+2000.0%".
+        const magnitude = Math.abs(rounded).toLocaleString('en-US', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        });
+        const displayed = `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${magnitude}%`;
         await expect(cells.nth(3)).toHaveText(displayed);
       }
     }
@@ -443,7 +448,8 @@ test('comparison recovers independently and stays readable at 390px in both them
   const mobile = detail.getByRole('group', { name: 'Comparison values' });
   await expect(mobile.getByRole('heading', { name: 'Posts' })).toBeVisible();
   await expect(mobile.getByRole('heading', { name: 'Comments' })).toBeVisible();
-  await expect(mobile.getByText('Previous', { exact: true })).toHaveCount(2);
+  // Posts, comments and openings: one group each.
+  await expect(mobile.getByText('Previous', { exact: true })).toHaveCount(3);
   await expect(page.getByRole('complementary')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await save('PWDRZ-181-390-light');

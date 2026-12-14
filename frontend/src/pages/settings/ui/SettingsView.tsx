@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { DATA_PAGE_PATH, DATA_PAGE_TITLE } from '@/shared/constants/dataPage.const';
+import { authorHref } from '@/shared/lib/authorUrl';
 import ProfileLoadError from '@/shared/ui/ProfileLoadError';
 import AnalyticsVisibilityForm from '@/features/analytics-visibility/AnalyticsVisibilityForm';
 import ChangePasswordForm from '@/features/change-password/ChangePasswordForm';
@@ -11,6 +12,7 @@ import {
   ACCOUNT_SECTION_TITLE,
   PROFILE_SECTION_FIELDS,
   PROFILE_SECTION_TITLE,
+  PUBLIC_PROFILE_LINK_LABEL,
 } from '@/pages/settings/config/settingsView.const';
 import type { OpenSettingsSectionId } from '@/pages/settings/config/settingsView.const';
 import DangerZone from './DangerZone';
@@ -47,6 +49,12 @@ export default function SettingsView({ section }: SettingsViewProps) {
           className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
         >
           {DATA_PAGE_TITLE}
+        </Link>
+        <Link
+          to={authorHref(data.username)}
+          className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
+        >
+          {PUBLIC_PROFILE_LINK_LABEL}
         </Link>
       </>
     );

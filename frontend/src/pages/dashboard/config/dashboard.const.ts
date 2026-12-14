@@ -29,6 +29,7 @@ export const COMPARISON_LOAD_ERROR = 'Comparison could not be loaded';
 export const CHART_COLORS = {
   posts: '#2563eb',
   comments: '#10b981',
+  openings: '#7c3aed',
 } as const;
 
 export const NO_CATEGORY_LABEL = 'No category';
@@ -39,3 +40,60 @@ export const NO_CATEGORY_POSTS_TEXT = 'No public posts in this window yet.';
 export const TODAY_MAY_GROW_TEXT = 'Counts for today may grow.';
 /** The fixed words of a failed background refresh; the last loaded values stay on screen. */
 export const REFRESH_FAILED_SUFFIX = 'Showing the last loaded data.';
+
+/** The CSV files of the dashboard tables (PWDRZ-192). */
+export const CSV_ACTIVITY_CONTEXT = 'of the daily activity';
+export const CSV_CATEGORY_CONTEXT = 'of the posts by category';
+export const CSV_ACTIVITY_PREFIX = 'orbita-activity';
+export const CSV_CATEGORY_PREFIX = 'orbita-categories';
+export const CSV_WINDOW_HEADER = [
+  'Period',
+  'Window start (UTC)',
+  'Window end (UTC, exclusive)',
+  'Read at (UTC)',
+] as const;
+const [CSV_PERIOD_HEADER, ...CSV_WINDOW_COLUMNS] = CSV_WINDOW_HEADER;
+export const CSV_ACTIVITY_HEADER = [
+  CSV_PERIOD_HEADER,
+  'Category selection',
+  ...CSV_WINDOW_COLUMNS,
+  'Date (UTC)',
+  'Posts',
+  'Comments',
+  'Openings',
+  'Day status',
+] as const;
+/** Said for a day before the openings were collected: it is not 0, and the file does not say 0. */
+export const CSV_OPENINGS_NOT_MEASURED = 'Not measured';
+export const CSV_CATEGORY_HEADER = [
+  ...CSV_WINDOW_HEADER,
+  'Category',
+  'Category slug',
+  'Posts',
+  'Share of public posts (fraction 0 to 1)',
+] as const;
+export const CSV_DAY_COMPLETE = 'Complete';
+export const CSV_DAY_PARTIAL = 'Partial (counted up to the read time)';
+/** Said in place of a share the API does not give: the table says the same, and it is never 0. */
+export const CSV_SHARE_UNAVAILABLE = 'Not applicable';
+/** Why a file cannot be offered now (the figures on screen are about to change, or are old). */
+export const CSV_REFRESHING_REASON =
+  'Download is unavailable while the figures are being refreshed.';
+export const CSV_REFRESH_FAILED_REASON =
+  'Download is unavailable because the figures could not be refreshed. Try again first.';
+
+/** The category selection and the openings of the dashboard (PWDRZ-208). */
+export const CATEGORY_SELECT_LABEL = 'Category';
+export const ALL_CATEGORIES_LABEL = 'All categories';
+export const UNCATEGORIZED_LABEL = 'Uncategorized';
+export const INVALID_SCOPE_NOTICE = 'That category selection is not valid. Showing all categories.';
+export const UNKNOWN_CATEGORY_NOTICE = 'That category is not available. Showing all categories.';
+export const CATEGORIES_LOAD_ERROR = 'The categories could not be loaded.';
+/** Said by a block whose contract covers every category while a category is selected. */
+export const PLATFORM_WIDE_NOTE = 'Not filtered by category: this block covers all categories.';
+/** What the figures count, and why a past figure can change. */
+export const VISIBILITY_NOTE =
+  'Figures count the records that are public now, by the current category of each post. Hiding or moving a post changes past figures.';
+export const NOT_COLLECTED_TEXT = 'Not collected';
+export const NOT_COMPARABLE_TEXT = 'Not comparable';
+export const OPENINGS_MEASURED_SUFFIX = 'on the days measured';

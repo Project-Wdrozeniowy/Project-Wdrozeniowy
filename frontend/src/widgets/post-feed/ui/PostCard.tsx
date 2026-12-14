@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ACTION_UNAVAILABLE_HINT } from '@/widgets/post-feed/config/postCard.const';
 import { commentsLabel } from '@/widgets/post-feed/lib/postCard';
@@ -8,14 +9,17 @@ import CategoryChip from '@/shared/ui/CategoryChip';
 import ShareButton from '@/features/post-interactions/ShareButton';
 import ActionButton from '@/features/post-interactions/ActionButton';
 import ActionLink from '@/features/post-interactions/ActionLink';
+import { authorHref } from '@/shared/lib/authorUrl';
 import { postHref } from '@/shared/lib/searchUrl';
 import { PostVoteColumn } from '@/features/post-interactions/PostVoteColumn';
 
 interface PostCardProps {
   post: PostCardData;
+  /** What a screen adds to the card's action row, after the card's own actions. */
+  actions?: ReactNode;
 }
 
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({ post, actions }: PostCardProps) {
   const comments = commentsLabel(post.comments);
 
   return (
@@ -27,7 +31,12 @@ export default function PostCard({ post }: PostCardProps) {
           <div className="w-6 h-6 rounded-full bg-raised flex items-center justify-center shrink-0">
             <span className="text-fg text-xs font-bold">{post.userInitial}</span>
           </div>
-          <span className="text-fg font-semibold text-sm">{post.username}</span>
+          <Link
+            to={authorHref(post.authorUsername)}
+            className="text-fg font-semibold text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            {post.username}
+          </Link>
           <span className="text-fg-subtle text-xs">• {post.timeAgo}</span>
           {post.badge && (
             <span className="bg-blue-600 text-white text-xs font-semibold px-2 py-0.5 rounded">
@@ -62,6 +71,7 @@ export default function PostCard({ post }: PostCardProps) {
           />
           <ShareButton slug={post.slug} context={post.title} />
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
+          {actions}
         </div>
       </div>
     </article>

@@ -21,3 +21,9 @@ export const TOP_POSTS_LIMIT = 5;
 
 /** The pages show their own fixed states, so the global toast must not print server text. */
 export const ANALYTICS_REQUEST = { skipErrorToast: true } as const;
+
+/** The posts the public figures cover: a category, the posts without one, or (empty) all of them. */
+export interface AnalyticsScope {
+  categoryId?: number;
+  uncategorized?: true;
+}

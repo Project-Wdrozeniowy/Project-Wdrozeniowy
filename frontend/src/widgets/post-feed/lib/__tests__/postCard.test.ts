@@ -35,6 +35,7 @@ describe('toPostCardData', () => {
       id: '42',
       slug: summary.slug,
       username: 'Alice A.',
+      authorUsername: 'alice',
       userInitial: 'A',
       timeAgo: '2 hours ago',
       badge: null,
@@ -47,6 +48,16 @@ describe('toPostCardData', () => {
       tags: [],
       voting: { postId: 42, myVote: null },
     });
+  });
+
+  it('keeps the username apart from the name shown: the name can be a display name, the link needs the username', () => {
+    const data = toPostCardData(
+      { ...summary, author: { ...summary.author, username: 'a b', displayName: 'Some One' } },
+      NOW
+    );
+
+    expect(data.username).toBe('Some One');
+    expect(data.authorUsername).toBe('a b');
   });
 
   it('falls back to the username when there is no display name', () => {
@@ -159,6 +170,7 @@ describe('toPostCardData with a real API response', () => {
       id: '8',
       slug: 'gaming-post-3',
       username: 'alice',
+      authorUsername: 'alice',
       userInitial: 'A',
       timeAgo: '10 minutes ago',
       badge: null,

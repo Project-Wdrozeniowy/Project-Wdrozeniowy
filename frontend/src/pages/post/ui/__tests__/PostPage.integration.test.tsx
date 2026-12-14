@@ -124,6 +124,143 @@ beforeEach(() => {
   useStore.setState({ isAuthenticated: false, isInitialized: true });
 });
 
+describe('editing an own comment on the post page (PWDRZ-193)', () => {
+  const ownComment = {
+    id: 40,
+    postId: 5,
+    parentId: null,
+    content: 'My own words',
+    status: 'VISIBLE',
+    voteScore: 0,
+    depth: 0,
+    author: { id: 1, username: 'alice', displayName: 'Alice A.', avatarUrl: null, role: 'USER' },
+    replies: [],
+    createdAt: '2026-11-18T10:00:00Z',
+    updatedAt: '2026-11-18T10:00:00Z',
+  };
+  const withComment = { ...EMPTY_COMMENTS, content: [ownComment], totalElements: 1, totalPages: 1 };
+
+  it('offers Edit on an own comment of an open post, and sends the author to nothing else', async () => {
+    mock.onGet('/forum/posts/hello').reply(200, POST);
+    mock.onGet('/forum/posts/hello/comments').reply(200, withComment);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    renderPage(true);
+
+    expect(await screen.findByRole('button', { name: 'Edit comment by Alice A.' })).toBeVisible();
+  });
+
+  it('offers no Edit when the post is locked', async () => {
+    mock.onGet('/forum/posts/hello').reply(200, { ...POST, status: 'LOCKED' });
+    mock.onGet('/forum/posts/hello/comments').reply(200, withComment);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    renderPage(true);
+
+    await screen.findByText('My own words');
+    expect(screen.queryByRole('button', { name: /^Edit comment/ })).toBeNull();
+  });
+
+  it('records no opening and sends no other write when a comment is edited', async () => {
+    mock.onGet('/forum/posts/hello').reply(200, POST);
+    mock.onGet('/forum/posts/hello/comments').reply(200, withComment);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onPatch('/forum/comments/40').reply(200, { ...ownComment, content: 'My own words!' });
+    renderPage(true);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit comment by Alice A.' }));
+    const openings = openingsSent().length;
+    const writes = mock.history.post.length;
+
+    const box = screen.getByRole('textbox', { name: /^Edit your comment/ });
+    await userEvent.type(box, '!');
+    // The post has its own "Save" action: the editor's is the one in its form.
+    await userEvent.click(within(box.closest('form')!).getByRole('button', { name: 'Save' }));
+
+    await screen.findByText('My own words!');
+    expect(openingsSent()).toHaveLength(openings);
+    expect(mock.history.post).toHaveLength(writes);
+    expect(mock.history.patch).toHaveLength(1);
+  });
+});
+
+describe('the author of the post (PWDRZ-189)', () => {
+  it('is a link to the public page of the author, for a guest too', async () => {
+    servePost();
+    renderPage();
+
+    const article = (
+      await screen.findByRole('heading', { level: 1, name: 'Hello thread' })
+    ).closest('article')!;
+    expect(within(article).getByRole('link', { name: 'Alice A.' })).toHaveAttribute(
+      'href',
+      '/users/alice'
+    );
+  });
+});
+
+describe('following the discussion (PWDRZ-188)', () => {
+  it('offers Subscribe to a member, subscribes with one PUT, and keeps it after a reload', async () => {
+    useStore.setState({ isAuthenticated: true, isInitialized: true });
+    let subscribed = false;
+    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, subscribed }]);
+    mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      subscribed = true;
+      return [204];
+    });
+    const first = renderPage();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribe' }));
+
+    expect(await screen.findByRole('button', { name: 'Subscribed' })).toBeInTheDocument();
+    expect(mock.history.put).toHaveLength(1);
+    first.unmount();
+
+    // A reload reads what the server has: the state is the server's, not the page's memory.
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Subscribed' })).toBeInTheDocument();
+    expect(mock.history.put).toHaveLength(1);
+  });
+
+  it('unsubscribes with one DELETE from the subscribed state', async () => {
+    useStore.setState({ isAuthenticated: true, isInitialized: true });
+    let subscribed = true;
+    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, subscribed }]);
+    mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onDelete('/forum/posts/hello/subscription').reply(() => {
+      subscribed = false;
+      return [204];
+    });
+    renderPage();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribed' }));
+
+    expect(await screen.findByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
+    expect(mock.history.delete).toHaveLength(1);
+  });
+
+  it('sends a guest to sign in from the Subscribe button, with no request', async () => {
+    servePost();
+    renderPage();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribe' }));
+
+    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(mock.history.put).toHaveLength(0);
+  });
+
+  it('sits in the action row of the post, among its other actions', async () => {
+    useStore.setState({ isAuthenticated: true, isInitialized: true });
+    servePost();
+    renderPage();
+
+    const subscribe = await screen.findByRole('button', { name: 'Subscribe' });
+    expect(subscribe.closest('article')).toContainElement(
+      screen.getByRole('button', { name: /^Share/ })
+    );
+  });
+});
+
 describe('editing an own publication (PWDRZ-190)', () => {
   it('keeps a visible rejection after a moderation lock removes the editor', async () => {
     servePost();

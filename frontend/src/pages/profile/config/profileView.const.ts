@@ -18,9 +18,11 @@ export const PROFILE_TAB_PARAM = 'tab';
  * cannot be opened, and say so (a section with nothing to load must not look like it is loading).
  *
  * - posts: `GET /forum/posts?author=`.
- * - activity: the totals of `GET /analytics/me`. The activity chart over time needs a per-day
- *   series of the user's own activity that the API does not have; it belongs to PWDRZ-153.
+ * - activity: the daily series of `GET /analytics/me/activity` (PWDRZ-209, shown by PWDRZ-153)
+ *   and the totals of `GET /analytics/me` (PWDRZ-145).
  * - comments: the owner's own, `GET /users/me/comments` (PWDRZ-213).
+ * - subscriptions: the discussions the user follows, `GET /users/me/subscriptions` (PWDRZ-109,
+ *   shown by PWDRZ-188): the 10 most recent, with a link to the page of all of them.
  * - saved: there is no bookmark endpoint, so nothing is saved anywhere (the Save buttons on posts
  *   are unavailable for the same reason). There is no ticket for it yet.
  *
@@ -32,6 +34,7 @@ export const PROFILE_TABS = [
   { id: 'comments', label: 'Comments', available: true },
   { id: 'saved', label: 'Saved', available: false },
   { id: 'activity', label: 'Activity', available: true },
+  { id: 'subscriptions', label: 'Subscriptions', available: true },
 ] as const;
 export type ProfileTabId = (typeof PROFILE_TABS)[number]['id'];
 export const DEFAULT_PROFILE_TAB: ProfileTabId = 'posts';
@@ -48,11 +51,6 @@ export const PROFILE_SETTINGS_LINK = { label: 'Settings', to: '/settings' } as c
 
 export const PROFILE_VOTES_LOADING_LABEL = 'Loading your vote totals';
 export const PROFILE_VOTES_ERROR_TEXT = 'We could not load your vote totals. Please try again.';
-export const PROFILE_ACTIVITY_TITLE = 'Your activity';
-export const PROFILE_ACTIVITY_LOADING_LABEL = 'Loading your activity';
-export const PROFILE_ACTIVITY_ERROR_TEXT = 'We could not load your activity. Please try again.';
-export const PROFILE_ACTIVITY_CHART_TEXT =
-  'Your activity over time is not available yet. These are your totals so far.';
 export const PROFILE_NO_ACTIVITY_TEXT = 'No activity yet';
 export const PROFILE_LAST_ACTIVE_UNKNOWN_TEXT = 'Unknown';
 export const PROFILE_LAST_ACTIVE_LABEL = 'Last active';

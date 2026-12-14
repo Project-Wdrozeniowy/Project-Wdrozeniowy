@@ -11,7 +11,11 @@ import type { ActivityMetric } from '@/widgets/activity-chart';
 import type { PublicCategoryDistributionDto } from '@/shared/api/generated/models/publicCategoryDistributionDto.dto';
 import type { PublicCategoryShareDto } from '@/shared/api/generated/models/publicCategoryShareDto.dto';
 
-/** What the activity chart can count: public posts and comments per UTC day, as the API gives them. */
+/**
+ * What the activity chart can count per UTC day, as the API gives it: public posts and comments,
+ * and the intentional openings of public posts. A day before the openings were collected has no
+ * value (`openingsMeasured` false); a measured quiet day is 0.
+ */
 export function activityMetrics(activity: PublicActivityDto | undefined): ActivityMetric[] {
   const days = activity?.days ?? [];
   return [
@@ -28,6 +32,16 @@ export function activityMetrics(activity: PublicActivityDto | undefined): Activi
       unit: { one: 'comment', other: 'comments' },
       color: CHART_COLORS.comments,
       points: days.map((day) => ({ date: day.date, value: day.comments })),
+    },
+    {
+      id: 'openings',
+      name: 'Openings',
+      unit: { one: 'opening', other: 'openings' },
+      color: CHART_COLORS.openings,
+      points: days.map((day) => ({
+        date: day.date,
+        value: day.openingsMeasured ? day.openings : null,
+      })),
     },
   ];
 }

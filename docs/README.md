@@ -104,4 +104,4 @@ is a development convention.
 | Which checks run?                       | Package/Maven configuration and `.github/workflows/`                                                                    |
 | What are the team contribution rules?   | [Developer guides](guides/README.md); GitHub rulesets determine technical enforcement, which must be checked separately |
 | What work is planned or complete?       | Live Jira; treat the local backlog export and dated snapshots as context                                                |
-| What is Orbita's product direction?     | [Product vision and priorities](project-vision.md); use the current project plan and Jira for exact scope                 |
+| What is Orbita's product direction?     | [Product vision and priorities](project-vision.md); use the current project plan and Jira for exact scope               |

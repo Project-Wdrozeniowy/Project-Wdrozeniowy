@@ -144,4 +144,49 @@ describe('publication filters', () => {
       ).toString()
     ).toBe('');
   });
+
+  it('adds the selected category to a day link, so the list matches the day and the category', () => {
+    const named = new URL(
+      dayPublicationsHref('2026-11-05', { categoryId: 42, categoryName: 'Science & Tech' }),
+      'https://orbita.example'
+    );
+    expect(Object.fromEntries(named.searchParams)).toEqual({
+      createdFrom: '2026-11-05T00:00:00Z',
+      createdTo: '2026-11-06T00:00:00Z',
+      categoryId: '42',
+      categoryName: 'Science & Tech',
+    });
+    expect(parsePublicationFilters(named.searchParams)).toMatchObject({
+      valid: true,
+      filters: { categoryId: 42 },
+    });
+
+    const none = new URL(
+      dayPublicationsHref('2026-11-05', { uncategorized: true }),
+      'https://orbita.example'
+    );
+    expect(Object.fromEntries(none.searchParams)).toEqual({
+      createdFrom: '2026-11-05T00:00:00Z',
+      createdTo: '2026-11-06T00:00:00Z',
+      uncategorized: 'true',
+    });
+    expect(parsePublicationFilters(none.searchParams)).toMatchObject({
+      valid: true,
+      filters: { uncategorized: true },
+    });
+  });
+
+  it('adds no category to a day link for all categories', () => {
+    expect(dayPublicationsHref('2026-11-05', {})).toBe(dayPublicationsHref('2026-11-05'));
+  });
+
+  it('leaves out an empty category name', () => {
+    const url = new URL(
+      dayPublicationsHref('2026-11-05', { categoryId: 7 }),
+      'https://orbita.example'
+    );
+
+    expect(url.searchParams.get('categoryId')).toBe('7');
+    expect(url.searchParams.has('categoryName')).toBe(false);
+  });
 });

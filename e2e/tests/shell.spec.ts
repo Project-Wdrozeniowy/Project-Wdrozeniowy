@@ -50,7 +50,7 @@ async function createPostWhole(page: Page) {
 async function focusSearchIfShown(page: Page, width: number) {
   // Below 640px the search is an icon that opens its page; from there it is a field that grows.
   if (width < 640) return;
-  const search = page.getByRole('combobox');
+  const search = page.getByRole('combobox', { name: 'Search posts, users and tags' });
   await search.click();
   await expect(search).toBeFocused();
 }

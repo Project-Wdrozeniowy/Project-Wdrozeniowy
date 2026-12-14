@@ -70,10 +70,10 @@ let mock: MockAdapter;
 
 let client: QueryClient;
 
-function renderSection() {
+function renderSection(props: { locked?: boolean } = {}) {
   return render(
     <QueryClientProvider client={client}>
-      <CommentSection slug="hello" postId={5} />
+      <CommentSection slug="hello" postId={5} {...props} />
     </QueryClientProvider>
   );
 }
@@ -339,5 +339,173 @@ describe('CommentSection – signed in', () => {
     expect(
       within(screen.getByRole('list')).getByRole('button', { name: 'Delete' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('CommentSection – editing an own comment (PWDRZ-193)', () => {
+  const mine = () => screen.findByRole('button', { name: 'Edit comment by Alice' });
+  const bob = {
+    id: 2,
+    username: 'bob',
+    displayName: 'Bob',
+    avatarUrl: null,
+    role: 'USER' as const,
+  };
+
+  it('sends PATCH with the new text, shows it where the comment was, and posts nothing', async () => {
+    mock.onGet(LIST_URL).reply(
+      200,
+      pageOf([
+        comment(1),
+        comment(2, {
+          content: 'Second',
+          replies: [comment(3, { parentId: 2, depth: 1, content: 'A reply' })],
+        }),
+        comment(4),
+      ])
+    );
+    mock.onPatch('/forum/comments/2').reply(200, {
+      ...comment(2, { content: 'Second, corrected', updatedAt: '2026-10-11T08:00:00Z' }),
+      replies: [],
+    });
+    signedIn();
+    renderSection();
+    const second = (await screen.findByText('Second')).closest('li')!;
+    await userEvent.click(
+      within(second).getAllByRole('button', { name: 'Edit comment by Alice' })[0]
+    );
+    await userEvent.type(
+      within(second).getByRole('textbox', { name: /^Edit your comment/ }),
+      ', corrected'
+    );
+
+    await userEvent.click(within(second).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.getByText('Second, corrected')).toBeInTheDocument());
+    expect(JSON.parse(mock.history.patch[0].data)).toEqual({ content: 'Second, corrected' });
+    // The thread is where it was: the same order, the reply still under its comment, nothing posted.
+    const items = screen.getAllByRole('listitem').filter((item) => item.id.startsWith('comment-'));
+    expect(items.map((item) => item.id)).toEqual([
+      'comment-1',
+      'comment-2',
+      'comment-3',
+      'comment-4',
+    ]);
+    expect(screen.getByText('A reply')).toBeInTheDocument();
+    expect(mock.history.post).toHaveLength(0);
+    expect(mock.history.get.filter((call) => call.url === LIST_URL)).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Comments (3 threads)' })).toBeInTheDocument();
+  });
+
+  it('keeps the original when it is cancelled, and when saving fails', async () => {
+    mock.onGet(LIST_URL).reply(200, pageOf([comment(1)]));
+    mock.onPatch('/forum/comments/1').reply(500, { detail: 'PSQLException secret-host' });
+    signedIn();
+    renderSection();
+    await userEvent.click(await mine());
+    await userEvent.type(screen.getByRole('textbox', { name: /^Edit your comment/ }), ' extra');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We could not save your change. Please try again.'
+    );
+    expect(screen.queryByText(/PSQLException|secret-host/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: /^Edit your comment/ })).toHaveValue(
+      'Comment 1 extra'
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Comment 1')).toBeInTheDocument();
+  });
+
+  it('shows what the server says about a text it rejects', async () => {
+    mock.onGet(LIST_URL).reply(200, pageOf([comment(1)]));
+    mock.onPatch('/forum/comments/1').reply(400, { detail: 'content must not be blank' });
+    signedIn();
+    renderSection();
+    await userEvent.click(await mine());
+    await userEvent.type(screen.getByRole('textbox', { name: /^Edit your comment/ }), '!');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('content must not be blank');
+  });
+
+  it('says the comment can no longer be edited on a 403, and keeps the typed text', async () => {
+    mock.onGet(LIST_URL).reply(200, pageOf([comment(1)]));
+    mock.onPatch('/forum/comments/1').reply(403, { detail: 'Post is locked' });
+    signedIn();
+    renderSection();
+    await userEvent.click(await mine());
+    await userEvent.type(screen.getByRole('textbox', { name: /^Edit your comment/ }), '!');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This comment can no longer be edited.'
+    );
+    expect(screen.getByRole('textbox', { name: /^Edit your comment/ })).toHaveValue('Comment 1!');
+  });
+
+  it('says the session has ended on a 401, with the text kept, instead of leaving the form silent', async () => {
+    mock.onGet(LIST_URL).reply(200, pageOf([comment(1)]));
+    mock.onPatch('/forum/comments/1').reply(401, { status: 401 });
+    signedIn();
+    renderSection();
+    await userEvent.click(await mine());
+    await userEvent.type(screen.getByRole('textbox', { name: /^Edit your comment/ }), '!');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your session has ended. Sign in again to save your change.'
+    );
+    expect(screen.getByRole('textbox', { name: /^Edit your comment/ })).toHaveValue('Comment 1!');
+  });
+
+  it('says the comment is gone on a 404 and reads the thread again, which shows it deleted', async () => {
+    mock.onGet(LIST_URL).replyOnce(200, pageOf([comment(1)]));
+    mock.onPatch('/forum/comments/1').reply(404, { detail: 'Comment not found' });
+    signedIn();
+    renderSection();
+    await userEvent.click(await mine());
+    await userEvent.type(screen.getByRole('textbox', { name: /^Edit your comment/ }), '!');
+    mock
+      .onGet(LIST_URL)
+      .reply(200, pageOf([comment(1, { status: 'DELETED', content: null, author: null })]));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('[comment deleted]')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^Edit your comment/ })).toBeNull();
+    expect(mock.history.get.filter((call) => call.url === LIST_URL)).toHaveLength(2);
+  });
+
+  it("offers Edit on own comments only: not on another member's, not to a guest", async () => {
+    mock.onGet(LIST_URL).reply(200, pageOf([comment(1), comment(2, { author: bob })]));
+    signedIn();
+    const { unmount } = renderSection();
+    await screen.findByText('Comment 2');
+
+    expect(screen.getAllByRole('button', { name: /^Edit/ })).toHaveLength(1);
+    expect(
+      within(screen.getByText('Comment 2').closest('li')!).queryByRole('button', { name: /^Edit/ })
+    ).toBeNull();
+    unmount();
+
+    useStore.setState({ isAuthenticated: false, isInitialized: true });
+    client.clear();
+    renderSection();
+    await screen.findByText('Comment 2');
+    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
+  });
+
+  it('offers no Edit on a locked post', async () => {
+    mock.onGet(LIST_URL).reply(200, pageOf([comment(1)]));
+    signedIn();
+    renderSection({ locked: true });
+    await screen.findByText('Comment 1');
+
+    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
   });
 });

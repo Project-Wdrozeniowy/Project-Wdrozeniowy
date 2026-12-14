@@ -14,14 +14,14 @@ Working branch: `PWDRZ-117-browser-integration-gate`.
 
 ## Context map (reviewed before implementation)
 
-| Files | Role and changes |
-| --- | --- |
-| `e2e/package*.json`, TypeScript/Playwright config | Independent exact runner/tool versions, Chromium, one worker, no retries |
-| `e2e/compose.yml`, `e2e/scripts/` | Ephemeral real PostgreSQL/backend/gateway plus host frontend production build/start; owned-resource cleanup and logs |
-| `e2e/support/`, `e2e/tests/` | API-created unique identities, four browser cases, one anonymous-write integration case, explicit failure probe |
-| `.github/workflows/e2e.yml` | Separate always-applicable initial check; no selective CI (PWDRZ-137) |
-| `e2e/README.md`, guides and agent instructions | Reproducible environment, commands, ownership, CI evidence |
-| shared Jira backlog | LocalTracking only; no Jira payload/status changes |
+| Files                                             | Role and changes                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `e2e/package*.json`, TypeScript/Playwright config | Independent exact runner/tool versions, Chromium, one worker, no retries                                             |
+| `e2e/compose.yml`, `e2e/scripts/`                 | Ephemeral real PostgreSQL/backend/gateway plus host frontend production build/start; owned-resource cleanup and logs |
+| `e2e/support/`, `e2e/tests/`                      | API-created unique identities, four browser cases, one anonymous-write integration case, explicit failure probe      |
+| `.github/workflows/e2e.yml`                       | Separate always-applicable initial check; no selective CI (PWDRZ-137)                                                |
+| `e2e/README.md`, guides and agent instructions    | Reproducible environment, commands, ownership, CI evidence                                                           |
+| shared Jira backlog                               | LocalTracking only; no Jira payload/status changes                                                                   |
 
 Existing dependencies: backend/gateway Dockerfile, auth API/browser controls,
 forum create/feed, Flyway V1–V7/default categories, Node 24 and Docker. No
@@ -87,12 +87,12 @@ not checked-in screenshots or coverage output. Source SHA is the starting
 62884879 plus the documented uncommitted E2E implementation. No production
 source, service dependencies, migrations or coverage configurations changed.
 
-| Run | Actual result |
-| --- | --- |
-| `1792257592818-ad47bb97` | Initial run: 4 pass / 1 fail, exit 1. The logout assertion's unscoped Sign in locator matched header and sidebar. The test was corrected to the header banner; this was a test locator defect, not an application defect. Teardown succeeded. |
-| `1792257984969-8d4914dd` | Full clean run: **5 pass**, one worker, zero retries, browser duration 5.2s, launcher exit 0. Fresh migrations and real gateway statuses verified in service logs; runtime and containers removed. |
+| Run                      | Actual result                                                                                                                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1792257592818-ad47bb97` | Initial run: 4 pass / 1 fail, exit 1. The logout assertion's unscoped Sign in locator matched header and sidebar. The test was corrected to the header banner; this was a test locator defect, not an application defect. Teardown succeeded.            |
+| `1792257984969-8d4914dd` | Full clean run: **5 pass**, one worker, zero retries, browser duration 5.2s, launcher exit 0. Fresh migrations and real gateway statuses verified in service logs; runtime and containers removed.                                                       |
 | `1792258154214-b7b26df8` | Explicit failure probe: **1 failed**, expected launcher exit 1. It first found Welcome Back on the real login screen, then failed the deliberately nonexistent heading assertion after 10s. Trace, screenshot and HTML report saved; teardown succeeded. |
-| `1792258313036-2acdc19a` | Final repeated full run after the negative probe and process-cleanup guard refinement: **5 pass**, one worker, zero retries, browser duration 5.2s, launcher exit 0. Fresh accounts/database and successful teardown again. |
+| `1792258313036-2acdc19a` | Final repeated full run after the negative probe and process-cleanup guard refinement: **5 pass**, one worker, zero retries, browser duration 5.2s, launcher exit 0. Fresh accounts/database and successful teardown again.                              |
 
 The positive suite verifies browser registration 201/profile 200; login 200;
 reload refresh 200 and matching profile; logout 204; post-logout reload refresh
@@ -115,13 +115,13 @@ component/browser framework or duplicated RTL matrix was introduced.
 
 ## Acceptance audit
 
-| Criterion from PWDRZ-117 | Evidence / remaining work |
-| --- | --- |
-| Tool, reproducible startup/env and data isolation/cleanup documented | Implemented in e2e README/package/launcher/Compose. Locked install, two clean full passes, failed-probe cleanup and infrastructure guard tests verified locally. |
-| Auth and a protected gateway request end to end; available forum UI flow | Four real-browser scenarios pass, including post creation through the JWT-protected route; feed reload and real API confirm persistence. Fifth anonymous HTTP case is explicitly integration. |
-| Local rerun and required applicable CI check | Local rerun passes. Actual PR run 39054846497 passes all five cases. Active develop/main/staging rules require E2E (Chromium) from GitHub Actions with strict up-to-date policy; readback verifies the effective rule. Existing admin bypass is preserved. |
-| Deliberately failing browser scenario fails gate; compliant run shown | Local probe exits 1 and normal runs exit 0. GitHub run 39055451049 fails the intended browser assertion, preserves exit 1, uploads trace/screenshot and completes teardown; PR run 39054846497 passes five cases. See remote evidence below for event/SHA distinctions. |
-| Discovered FE/BE defects linked separately | No new application defect found. Initial locator error was fixed only in test code. Existing provisional PWDRZ-128/154 and missing detail/comments remain explicit, without mocks or invented successful contract. |
+| Criterion from PWDRZ-117                                                 | Evidence / remaining work                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool, reproducible startup/env and data isolation/cleanup documented     | Implemented in e2e README/package/launcher/Compose. Locked install, two clean full passes, failed-probe cleanup and infrastructure guard tests verified locally.                                                                                                        |
+| Auth and a protected gateway request end to end; available forum UI flow | Four real-browser scenarios pass, including post creation through the JWT-protected route; feed reload and real API confirm persistence. Fifth anonymous HTTP case is explicitly integration.                                                                           |
+| Local rerun and required applicable CI check                             | Local rerun passes. Actual PR run 39054846497 passes all five cases. Active develop/main/staging rules require E2E (Chromium) from GitHub Actions with strict up-to-date policy; readback verifies the effective rule. Existing admin bypass is preserved.              |
+| Deliberately failing browser scenario fails gate; compliant run shown    | Local probe exits 1 and normal runs exit 0. GitHub run 39055451049 fails the intended browser assertion, preserves exit 1, uploads trace/screenshot and completes teardown; PR run 39054846497 passes five cases. See remote evidence below for event/SHA distinctions. |
+| Discovered FE/BE defects linked separately                               | No new application defect found. Initial locator error was fixed only in test code. Existing provisional PWDRZ-128/154 and missing detail/comments remain explicit, without mocks or invented successful contract.                                                      |
 
 No runtime directories, test containers from the final positive/negative runs
 or listeners on 3100/3101/8180 remain (read-only process/Docker verification).
@@ -147,11 +147,11 @@ test merge SHA `43cfe750eed128d5f2687d3e73d3fade94a65097`; this is the SHA in
 its run.json, not a different implementation revision. CI used Ubuntu and Node
 24.21.0. Artifacts were downloaded and inspected, not inferred from a green icon.
 
-| Run | Observed result |
-| --- | --- |
-| [39054846497 — PR suite](https://github.com/Project-Wdrozeniowy/Project-Wdrozeniowy/actions/runs/39054846497) | Success, 5 passed in 7.4s, exit 0, artifacts uploaded. Tests 39054846467 and Lint 39054846468 also pass at the same head. |
-| [39055451049 — controlled failure](https://github.com/Project-Wdrozeniowy/Project-Wdrozeniowy/actions/runs/39055451049) | workflow_dispatch on head 666ba667; failure, exactly 1 deliberately failing heading assertion, exit 1. Screenshot, trace and HTML report uploaded; owned containers, network and images removed. |
-| [39055714957 — positive after failure](https://github.com/Project-Wdrozeniowy/Project-Wdrozeniowy/actions/runs/39055714957) | workflow_dispatch on the same head 666ba667; success, 5 passed in 4.7s, exit 0, fresh stack and cleanup verified from downloaded artifacts. |
+| Run                                                                                                                         | Observed result                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [39054846497 — PR suite](https://github.com/Project-Wdrozeniowy/Project-Wdrozeniowy/actions/runs/39054846497)               | Success, 5 passed in 7.4s, exit 0, artifacts uploaded. Tests 39054846467 and Lint 39054846468 also pass at the same head.                                                                        |
+| [39055451049 — controlled failure](https://github.com/Project-Wdrozeniowy/Project-Wdrozeniowy/actions/runs/39055451049)     | workflow_dispatch on head 666ba667; failure, exactly 1 deliberately failing heading assertion, exit 1. Screenshot, trace and HTML report uploaded; owned containers, network and images removed. |
+| [39055714957 — positive after failure](https://github.com/Project-Wdrozeniowy/Project-Wdrozeniowy/actions/runs/39055714957) | workflow_dispatch on the same head 666ba667; success, 5 passed in 4.7s, exit 0, fresh stack and cleanup verified from downloaded artifacts.                                                      |
 
 The user selected strict mode (A). Before mutation the exact minimal action and
 branches were announced. Rulesets develop 14868458, main 14868413 and staging

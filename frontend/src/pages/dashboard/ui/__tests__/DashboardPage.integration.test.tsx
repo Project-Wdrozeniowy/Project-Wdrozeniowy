@@ -8,6 +8,8 @@ import { useState } from 'react';
 import DashboardPage from '@/pages/dashboard/ui/DashboardPage';
 import { apiClient } from '@/shared/api/client/api';
 import { toast } from '@/shared/lib/toast';
+import { downloadFile } from '@/shared/lib/downloadFile';
+import { blobText, parseCsv } from '@/test/csvParse';
 import { useStore } from '@/store';
 import {
   fakeAnalyticsServer,
@@ -29,6 +31,7 @@ vi.mock('react-router', async () =>
  * Only the network is faked, by stand-ins that answer as the analytics contract documents.
  */
 
+vi.mock('@/shared/lib/downloadFile', () => ({ downloadFile: vi.fn() }));
 vi.mock('@/shared/lib/toast', () => ({
   API_ERROR_TOAST_ID: 'api-error',
   toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -54,6 +57,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mock = new MockAdapter(axiosInstance);
   apiClient.clearCsrf();
+  // The category selector reads the forum's categories: without them it would add its own alert.
+  mock.onGet('/forum/categories').reply(200, []);
   useStore.setState({ isAuthenticated: true });
 });
 
@@ -106,7 +111,8 @@ describe('previous-period comparison', () => {
     expect(comments.getByRole('cell', { name: '0' })).toBeInTheDocument();
     expect(comments.getByRole('cell', { name: /\+5/ })).toBeInTheDocument();
     const mobile = within(region.getByRole('group', { name: 'Comparison values' }));
-    expect(mobile.getAllByText('Previous')).toHaveLength(2);
+    // Posts, comments and openings: one group each.
+    expect(mobile.getAllByText('Previous')).toHaveLength(3);
     expect(mobile.getByText('24')).toBeInTheDocument();
     expect(mobile.getByText('+29.2%')).toBeInTheDocument();
 
@@ -343,13 +349,13 @@ describe('what each card says about its figures', () => {
     await within(chart).findByRole('group', { name: /^Posts per day/ });
 
     expect(chart.querySelectorAll('rect[data-point="measured"]')).toHaveLength(
-      DEFAULT_ANALYTICS.activity('7d').days.length
+      DEFAULT_ANALYTICS.activity('7d', {}).days.length
     );
     expect(chart.querySelectorAll('circle[data-point]')).toHaveLength(0);
     await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
     await waitFor(() =>
       expect(chart.querySelectorAll('rect[data-point="measured"]')).toHaveLength(
-        DEFAULT_ANALYTICS.activity('30d').days.length
+        DEFAULT_ANALYTICS.activity('30d', {}).days.length
       )
     );
   });
@@ -407,7 +413,7 @@ describe('what each card says about its figures', () => {
     for (const period of ['7d', '30d'] as const) {
       if (period === '30d')
         await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
-      const { posts, comments } = DEFAULT_ANALYTICS.comparison(period);
+      const { posts, comments } = DEFAULT_ANALYTICS.comparison(period, {});
       await within(chart).findByText(
         new RegExp(`^${posts.current} public posts and ${comments.current} comments`)
       );
@@ -589,8 +595,8 @@ describe('category distribution integration', () => {
         await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
       const expected = DEFAULT_ANALYTICS.categories(period);
       await within(categories).findByText(`${expected.totalPosts} public posts`);
-      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.activity(period).totalPosts);
-      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.comparison(period).posts.current);
+      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.activity(period, {}).totalPosts);
+      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.comparison(period, {}).posts.current);
       const toggle = within(categories).getByRole('button', { name: 'Category data table' });
       if (toggle.getAttribute('aria-expanded') === 'false') await userEvent.click(toggle);
       const table = within(categories).getByRole('table');
@@ -619,5 +625,203 @@ describe('category distribution integration', () => {
     expect(await within(categories).findByRole('alert')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Hot this week' })).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('CSV export of the displayed tables (PWDRZ-192)', () => {
+  const activityCard = () => screen.getByRole('region', { name: 'Posts and comments by day' });
+  const categoryCard = () => screen.getByRole('region', { name: 'Posts by category' });
+  const activityButton = () =>
+    within(activityCard()).findByRole('button', { name: 'Download CSV of the daily activity' });
+  const categoryButton = () =>
+    within(categoryCard()).findByRole('button', { name: 'Download CSV of the posts by category' });
+
+  /** The last file the page offered: its name and the cells it holds. */
+  async function lastFile() {
+    const [blob, filename] = vi.mocked(downloadFile).mock.calls.at(-1)!;
+    return { filename, cells: parseCsv(await blobText(blob)), blob };
+  }
+
+  it('downloads the daily activity of the window, row by row as the table shows it', async () => {
+    fakeAnalyticsServer(mock);
+    renderPage();
+    const button = await activityButton();
+    await userEvent.click(within(activityCard()).getByRole('button', { name: 'Data table' }));
+    const shown = within(within(activityCard()).getByRole('table'))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getByRole('rowheader').textContent);
+
+    await userEvent.click(button);
+
+    const { filename, cells, blob } = await lastFile();
+    const week = DEFAULT_ANALYTICS.activity('7d', {});
+    expect(filename).toBe('orbita-activity-7d-all-2026-11-18.csv');
+    expect(blob.type).toBe('text/csv;charset=utf-8');
+    const [, ...rows] = cells;
+    expect(rows).toHaveLength(week.days.length);
+    expect(rows.map((row) => [row[5], row[6], row[7]])).toEqual(
+      week.days.map((day) => [day.date, String(day.posts), String(day.comments)])
+    );
+    // The same days, in the same order, as the rows on the page.
+    expect(
+      rows.map((row) =>
+        new Date(`${row[5]}T00:00:00Z`).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          timeZone: 'UTC',
+        })
+      )
+    ).toEqual(shown.map((text) => text!.replace(/ \(.*\)$/, '')));
+    for (const row of rows) {
+      expect([row[0], row[1], ...row.slice(2, 5)]).toEqual([
+        'Last 7 days',
+        'All categories',
+        week.windowStart,
+        week.windowEnd,
+        week.generatedAt,
+      ]);
+    }
+  });
+
+  it('exports the new selection when the window changes, from the new response', async () => {
+    fakeAnalyticsServer(mock);
+    renderPage();
+    await userEvent.click(await activityButton());
+    expect((await lastFile()).filename).toContain('-7d-');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
+    await userEvent.click(await activityButton());
+
+    const { filename, cells } = await lastFile();
+    const month = DEFAULT_ANALYTICS.activity('30d', {});
+    expect(filename).toBe('orbita-activity-30d-all-2026-11-18.csv');
+    expect(cells.slice(1)).toHaveLength(month.days.length);
+    expect(cells[1][0]).toBe('Last 30 days');
+    expect(cells[1][2]).toBe(month.windowStart);
+  });
+
+  it('can be used from the keyboard alone', async () => {
+    fakeAnalyticsServer(mock);
+    renderPage();
+    const button = await activityButton();
+
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+
+    expect(vi.mocked(downloadFile)).toHaveBeenCalledTimes(2);
+    expect(button).toHaveFocus();
+  });
+
+  it('downloads the category table, each row as the table shows it, with "No category" last', async () => {
+    fakeAnalyticsServer(mock);
+    renderPage();
+    await userEvent.click(await categoryButton());
+
+    const { filename, cells } = await lastFile();
+    const data = DEFAULT_ANALYTICS.categories('7d');
+    expect(filename).toBe('orbita-categories-7d-2026-11-18.csv');
+    const [, ...rows] = cells;
+    expect(rows.map((row) => [row[4], row[6]])).toEqual(
+      data.categories.map((row) => [row.category?.name ?? 'No category', String(row.posts)])
+    );
+    expect(rows.at(-1)![4]).toBe('No category');
+    await userEvent.click(
+      within(categoryCard()).getByRole('button', { name: 'Category data table' })
+    );
+    const table = within(within(categoryCard()).getByRole('table'));
+    for (const row of rows) {
+      expect(table.getByRole('rowheader', { name: row[4] }).parentElement).toHaveTextContent(
+        Number(row[6]).toLocaleString('en-US')
+      );
+    }
+  });
+
+  it('asks the server for nothing and sends nothing when it exports', async () => {
+    fakeAnalyticsServer(mock);
+    renderPage();
+    const button = await activityButton();
+    await categoryButton();
+    const before = mock.history.get.length;
+
+    await userEvent.click(button);
+    await userEvent.click(await categoryButton());
+
+    expect(mock.history.get).toHaveLength(before);
+    expect(mock.history.post).toHaveLength(0);
+    expect(mock.history.put).toHaveLength(0);
+  });
+
+  it('offers nothing to download while a table is loading or has failed, and does not invent data', async () => {
+    fakeAnalyticsServer(mock);
+    mock.onGet('/analytics/public/activity').reply(() => new Promise(() => {}));
+    mock.onGet('/analytics/public/categories').reply(500, { detail: 'PSQLException' });
+    renderPage();
+
+    expect(await within(categoryCard()).findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Download CSV/ })).toBeNull();
+    expect(downloadFile).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing to download for a response with no days: the chart says so, and no table is made up', async () => {
+    fakeAnalyticsServer(mock, {
+      activity: (period) => ({ ...DEFAULT_ANALYTICS.activity(period, {}), days: [] }),
+    });
+    renderPage();
+
+    expect(
+      await within(activityCard()).findByText('No public posts or comments in this window yet.')
+    ).toBeInTheDocument();
+    expect(
+      within(activityCard()).queryByRole('button', { name: /Download CSV/ })
+    ).not.toBeInTheDocument();
+    expect(downloadFile).not.toHaveBeenCalled();
+  });
+
+  it('cannot export figures that could not be refreshed, and says why, with the focus kept', async () => {
+    fakeAnalyticsServer(mock);
+    const { client } = renderPage();
+    const button = await activityButton();
+    const category = await categoryButton();
+
+    mock.resetHandlers();
+    mock.onGet('/analytics/public/activity').reply(500, { detail: 'PSQLException' });
+    mock.onGet('/analytics/public/categories').reply(500, { detail: 'PSQLException' });
+    await client.invalidateQueries({ queryKey: ['/analytics/public/activity'] });
+    await client.invalidateQueries({ queryKey: ['/analytics/public/categories'] });
+
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toHaveAccessibleDescription(/could not be refreshed/i);
+    expect(category).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(category);
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(downloadFile).not.toHaveBeenCalled();
+    expect(button).toHaveFocus();
+
+    // Once the answers are good again, the export is back, with the new figures.
+    mock.resetHandlers();
+    fakeAnalyticsServer(mock);
+    await userEvent.click(within(activityCard()).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
+    await userEvent.click(button);
+    expect(downloadFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot export figures while they are being refreshed', async () => {
+    fakeAnalyticsServer(mock);
+    const { client } = renderPage();
+    const button = await activityButton();
+
+    mock.resetHandlers();
+    mock.onGet('/analytics/public/activity').reply(() => new Promise(() => {}));
+    void client.invalidateQueries({ queryKey: ['/analytics/public/activity'] });
+
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toHaveAccessibleDescription(/being refreshed/i);
+    await userEvent.click(button);
+    expect(downloadFile).not.toHaveBeenCalled();
   });
 });

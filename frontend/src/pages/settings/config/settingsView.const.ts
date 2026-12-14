@@ -23,8 +23,8 @@ export const SETTINGS_UNAVAILABLE_LABEL = 'Not available yet';
  *
  * When one exists: make its entry `available`, give it a form that shares `ProfileForm`'s
  * validation, save path and cache where it edits the profile, and drop its note here. The privacy
- * section (PWDRZ-211) holds the analytics summary visibility and a link to "My data and privacy";
- * a link to the public profile (PWDRZ-189/212) waits for that page.
+ * section (PWDRZ-211) holds the analytics summary visibility, with links to "My data and privacy"
+ * and to the public profile.
  */
 export const SETTINGS_SECTIONS = [
   { id: 'profile', label: 'Profile', available: true },
@@ -43,6 +43,7 @@ export type OpenSettingsSectionId = OpenSettingsSection['id'];
 export const DEFAULT_SETTINGS_SECTION: OpenSettingsSectionId = 'profile';
 
 export const PROFILE_SECTION_TITLE = 'Profile information';
+export const PUBLIC_PROFILE_LINK_LABEL = 'View your public profile';
 export const ACCOUNT_SECTION_TITLE = 'Account settings';
 export const PROFILE_SECTION_FIELDS: readonly ProfileField[] = ['displayName', 'avatarUrl', 'bio'];
 export const ACCOUNT_SECTION_FIELDS: readonly ProfileField[] = ['email'];

@@ -105,17 +105,17 @@ test('the profile sections: Activity has content, the others are not available, 
 
   await sections.getByRole('link', { name: 'Activity', exact: true }).click();
   await expect(page).toHaveURL(/\/profile\?tab=activity$/);
-  const activity = page.getByRole('region', { name: 'Your activity' });
-  await expect(activity.getByText(/over time is not available yet/)).toBeVisible();
-  await expect(activity.getByText('Posts', { exact: true })).toBeVisible();
+  // The chart and the totals have their own spec (profile-activity.spec.ts).
+  await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'All-time totals' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Your activity' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible();
 
   // The sidebar has a Settings link too: this one is the profile's own.
   await page.getByRole('main').getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/profile$/);
   await page.goBack();
-  await expect(page.getByRole('region', { name: 'Your activity' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible();
   await sections.getByRole('link', { name: 'Posts', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByText('You have not published a post yet.')).toBeVisible();

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
 import type { LoadPhase } from '@/shared/lib/loadPhase';
 import ChoiceSwitch from '@/shared/ui/ChoiceSwitch';
+import DividedCard from '@/shared/ui/DividedCard';
 import PanelError from '@/shared/ui/PanelError';
 import { PANEL_ERROR_TEXT } from '@/shared/ui/panelError.const';
 import {
@@ -14,6 +15,8 @@ import {
   TABLE_TOGGLE_LABEL,
   UTC_NOTE,
   type ChartKind,
+  type LegendStyle,
+  type TableDateStyle,
 } from '@/widgets/activity-chart/config/activityChart.const';
 import {
   chartSummary,
@@ -27,6 +30,7 @@ import {
 import ActivityChartSkeleton from './ActivityChartSkeleton';
 import ActivityGraph from './ActivityGraph';
 import ActivityLegend from './ActivityLegend';
+import ActivityMarksLegend from './ActivityMarksLegend';
 import ActivityTable from './ActivityTable';
 
 interface ActivityChartProps {
@@ -67,6 +71,21 @@ interface ActivityChartProps {
   actions?: ReactNode;
   /** Inside a card of the screen: no frame or padding of its own, and a smaller heading. */
   embedded?: boolean;
+  /** What the screen adds beside the table's toggle, such as a download. Shown only with a table. */
+  tableActions?: ReactNode;
+  /** A small mark next to the heading, such as who can see the card. */
+  badge?: ReactNode;
+  /** Controls the screen owns, shown in the row of the metric switch, before it. */
+  controls?: ReactNode;
+  /** The heading and description are set apart from the content by a rule (a frame of its own, so `embedded` does not apply). */
+  divided?: boolean;
+  /** How the table writes a day: `long` ("Nov 17, 2026", the default) or `iso` ("2026-11-17"). */
+  tableDateStyle?: TableDateStyle;
+  /**
+   * `metric` (the default): the metric's swatch and name, as in the dashboard frames. `marks`: one
+   * entry for each kind of mark drawn, as in the profile frames.
+   */
+  legend?: LegendStyle;
 }
 
 /**
@@ -91,6 +110,12 @@ export default function ActivityChart({
   meta,
   actions,
   embedded = false,
+  tableActions,
+  badge,
+  controls,
+  divided = false,
+  tableDateStyle = 'long',
+  legend = 'metric',
   pointLinks,
   tableOpen: controlledTableOpen,
   onTableOpenChange,
@@ -142,28 +167,69 @@ export default function ActivityChart({
           missingText={MISSING_VALUE_TEXT}
           pointLinks={pointLinks}
         />
-        <ActivityLegend
-          metric={metric}
-          hasMissing={someMissing}
-          hasPartial={hasPartialDay(metric.points)}
-          color={metric.color ?? DEFAULT_CHART_COLOR}
-        />
+        {legend === 'marks' ? (
+          <ActivityMarksLegend metric={metric} color={metric.color ?? DEFAULT_CHART_COLOR} />
+        ) : (
+          <ActivityLegend
+            metric={metric}
+            hasMissing={someMissing}
+            hasPartial={hasPartialDay(metric.points)}
+            color={metric.color ?? DEFAULT_CHART_COLOR}
+          />
+        )}
         <p className="text-xs text-fg-subtle">{UTC_NOTE}</p>
-        <button
-          type="button"
-          onClick={() =>
-            onTableOpenChange ? onTableOpenChange(!tableOpen) : setLocalTableOpen(!tableOpen)
-          }
-          aria-expanded={tableOpen}
-          aria-controls={tableId}
-          className="self-start rounded border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-blue-500"
-        >
-          {TABLE_TOGGLE_LABEL}
-        </button>
+        <div className="flex flex-wrap items-start gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              onTableOpenChange ? onTableOpenChange(!tableOpen) : setLocalTableOpen(!tableOpen)
+            }
+            aria-expanded={tableOpen}
+            aria-controls={tableId}
+            className="rounded border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            {TABLE_TOGGLE_LABEL}
+          </button>
+          {tableActions}
+        </div>
         <div id={tableId} hidden={!tableOpen}>
-          <ActivityTable metric={metric} title={tableTitle} pointLinks={pointLinks} />
+          <ActivityTable
+            metric={metric}
+            title={tableTitle}
+            pointLinks={pointLinks}
+            dateStyle={tableDateStyle}
+          />
         </div>
       </>
+    );
+  }
+
+  const switches = (controls || metrics.length > 1) && (
+    <div className="flex flex-wrap items-start gap-3">
+      {controls}
+      {metrics.length > 1 && (
+        <ChoiceSwitch
+          legend={METRIC_GROUP_LABEL}
+          options={metrics.map((candidate) => ({ id: candidate.id, label: candidate.name }))}
+          value={metric?.id ?? ''}
+          onChange={onMetricChange}
+        />
+      )}
+    </div>
+  );
+
+  if (divided) {
+    return (
+      <DividedCard
+        headingId={headingId}
+        title={title}
+        badge={badge}
+        description={description}
+        actions={actions}
+      >
+        {switches}
+        {body}
+      </DividedCard>
     );
   }
 
@@ -178,24 +244,20 @@ export default function ActivityChart({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Heading
-            id={headingId}
-            className={cn('text-fg font-semibold', embedded ? 'text-base' : 'text-xl')}
-          >
-            {title}
-          </Heading>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Heading
+              id={headingId}
+              className={cn('text-fg font-semibold', embedded ? 'text-base' : 'text-xl')}
+            >
+              {title}
+            </Heading>
+            {badge}
+          </div>
           {description && <p className="text-fg-subtle text-sm mt-1">{description}</p>}
         </div>
         {actions}
       </div>
-      {metrics.length > 1 && (
-        <ChoiceSwitch
-          legend={METRIC_GROUP_LABEL}
-          options={metrics.map((candidate) => ({ id: candidate.id, label: candidate.name }))}
-          value={metric?.id ?? ''}
-          onChange={onMetricChange}
-        />
-      )}
+      {switches}
       {body}
     </section>
   );

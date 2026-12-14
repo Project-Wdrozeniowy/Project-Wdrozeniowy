@@ -1,14 +1,18 @@
 import { useId, useState } from 'react';
 import {
   CATEGORY_CHART_TITLE,
+  CSV_CATEGORY_CONTEXT,
   NO_CATEGORY_POSTS_TEXT,
 } from '@/pages/dashboard/config/dashboard.const';
+import { categoryCsv, exportBlockedReason } from '@/pages/dashboard/lib/csvExport';
 import { categorySeries, countLabel } from '@/pages/dashboard/lib/dashboardView';
 import {
   ANALYTICS_PERIOD_LABELS,
   type AnalyticsPeriod,
 } from '@/shared/api/analytics/analytics.const';
 import { usePublicCategoryDistribution } from '@/shared/api/analytics/usePublicCategoryDistribution';
+import CsvDownloadButton from '@/shared/ui/CsvDownloadButton';
+import PlatformWideNote from './PlatformWideNote';
 import QueryState from '@/shared/ui/QueryState';
 import RefreshFailedNotice from './RefreshFailedNotice';
 import WindowMeta from './WindowMeta';
@@ -20,6 +24,8 @@ import { categoryPublicationsHref } from '@/features/publication-drilldown';
 
 interface CategoryDistributionCardProps {
   period: AnalyticsPeriod;
+  /** A category is selected on the page: this block still covers all of them, and says so. */
+  scopeFiltered?: boolean;
   tableOpen?: boolean;
   onTableOpenChange?: (open: boolean) => void;
 }
@@ -27,6 +33,7 @@ interface CategoryDistributionCardProps {
 /** The displayed response owns the count, identity and exact window of every destination. */
 export default function CategoryDistributionCard({
   period,
+  scopeFiltered = false,
   tableOpen: controlledTableOpen,
   onTableOpenChange,
 }: CategoryDistributionCardProps) {
@@ -52,6 +59,7 @@ export default function CategoryDistributionCard({
 
   return (
     <ChartCard title={CATEGORY_CHART_TITLE}>
+      {scopeFiltered && <PlatformWideNote />}
       <QueryState query={query} skeleton={<ChartSkeleton />}>
         {data && (
           <>
@@ -82,17 +90,24 @@ export default function CategoryDistributionCard({
               Share is of all public posts in this window. Rounded percentages may not add up to
               100%.
             </p>
-            <button
-              type="button"
-              aria-expanded={tableOpen}
-              aria-controls={tableId}
-              onClick={() =>
-                onTableOpenChange ? onTableOpenChange(!tableOpen) : setLocalTableOpen(!tableOpen)
-              }
-              className="self-start rounded border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-blue-500"
-            >
-              Category data table
-            </button>
+            <div className="flex flex-wrap items-start gap-3">
+              <button
+                type="button"
+                aria-expanded={tableOpen}
+                aria-controls={tableId}
+                onClick={() =>
+                  onTableOpenChange ? onTableOpenChange(!tableOpen) : setLocalTableOpen(!tableOpen)
+                }
+                className="rounded border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-blue-500"
+              >
+                Category data table
+              </button>
+              <CsvDownloadButton
+                context={CSV_CATEGORY_CONTEXT}
+                build={() => categoryCsv(data)}
+                unavailableReason={exportBlockedReason(query)}
+              />
+            </div>
             <div id={tableId} hidden={!tableOpen}>
               <CategoryDistributionTable rows={rows} title={title} destinations={destinations} />
             </div>

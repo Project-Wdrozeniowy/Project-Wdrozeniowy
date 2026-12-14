@@ -7,26 +7,26 @@ preserves the original comparison and route-organization evidence.
 
 ## Ownership
 
-| Location                                       | Responsibility                                                                         |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `src/main.tsx`                                 | Configure CSP-compatible validation, import global styles and mount App                |
-| `app/App.tsx`                                  | Render RouterProvider with the browser router                                          |
-| `app/router/router.ts`                         | Create one browser router outside component rendering                                  |
-| `app/router/routes.tsx`                        | URL matching, lazy page imports and nested layout/guard composition                    |
-| `app/router/RouteErrorBoundary.tsx`            | Global navigation/not-found error UI                                                   |
-| `app/router/guards/`                           | Existing UI session/role guards and session loader                                     |
-| `app/layouts/`                                 | Root provider/scroll/focus composition, auth frame, header/sidebar frame               |
-| `app/providers/`, `app/config/`, `app/styles/` | Application-wide providers, validation setup and CSS                                   |
-| `pages/<screen>/`                              | Screen composition and screen-private UI, helpers and display constants                |
-| `widgets/post-feed/`                           | Reused post cards, view mapping and feed error/loading presentation                    |
-| `widgets/activity-chart/`                      | Reusable daily-count chart with a matching table, metric choice and load/error states  |
-| `widgets/header/`, `widgets/sidebar/`          | Existing reusable site regions                                                         |
-| `features/`                                    | Existing sign-in/up, profile/password editing, publishing, comments and voting actions |
-| `shared/api/`, `shared/auth/`                  | Existing API/Query/Orval and memory-token/session infrastructure                       |
-| `shared/ui/`                                   | Reusable presentation, including the profile-load error used by profile and settings   |
+| Location                                       | Responsibility                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/main.tsx`                                 | Configure CSP-compatible validation, import global styles and mount App                           |
+| `app/App.tsx`                                  | Render RouterProvider with the browser router                                                     |
+| `app/router/router.ts`                         | Create one browser router outside component rendering                                             |
+| `app/router/routes.tsx`                        | URL matching, lazy page imports and nested layout/guard composition                               |
+| `app/router/RouteErrorBoundary.tsx`            | Global navigation/not-found error UI                                                              |
+| `app/router/guards/`                           | Existing UI session/role guards and session loader                                                |
+| `app/layouts/`                                 | Root provider/scroll/focus composition, auth frame, header/sidebar frame                          |
+| `app/providers/`, `app/config/`, `app/styles/` | Application-wide providers, validation setup and CSS                                              |
+| `pages/<screen>/`                              | Screen composition and screen-private UI, helpers and display constants                           |
+| `widgets/post-feed/`                           | Reused post cards, view mapping and feed error/loading presentation                               |
+| `widgets/activity-chart/`                      | Reusable daily-count chart with a matching table, metric choice and load/error states             |
+| `widgets/header/`, `widgets/sidebar/`          | Existing reusable site regions                                                                    |
+| `features/`                                    | Existing sign-in/up, profile/password editing, publishing, comments, voting and subscribe actions |
+| `shared/api/`, `shared/auth/`                  | Existing API/Query/Orval and memory-token/session infrastructure                                  |
+| `shared/ui/`                                   | Reusable presentation, including the profile-load error used by profile and settings              |
 
 Page slices are forum, post, search, login, register, dashboard, profile,
-settings, notifications and admin. The post page shows the real post
+subscriptions, author, settings, notifications and admin. The post page shows the real post
 (`GET /forum/posts/{slug}`) with its comments below it, and the feed links to it; opening a post
 records no "opening" (that has its own rules, PWDRZ-186). The notification
 page is reached from the header bell, which shows the unread count of the notification API;
@@ -315,12 +315,41 @@ menu and the sidebar card show the same name.
 - **Comments** (PWDRZ-214) lists the owner's visible comments from `GET /users/me/comments`, newest
   first, 10 per page (`useOwnComments`, keyed by the account). An available destination links to
   `/forum/{slug}#comment-{id}`; otherwise the row says why and names nothing of the post. Creating
-  and deleting a comment refresh the list and the comment totals. Editing is PWDRZ-193's.
+  and deleting a comment refresh the list and the comment totals. Editing (PWDRZ-193) happens in the
+  thread only, and refreshes this list because it shows the text.
 - **A link to one comment** (`#comment-{id}`, `shared/lib/commentAnchor.ts`): the thread is paged,
   oldest first, and the API cannot say which page holds a comment, so `CommentSection` loads pages
   until it finds it, then marks, focuses and scrolls to it. A deleted or missing one is said so.
-- **Activity** shows the user's totals from `/analytics/me`. The chart over time is PWDRZ-153's; its
-  data is the user's own per-day series, `/analytics/me/activity` (PWDRZ-209).
+- **Activity** (PWDRZ-153) has two cards that read different endpoints and fail on their own. Where
+  a screen is not in Figma, the ticket's frames (Profile / Activity, desktop 1440 and mobile 390/320,
+  light theme) are the reference.
+  - **Daily activity** ("Only you") draws the owner's own posts and comments per UTC day from
+    `GET /analytics/me/activity?period=7d|30d` (PWDRZ-209; `useMyActivityTrend`, one cache entry per
+    window, nothing requested for a guest, the cache cleared at sign-out with the rest). It reuses the
+    activity-chart widget (a bar per day, the table of the same days written `YYYY-MM-DD`, the
+    marks legend). The window, the metric and the open table live in the address
+    (`?tab=activity&period=30d&metric=comments&activityTable=1`; an unknown value is the week and
+    posts), so a reload and a shared link show the same view.
+  - **Counts as the API gives them:** a measured quiet day is `0`; a day before the account's
+    history (`collectedFrom`) has no value and is "Not measured" in the chart, the table and the text
+    alternative, with the note "Your history starts on ... UTC. Earlier days are not zero." The last
+    day is today and is marked partial; the window line ("Nov 20 – Nov 26, 2026 · UTC. Today is
+    partial, counted up to 14:30 UTC.") is built from the response's window (its end is exclusive) and
+    read time. "Posts/Comments in this period" are the response's `postsInWindow` and
+    `commentsInWindow`, not a sum of the drawn days. No six-month history is invented, and the
+    series is the owner's whatever their public-summary setting says (PWDRZ-210/212 own that).
+  - **States:** two skeletons while loading; a window with only zeros keeps the chart and says
+    "No posts recorded in this period."; a failed load is a fixed message with a retry (never the
+    server's text); a failed refresh keeps the figures with "We could not refresh your activity..."
+    and a retry.
+  - **All-time totals** (PWDRZ-145, `GET /analytics/me`) are not the window's: posts, comments,
+    upvotes and downvotes received, votes cast and the last activity date. While this section is
+    open the profile card hides its own copy of the vote totals, so a failure is shown once.
+  - **Gateway-backed check:** `e2e/tests/profile-activity.spec.ts` compares the page with the API's
+    own answer for both windows (payload attached as `own-activity-7d.json`), covers a deleted
+    comment, another account and sign-out, failures, narrow screens in both themes and the keyboard.
+    The real stack cannot back-date posts, so multi-day shapes are checked in the component tests
+    with the contract's own example; the e2e account is new, so its earlier days are "Not measured".
 - **Left out of the design on purpose:** karma, badges, recent activity, followers, location, website
   and Follow. There is no data for them, and the numbers would be invented. The profile card shows
   the real vote totals (upvotes received, downvotes received, votes cast) instead. Reviewers should
@@ -421,7 +450,7 @@ whole width with no sidebar, as in the design: a route says so with `handle: { w
   off. When it is on, the preview is the real public summary; when it is off, the cached public
   summary of the account is removed from the application as the change is observed. Copies a
   visitor already made cannot be recalled, and the text says so. The section links to "My data and
-  privacy" (PWDRZ-218); a link to the public profile waits for that page (PWDRZ-189/212).
+  privacy" (PWDRZ-218) and to the public profile (PWDRZ-189).
 - **Not available yet:** Notifications, Appearance and Content are shown, cannot be opened,
   and are never sent to `PATCH /users/me`; Delete account has no working button. Location, website,
   e-mail preferences and upload have no API. The dependency of each is written in
@@ -442,8 +471,8 @@ the items of the storage dialog, so the two cannot disagree. It is not a privacy
 no compliance claim.
 
 A signed-in user also sees their own values, keyed by account: the profile (`GET /users/me`), the
-totals (`GET /analytics/me`), followed posts (`GET /users/me/subscriptions`, listed here because
-there is no page for them), the analytics visibility and the two optional storage choices. Each
+totals (`GET /analytics/me`), the ten most recent followed posts (with a link to
+`/subscriptions`, PWDRZ-188), the analytics visibility and the two optional storage choices. Each
 section loads and fails on its own. Editing stays in the settings and the storage dialog. A guest
 causes no private request. It is linked from the main footer, registration (new tab), the profile card
 and the Privacy settings.
@@ -651,8 +680,9 @@ or matching returned post. For an unlisted/missing category, display the source 
 does not block the feed or toast server text. The active filter says the actual UTC bounds and
 current-visibility semantics; empty results do not claim the platform has no posts.
 
-Dashboard settings live in its URL: `period=7d|30d`, `metric=posts|comments`, `activityTable=1` and
-`categoryTable=1` (0/missing closes a table). Defaults are 7d/posts/closed. Setting changes replace
+Dashboard settings live in its URL: `period=7d|30d`, `metric=posts|comments|openings`, the category
+selection `categoryId=<id>` or `uncategorized=true` (PWDRZ-208), `activityTable=1` and `categoryTable=1`
+(0/missing closes a table). Defaults are 7d/posts/all categories/closed. Setting changes replace
 the history entry with `preventScrollReset`; publication links push a new entry. Reload, copied
 dashboard URLs and Back restore the settings. RootLayout still owns ordinary scroll restoration;
 `useDashboardScroll` completes a POP/reload restore when initial loading placeholders have cleared
@@ -808,6 +838,210 @@ own.
 - The account is part of the query key, and earlier values stay on screen while another page or
   window loads only for the same account. Their labels follow the window of the data, not the switch.
 - `/forum/<slug>#insights` opens the post with its analytics shown.
+
+## Discussion subscriptions (PWDRZ-188)
+
+A member follows a discussion to be told about new comments (the API is PWDRZ-109: `PUT` and
+`DELETE /forum/posts/{slug}/subscription`, both 204 and idempotent, and `GET /users/me/subscriptions`).
+There is no Figma frame for it: the controls reuse the action-row button, the post card and the
+profile tabs, and the reviewer confirms that as an approved deviation.
+
+- **Post page:** "Subscribe" / "Subscribed" in the action row (`features/post-subscription`,
+  `SubscribeButton`). The state is in the visible name, so no pressed state is spoken twice, and a
+  persistent status says what the server accepted. A guest is sent to `/login` and nothing is sent.
+  The button is disabled until the session is restored. While a request runs it looks busy but keeps
+  the keyboard focus, and a second click sends nothing (`subscriptionMutationKey(slug)`, asked of the
+  cache at the click, as voting does).
+- **Server-confirmed:** `useSetSubscription` writes `subscribed` into the cached post, and for an
+  unsubscribe removes the row (and lowers the total) from every cached list, only after the server
+  accepted it. A 404 says "no longer available" and reloads the post and the lists; a 401 says nothing
+  (the API client is sending the user to sign in); anything else is a fixed message, never the
+  server's text. The state after a reload is whatever the server answers.
+- **Own list:** the profile tab "Subscriptions" (`?tab=subscriptions`) shows the 10 most recent, with the
+  count and "View all subscriptions", which leads to `/subscriptions` (a signed-in route): 20 at a
+  time with "Load more", and a way back. Both use `widgets/post-feed` `SubscriptionList`: post cards
+  with an "Unsubscribe from {title}" action, loading, empty ("Browse discussions"), failed and
+  refresh-failed states, each post once, and the focus goes to the list when a row leaves.
+- **Private by construction:** the list key carries the account and the page size
+  (`useMySubscriptions`), nothing is asked before the account is known, the list is read again when
+  it is opened (a post can become unavailable: the API leaves such posts out), and the cache is
+  cleared at sign-out with the rest.
+- **Notifications:** a real comment on a followed post is stored by the backend as `COMMENT_ON_POST`
+  for each subscriber except its author; the notification center already shows it and leads to the
+  post. No WebSocket is needed: the REST list has it.
+- **Gateway-backed check:** `e2e/tests/post-subscriptions.spec.ts` covers the guest, keyboard
+  subscribe, reload, repeats, the profile section (10) and the page (22 in two pages), unsubscribe,
+  another account, a real comment reaching the follower's REST notifications (and nobody else's),
+  an unavailable post, a failing gateway and narrow screens. The payloads are attached.
+
+## Public author profile (PWDRZ-189)
+
+`/users/:username` is the public page of an author, open to everyone, a guest included. It reads
+the public profile (`GET /users/{username}`, `usePublicAuthor`) and the author's published posts
+(`GET /forum/posts?author=`). Editing stays where it was: the own profile (`/profile`, PWDRZ-60) and
+the settings (PWDRZ-108). There is no Figma frame for it apart from the profile frame, so the page
+is the card and the Posts section of the own profile; the reviewer confirms that.
+
+- **Public fields only:** `ProfileHeaderCard` (`shared/ui`, shared with the own profile) reads avatar,
+  name, @username, role, joined month, the two counts and the bio, and nothing else: the contract
+  carries no email, and the account status is never shown. The tabs of the own profile (comments,
+  saved, activity, subscriptions) are not here: there is no API for another user's comments, and
+  the rest is private. The public analytics summary is PWDRZ-212's.
+- **Posts:** `AuthorPostList` (`widgets/post-feed`, shared with the own profile) lists the published
+  posts, newest first, 10 at a time with "Load more", each post once, with loading, empty, failed and
+  refresh-failed states in the words of the screen. It asks for posts by the username the API
+  answered, never before the profile is known.
+- **A missing user and an inactive account look the same:** a 404, and a profile whose `status` is
+  BANNED or DEACTIVATED, both show "This profile is not available", with no data and no posts
+  requested, so the page never tells which one it is. Any other failure is a fixed message with a
+  retry (never the server's text).
+- **The own username** shows the same read-only view with "This is how others see your profile." and
+  a link to `/profile`; it has no editor.
+- **Links** (`authorHref`, one encoded path segment): the "Users" results of the search, the author
+  name on the post page and on every post card. The name is a link by the username, not by the
+  display name. Comment authors and the `@username` in the search's post results are not linked yet.
+- **Gateway-backed check:** `e2e/tests/author-profile.spec.ts` covers a guest reaching an author from
+  the search by keyboard, from a post and from a card; the public fields against the API; 12 posts in
+  two pages without the draft; Back, direct URL and reload; a missing user; no posts; a failing
+  gateway; the own username; another member; and narrow screens in both themes. A banned or
+  deactivated account cannot be made through the API, so that case is covered by the component tests.
+
+## CSV export of the dashboard tables (PWDRZ-192)
+
+The two tables of the public dashboard, the daily activity and the posts by category, can be
+downloaded as CSV. The file is made in the browser from the response the table shows: no new
+endpoint, no request, and nothing that is not displayed (no raw events, no reader or author data).
+There is no Figma frame for the control (PWDRZ-220 is not in the file yet): it is an outline button
+like "Data table", beside it, and the design review confirms that as an approved deviation.
+
+- **Where:** `CsvDownloadButton` (`shared/ui`) in each card, next to its table toggle (the chart
+  widget has a `tableActions` slot for it). It exists only where there is a table: while a card is
+  loading, has failed, or has no days, there is no control, so no file can be made from nothing.
+- **Not while the figures are unsettled:** during a refresh, and after a failed refresh (the table
+  then shows the old figures), the button stays focusable with `aria-disabled` and a visible reason it
+  is described by, and a press does nothing (`exportBlockedReason`). The file is built at the press,
+  from what is on screen then, so it can never be older than the page. A press says "Download
+  started: <file>" in a status. A change of window loads that window and exports it.
+- **The activity file** has one row per UTC day of the response, in its order, with the posts the
+  figures cover ("Category selection": All categories, Category: <name> or Uncategorized, PWDRZ-208),
+  Posts, Comments and Openings (the page shows one at a time; the file has all three from the same
+  response; a day before openings were collected says "Not measured", never 0) and a day status: the
+  last day is "Partial (counted up to the read time)". **The category file** has one row per table row,
+  "No category" last, with the slug and the share as a fraction (0 to 1); a share the API does not
+  give stays "Not applicable", never 0. Every row repeats Period, Window start (UTC), Window end (UTC,
+  exclusive) and Read at (UTC) as the response writes them, so a row stands alone and there are no
+  comment lines for a parser to trip on. Dates are ISO days, which a spreadsheet reads as dates. The
+  file name is `orbita-activity-7d-all-2026-11-18.csv` (the posts it covers, from the response: `all`,
+  `category-<id>` or `uncategorized`, so two selections of one day never share a name) /
+  `orbita-categories-30d-...csv`.
+- **Format** (`shared/lib/csv.ts`): UTF-8 with a byte order mark (so a spreadsheet reads accents and
+  scripts right), CRLF line ends, every text quoted with its quotes doubled, numbers as they are. A
+  text that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe, so a
+  category named `=HYPERLINK(...)` is shown as text and never run; numbers (also negative ones) are
+  not touched. `downloadFile` offers the Blob through a temporary link and frees its address.
+- **Filters and metrics of PWDRZ-208:** the builders take the response, so when the dashboard shows
+  another filter or metric the file follows it by the same route: pass the displayed response.
+- **Gateway-backed check:** `e2e/tests/dashboard-csv-export.spec.ts` downloads both files by keyboard,
+  reads them back as a spreadsheet would (BOM, columns, rows, sums) and compares them with the page's
+  own answers and with the rows on screen, for both windows; it checks that exporting sends no
+  request, that nothing is offered while a table is loading or has failed, and the layout at 320, 390
+  and 1280 px in both themes. Special characters and formula protection are proved in the unit tests
+  with a real CSV reader, because the managed database has no category with such a name.
+
+## Editing an own comment (PWDRZ-193)
+
+A member corrects their own comment in its thread (`PATCH /forum/comments/{id}`, body `{content}`).
+There is no Figma frame for it: the editor reuses the look of the comment form, and the design
+review confirms that as an approved deviation.
+
+- **Who and when:** `canEditComment`: only the author, only a visible comment, never on a locked post.
+  The server also lets staff edit another's comment and refuses everyone but staff on a locked post;
+  the page offers neither (a moderator edits nothing here; a locked post has no Edit, and a post that
+  locks while the page is open ends in the 403 message). A guest, another member and a deleted
+  comment have no Edit.
+- **The editor** (`CommentEditForm`) replaces the text in place, on the original, with the focus in
+  the box at the end of the text, a label for assistive technology, the 10,000-character limit, Save
+  and Cancel. The other actions of that comment are hidden while it is open; a reply form of the same
+  comment stays independent. **Save** is for a changed, non-blank text (compared trimmed, as the
+  server strips it). While it saves, Save looks busy but keeps the keyboard focus and a second press
+  sends nothing. **Cancel** drops the changes; opening again starts from the saved text. Escape does
+  nothing, so typed text is never lost by accident. After Save or Cancel the focus goes back to that
+  comment's Edit button.
+- **Position:** the server's answer is written into the loaded thread in place (`replaceEdited`): only
+  the text and the update time are taken, so the comment keeps its place, replies, votes and author, and
+  the thread is not read again. Only the profile's own comments list is marked old, because it shows the
+  text; an edit changes no count, so the totals, the post and the analytics are left alone.
+- **Failures** (`editErrorMessage`): the typed text and the open editor stay, with the message under the
+  box tied to it (`aria-invalid`, `aria-describedby`, an alert). A 400 shows what the server says about
+  the text; a 403 says the comment can no longer be edited; a 404 says it is gone and the thread (and the
+  own list) is read again, which then shows it deleted; a 401 says the session has ended and that the user can sign in again to save, with the text kept (the
+  API client may send the user to sign in, but when it does not, a silent form would be worse); a server or
+  network failure gets a fixed message, never its text, and the API client's own toast, which prints the
+  server's detail, is off for this call. A 404 also says so in a toast, because the editor goes with the
+  comment and its message with it.
+- **No side effects:** an edit creates no comment, no notification and no opening: the only request is
+  the PATCH (the e2e watches every write).
+- **Gateway-backed check:** `e2e/tests/comment-edit.spec.ts` edits by keyboard (Enter on Edit, Tab to
+  Save), checks the PATCH body, the in-place result, the focus, that nothing but the PATCH is sent, that
+  the follower's REST notifications, the comment count and the view count do not change, and that the
+  saved text and the replies are in the same place after a reload; a cancel; a failing gateway; another
+  member (also refused with 403 by the API) and a deleted comment (404); a guest; and narrow screens in
+  both themes. A locked post cannot be made without a moderator account, so that rule is proved in the
+  component tests.
+
+## Dashboard: category selection and openings (PWDRZ-208)
+
+The dashboard reads the public analytics for all categories, for one category, or for the posts
+without a category, and adds the intentional openings of public posts. It extends the existing
+dashboard and its URL (PWDRZ-173/174/179/181/185/192); there is no second analytics screen. The
+category selector and the openings metric have no Figma frame (PWDRZ-220 does not draw them): a
+native select beside the window choice and a third metric in the existing switch, as an approved
+deviation for the design review.
+
+- **Selection in the address** (`parseDashboardFilters`): `period`, `metric` and `categoryId` or
+  `uncategorized=true`, the names the API and the forum's publication filter use, so a reload, a
+  copied link and Back from a list the figures opened show the same view. A change **replaces** the
+  history entry (as the window and metric did before): Back leaves for where the reader came from
+  instead of stepping through every choice. An address that makes no sense (both a category and
+  uncategorized, a category that is not a positive whole number, two values) shows all categories and
+  says so; a category the list of categories does not have (`resolveScope`) does too. The category of
+  an address is checked against the list first: nothing is asked for it before the list has loaded, so
+  the API never answers 404 for a category the page then drops; if the list itself cannot be loaded,
+  the selection stays and the API decides.
+- **What follows the selection:** the daily chart and its table, the key figures, the comparison table
+  with its exact windows, and the dashboard's own "Community activity" summary (the same card on other
+  pages stays platform-wide). Each says what it covers ("All categories", "Category: Gaming",
+  "Uncategorized"), and the chart's name for assistive technology includes it. The category shares and
+  the most active posts have no category filter in their contract: they stay platform-wide and say
+  "Not filtered by category: this block covers all categories." whenever a category is selected.
+- **Openings and their coverage:** each day has `openings`, `null` (not collected yet, "Not measured")
+  or a count (a measured quiet day is `0`); the note says since when they are counted and that earlier
+  days are not zero. In the comparison a window is FULL, PARTIAL or NONE: only two fully covered windows
+  are compared (value, change, percentage; a real 0 baseline shows the change and no percentage, as for
+  posts and comments). Anything else shows the counts that exist ("counted from <day> UTC") and says
+  "Not comparable"; a window with no collection is "Not collected", never 0. `openingsComparison`
+  decides, from the coverage and the server's flag together, so no change is ever shown that the contract
+  does not give. Counts of openings are never links: they are not posts, and nobody is named.
+- **Drilldown (PWDRZ-185):** the day links of the Posts metric carry the selected category
+  (`dayPublicationsHref(date, scope)`), so the forum list matches the day and the category; their name
+  says so ("Open 10 posts in Science on Nov 17, 2026, UTC"). The chart states what the figures count: the
+  records that are public now, by each post's current category, so hiding or moving a post changes past
+  figures.
+- **Narrow screens and keyboard:** the select is a native control that follows the window choice in
+  the tab order and takes the phone's own picker; the comparison has its cards for narrow screens with
+  the same openings values; the complete numeric table of the chart can be opened at every width.
+- **Failures and transitions:** a failed block shows its fixed message and no figure; while another
+  selection loads, the figures of the previous one are not shown as if they were its own; a failure of
+  the category list is the selector's own message with a retry, and keeps a selection from a link.
+- **CSV (PWDRZ-192):** the activity file names the selection and has the Openings column.
+- **Gateway-backed check:** `e2e/tests/dashboard-category-openings.spec.ts` makes real posts in two
+  categories, comments and real openings through the API, then compares the page with the API's own
+  answers for the same selection: key figures, comparison, chart table, the openings and their coverage,
+  reload, the day link and Back, an unknown or invalid address, the posts without a category, the
+  keyboard and 320/390/1280 px in both themes, and the downloaded file. The managed stack collects
+  openings from its own start, so the windows there are PARTIAL or NONE: the "Not comparable" and "Not
+  collected" states are the real ones; fully covered comparisons and a real zero baseline are proved in
+  the component tests with the contract's own cases.
 
 ## Previous-period comparison (PWDRZ-181)
 

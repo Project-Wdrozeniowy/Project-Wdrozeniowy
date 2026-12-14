@@ -4,11 +4,14 @@ import {
   ACCOUNT_LABELS,
   ACCOUNT_LINKS,
   ACCOUNT_TITLE,
+  PUBLIC_PROFILE_LINK_LABEL,
   VALUE_NOT_SET,
 } from '@/pages/privacy/config/myData.const';
 import { useMyProfile } from '@/shared/api/profile/currentUser';
 import type { MyProfileDto } from '@/shared/api/generated/models/myProfileDto.dto';
-import { ACCOUNT_STATUS_LABELS, ROLE_LABELS } from '@/shared/constants/account.const';
+import { ACCOUNT_STATUS_LABELS } from '@/shared/constants/account.const';
+import { authorHref } from '@/shared/lib/authorUrl';
+import { ROLE_LABELS } from '@/shared/ui/profileHeader.const';
 import { formatDate } from '@/shared/lib/formatDate';
 import QueryState from '@/shared/ui/QueryState';
 import DataSection from './DataSection';
@@ -50,7 +53,12 @@ export default function AccountSection() {
             )}
           />
         )}
-        <SectionLinks links={ACCOUNT_LINKS} />
+        <SectionLinks
+          links={[
+            ...ACCOUNT_LINKS,
+            ...(data ? [{ label: PUBLIC_PROFILE_LINK_LABEL, to: authorHref(data.username) }] : []),
+          ]}
+        />
       </QueryState>
     </DataSection>
   );

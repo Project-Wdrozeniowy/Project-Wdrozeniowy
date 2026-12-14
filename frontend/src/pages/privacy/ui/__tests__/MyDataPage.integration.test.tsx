@@ -210,6 +210,10 @@ describe('a signed-in user', () => {
     // Words, not the API's identifiers.
     expect(within(account).getByText('Member')).toBeInTheDocument();
     expect(within(account).getByText('Active')).toBeInTheDocument();
+    expect(within(account).getByRole('link', { name: 'View your public profile' })).toHaveAttribute(
+      'href',
+      '/users/alice'
+    );
     expect(within(account).getByRole('link', { name: 'Edit profile' })).toHaveAttribute(
       'href',
       '/settings/profile'
@@ -231,6 +235,7 @@ describe('a signed-in user', () => {
     for (const [name, href] of [
       ['Your posts', '/profile'],
       ['Your comments', '/profile?tab=comments'],
+      ['Activity by day', '/profile?tab=activity'],
       ['Response to your posts', '/profile/publications'],
     ]) {
       expect(within(section).getByRole('link', { name })).toHaveAttribute('href', href);
@@ -246,21 +251,17 @@ describe('a signed-in user', () => {
     expect(await screen.findByText('No activity yet')).toBeInTheDocument();
   });
 
-  it('sees the posts they follow, a page at a time', async () => {
-    mock
-      .onGet('/users/me/subscriptions')
-      .reply((config) =>
-        config.params.page === 0 ? [200, pageOf([1], 0, false)] : [200, pageOf([2], 1, true)]
-      );
+  it('sees the most recent posts they follow and the way to all of them', async () => {
     renderPage();
 
     const section = await region('Posts you follow');
     const first = await within(section).findByRole('link', { name: 'Followed 1' });
     expect(first).toHaveAttribute('href', `/forum/${makePost(1, 'x').slug}`);
-    await userEvent.click(within(section).getByRole('button', { name: 'Load more' }));
-
-    expect(await within(section).findByRole('link', { name: 'Followed 2' })).toBeInTheDocument();
-    expect(within(section).queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(
+      within(section).getByRole('link', { name: 'Manage your subscriptions' })
+    ).toHaveAttribute('href', '/subscriptions');
+    const request = mock.history.get.find((r) => r.url === '/users/me/subscriptions');
+    expect(request?.params).toEqual({ page: 0, size: 10 });
   });
 
   it('sees whether the analytics summary is public and what this browser may keep', async () => {
@@ -363,20 +364,6 @@ describe('a signed-in user', () => {
     ]) {
       expect(await screen.findByRole('status', { name })).toBeInTheDocument();
     }
-  });
-
-  it('keeps the focus in the list when Load more brings the last page', async () => {
-    mock
-      .onGet('/users/me/subscriptions')
-      .reply((config) =>
-        config.params.page === 0 ? [200, pageOf([1], 0, false)] : [200, pageOf([2], 1, true)]
-      );
-    renderPage();
-    await screen.findByRole('link', { name: 'Followed 1' });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
-
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Followed 2' })).toHaveFocus());
   });
 
   it('removes the own values on sign-out', async () => {

@@ -1,5 +1,5 @@
 export const DATA_PAGE_INTRO =
-  'What Orbita keeps, why, who can see it and what you can change. This describes the closed demo; it is not a privacy policy. Exporting or deleting your data is not available yet.';
+  'What Orbita keeps, why, who can see it and what you can change. This describes the closed demo; it is not a privacy policy. A full export of your data and account deletion are not available yet.';
 export const DATA_GUEST_TEXT = 'to see your own details and choices here.';
 export const DATA_GUEST_LINK = { label: 'Sign in', to: '/login' } as const;
 export const DATA_SESSION_LOADING_LABEL = 'Loading your details';
@@ -19,6 +19,7 @@ export const ACCOUNT_LABELS = {
   createdAt: 'Member since',
 } as const;
 export const VALUE_NOT_SET = 'Not set';
+export const PUBLIC_PROFILE_LINK_LABEL = 'View your public profile';
 export const ACCOUNT_LINKS = [
   { label: 'Edit profile', to: '/settings/profile' },
   { label: 'Edit email and password', to: '/settings/account' },
@@ -41,6 +42,7 @@ export const ACTIVITY_LAST_UNKNOWN = 'Unknown';
 export const ACTIVITY_LINKS = [
   { label: 'Your posts', to: '/profile' },
   { label: 'Your comments', to: '/profile?tab=comments' },
+  { label: 'Activity by day', to: '/profile?tab=activity' },
   { label: 'Response to your posts', to: '/profile/publications' },
 ] as const;
 
@@ -48,6 +50,10 @@ export const SUBSCRIPTIONS_TITLE = 'Posts you follow';
 export const SUBSCRIPTIONS_LOADING_LABEL = 'Loading the posts you follow';
 export const SUBSCRIPTIONS_ERROR_TEXT = 'We could not load the posts you follow. Please try again.';
 export const SUBSCRIPTIONS_EMPTY_TEXT = 'You do not follow any post.';
+export const SUBSCRIPTIONS_LINK = {
+  label: 'Manage your subscriptions',
+  to: '/subscriptions',
+} as const;
 
 export const CHOICES_TITLE = 'Your choices';
 export const CHOICES_LOADING_LABEL = 'Loading your choices';

@@ -11,13 +11,13 @@ Earlier pending-publication statements below describe their historical stage.
 
 ## Context map (reviewed before implementation)
 
-| Files | Purpose |
-| --- | --- |
-| `frontend/vitest.config.ts` | Apply the selected provider; scope and thresholds stay unchanged at this step |
-| `frontend/package.json`, `frontend/package-lock.json` | Declare Istanbul and compatible exact Vitest/provider versions for reproducible installation |
-| `frontend/src/**/__tests__/**` | Run existing tests; no test additions or assertion changes are needed for the provider decision |
-| `docs/agent-task-backlog/pwdrz-118-*.md` | Preserve experiment history and record accepted decisions/verification |
-| `docs/agent-task-backlog/pwdrz-jira-tasks.json` | Update only PWDRZ-118 local execution tracking |
+| Files                                                 | Purpose                                                                                         |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `frontend/vitest.config.ts`                           | Apply the selected provider; scope and thresholds stay unchanged at this step                   |
+| `frontend/package.json`, `frontend/package-lock.json` | Declare Istanbul and compatible exact Vitest/provider versions for reproducible installation    |
+| `frontend/src/**/__tests__/**`                        | Run existing tests; no test additions or assertion changes are needed for the provider decision |
+| `docs/agent-task-backlog/pwdrz-118-*.md`              | Preserve experiment history and record accepted decisions/verification                          |
+| `docs/agent-task-backlog/pwdrz-jira-tasks.json`       | Update only PWDRZ-118 local execution tracking                                                  |
 
 Reference: the 496-test controlled comparison and the later 509-test risk-package
 measurement. Dependencies: matching Vitest/provider 3.2.4; existing React/Vite
@@ -39,15 +39,15 @@ are unchanged pending separate metric/threshold decisions.
 
 Verification completed on 2026-10-17:
 
-* `npm ci` installed 529 packages successfully from the updated lockfile; the
+- `npm ci` installed 529 packages successfully from the updated lockfile; the
   subsequent normal `npm run test:coverage` script selected Istanbul without a
   provider override. Vitest and provider both resolve to 3.2.4.
-* 48 suites / 509 tests pass. Lines: 779/895 = 87.03%; branches: 611/705 = 86.66%;
+- 48 suites / 509 tests pass. Lines: 779/895 = 87.03%; branches: 611/705 = 86.66%;
   functions: 290/355 = 81.69%; statements: 879/1005 = 87.46%. These match the
   post-risk-package experiment. No production source/test assertions changed.
-* Frontend typecheck, lint, format:check and `git diff --check` pass. Existing
+- Frontend typecheck, lint, format:check and `git diff --check` pass. Existing
   React act warnings remain; this is not a warning-free run.
-* Lockfile review found no version changes to existing packages. npm also
+- Lockfile review found no version changes to existing packages. npm also
   normalized bundled optional Tailwind wasm dependency metadata; the Tailwind
   parent version did not change. V8-only dependencies were removed, while
   Istanbul's instrument dependency was added.
@@ -115,13 +115,13 @@ tests are required to reach these selected floors.
 Using Node 24.15.0 / bundled npm 11.12.1 on the starting SHA plus the documented
 working-copy configuration changes:
 
-| Run | Tests | Expected / actual process exit | Coverage outcome |
-| --- | --- | --- | --- |
-| Normal `npm run test:coverage` with selected B | 509 pass / 48 suites | 0 / 0 | 87.03 lines, 86.66 branches, 81.69 functions, 87.46 statements pass 85/85/80/85 |
-| Same script plus `--coverage.thresholds.lines=100` | 509 pass | 1 / 1 | Only lines gate fails at 87.03% |
-| Same script plus `--coverage.thresholds.branches=100` | 509 pass | 1 / 1 | Only branches gate fails at 86.66% |
-| Same script plus `--coverage.thresholds.functions=100` | 509 pass | 1 / 1 | Only functions gate fails at 81.69% |
-| Same script plus `--coverage.thresholds.statements=100` | 509 pass | 1 / 1 | Only statements gate fails at 87.46% |
+| Run                                                     | Tests                | Expected / actual process exit | Coverage outcome                                                                |
+| ------------------------------------------------------- | -------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
+| Normal `npm run test:coverage` with selected B          | 509 pass / 48 suites | 0 / 0                          | 87.03 lines, 86.66 branches, 81.69 functions, 87.46 statements pass 85/85/80/85 |
+| Same script plus `--coverage.thresholds.lines=100`      | 509 pass             | 1 / 1                          | Only lines gate fails at 87.03%                                                 |
+| Same script plus `--coverage.thresholds.branches=100`   | 509 pass             | 1 / 1                          | Only branches gate fails at 86.66%                                              |
+| Same script plus `--coverage.thresholds.functions=100`  | 509 pass             | 1 / 1                          | Only functions gate fails at 81.69%                                             |
+| Same script plus `--coverage.thresholds.statements=100` | 509 pass             | 1 / 1                          | Only statements gate fails at 87.46%                                            |
 
 The four CLI overrides test independent gate wiring; they do not change the
 selected policy or any tracked configuration. An additional reduced-test run
@@ -397,14 +397,14 @@ No commit/push/dispatch or Jira status change was authorized or performed here.
 The Jira issue was reopened after implementation/verification on 2026-10-17;
 its description/acceptance criteria are unchanged and status is In Progress.
 
-| Acceptance criterion | Actual evidence and status |
-| --- | --- |
-| Baseline and command for each service, or concrete blocker/rerun | Satisfied: stages 1–2 and 3–4 records plus provider/risk/final records contain commands, SHA, environment and measured counters. All three services were measured; initial environment blockers were resolved, not replaced with assumed numbers. |
+| Acceptance criterion                                                           | Actual evidence and status                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Baseline and command for each service, or concrete blocker/rerun               | Satisfied: stages 1–2 and 3–4 records plus provider/risk/final records contain commands, SHA, environment and measured counters. All three services were measured; initial environment blockers were resolved, not replaced with assumed numbers.                                          |
 | Selected metrics, included paths, exclusions, service thresholds and rationale | Satisfied locally: canonical testing guide and this record match FE 85/85/80/85, GW 95/85/90/95 (lines/branches/functions/statements), BE LINE 95 / BRANCH 85. Report/check scope is identical for BE, executable production logic remains included and METHOD/INSTRUCTION are diagnostic. |
-| No assumed universal 65% | Satisfied: all decisions were user-selected from clean service-specific baselines and documented trade-offs; no interim 65% gate remains in final configurations. |
-| Threshold enforced by repository config or CI for each supported service | Implemented and verified locally for all three. GitHub run 39042464392 confirms FE/GW at their selected values; publication and a new run are still required to establish remote evidence for final BE gates. |
-| Deliberately insufficient coverage rejected and compliant run demonstrated | Satisfied locally for all three: normal pass, isolated per-metric violation, reduced-test failure with unchanged production denominators. Backend full pass was repeated after the reduced run; all commands/exits are recorded above. No remote negative run is claimed. |
-| Required Java/Spring additions tracked as backend-owned | Satisfied: no Java additions are needed to meet the selected floors. Behavioral follow-up PWDRZ-156 was reread: To Do, Ivan 82288. It remains backend-owned; real-time implementation is PWDRZ-104, not silently absorbed into 118. |
+| No assumed universal 65%                                                       | Satisfied: all decisions were user-selected from clean service-specific baselines and documented trade-offs; no interim 65% gate remains in final configurations.                                                                                                                          |
+| Threshold enforced by repository config or CI for each supported service       | Implemented and verified locally for all three. GitHub run 39042464392 confirms FE/GW at their selected values; publication and a new run are still required to establish remote evidence for final BE gates.                                                                              |
+| Deliberately insufficient coverage rejected and compliant run demonstrated     | Satisfied locally for all three: normal pass, isolated per-metric violation, reduced-test failure with unchanged production denominators. Backend full pass was repeated after the reduced run; all commands/exits are recorded above. No remote negative run is claimed.                  |
+| Required Java/Spring additions tracked as backend-owned                        | Satisfied: no Java additions are needed to meet the selected floors. Behavioral follow-up PWDRZ-156 was reread: To Do, Ivan 82288. It remains backend-owned; real-time implementation is PWDRZ-104, not silently absorbed into 118.                                                        |
 
 Additional consistency checks pass: workflow parses and differs from the current
 HEAD only by the backend display name; job IDs, triggers, environment and
@@ -448,14 +448,14 @@ publish exact backend percentages, so none is invented for that run.
 The live Jira issue and PWDRZ-156 were reread in this final verification.
 PWDRZ-118 remains In Progress; its six acceptance criteria are unchanged.
 
-| Acceptance criterion | Final result |
-| --- | --- |
-| Reproducible service baselines and commands | PASS — stages 1–4, provider comparison and risk/final records contain actual measurements, SHAs, environment, commands and resolved blockers for all services. |
-| Metrics, paths, exclusions, per-service thresholds and rationale documented | PASS — canonical testing guide and committed configurations agree: FE 85/85/80/85; GW 95/85/90/95; BE LINE 95 / BRANCH 85. Scope audit is retained; no executable logic was excluded to meet a floor. |
-| No assumed universal 65% | PASS — provider, metric and service-specific numeric choices were explicitly selected by the user from measured alternatives; old 65% values are historical. |
-| Gates enforced for supported services | PASS — final configurations are published at ad268731 and all three actual CI test jobs pass with their selected gates. |
-| Insufficient result rejected and compliant run demonstrated | PASS — independent metric failures and reduced-test failures against the actual floors were verified locally for all services, with unchanged production denominators; normal CI runs now pass at the final SHA. No negative GitHub run is claimed. |
-| Java additions owned by backend | PASS — no extra Java tests were needed for selected floors; remaining behavior gaps are explicitly tracked in PWDRZ-156, To Do, Ivan 82288. |
+| Acceptance criterion                                                        | Final result                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reproducible service baselines and commands                                 | PASS — stages 1–4, provider comparison and risk/final records contain actual measurements, SHAs, environment, commands and resolved blockers for all services.                                                                                      |
+| Metrics, paths, exclusions, per-service thresholds and rationale documented | PASS — canonical testing guide and committed configurations agree: FE 85/85/80/85; GW 95/85/90/95; BE LINE 95 / BRANCH 85. Scope audit is retained; no executable logic was excluded to meet a floor.                                               |
+| No assumed universal 65%                                                    | PASS — provider, metric and service-specific numeric choices were explicitly selected by the user from measured alternatives; old 65% values are historical.                                                                                        |
+| Gates enforced for supported services                                       | PASS — final configurations are published at ad268731 and all three actual CI test jobs pass with their selected gates.                                                                                                                             |
+| Insufficient result rejected and compliant run demonstrated                 | PASS — independent metric failures and reduced-test failures against the actual floors were verified locally for all services, with unchanged production denominators; normal CI runs now pass at the final SHA. No negative GitHub run is claimed. |
+| Java additions owned by backend                                             | PASS — no extra Java tests were needed for selected floors; remaining behavior gaps are explicitly tracked in PWDRZ-156, To Do, Ivan 82288.                                                                                                         |
 
 All PWDRZ-118 requirements are met and the implementation is ready for closure
 through the normal review/merge workflow. Jira status and PR merge are left to

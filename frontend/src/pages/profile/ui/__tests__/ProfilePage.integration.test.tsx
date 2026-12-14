@@ -286,6 +286,10 @@ describe('the sections of the profile', () => {
       'href',
       '/profile?tab=comments'
     );
+    expect(within(tabs).getByRole('link', { name: 'Subscriptions' })).toHaveAttribute(
+      'href',
+      '/profile?tab=subscriptions'
+    );
     // Settings is the way to another page, not a section: it is outside the list of sections.
     expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
@@ -365,66 +369,162 @@ describe('the vote totals in the profile card', () => {
 });
 
 describe('the Activity section', () => {
+  const SERIES = {
+    period: '7d',
+    windowStart: '2026-11-02T00:00:00Z',
+    windowEnd: '2026-11-09T00:00:00Z',
+    generatedAt: '2026-11-08T14:30:00.000Z',
+    collectedFrom: '2026-10-01T10:00:00.000Z',
+    postsInWindow: 3,
+    commentsInWindow: 4,
+    days: Array.from({ length: 7 }, (_, index) => ({
+      date: `2026-11-0${2 + index}`,
+      measured: true,
+      posts: index === 3 ? 3 : 0,
+      comments: index === 3 ? 4 : 0,
+    })),
+  };
+
   beforeEach(() => {
     route.search = 'tab=activity';
+    mock.onGet('/analytics/me/activity').reply(200, SERIES);
   });
 
-  it('shows the totals instead of the posts, with a truthful note about the missing chart', async () => {
+  it('shows the daily chart and the totals instead of the posts, and does not ask for the posts', async () => {
     renderPage();
 
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(await within(section).findByText('12')).toBeInTheDocument();
-    expect(within(section).getByText('Posts')).toBeInTheDocument();
-    expect(within(section).getByText('Comments')).toBeInTheDocument();
-    expect(within(section).getByText('November 8, 2026')).toBeInTheDocument();
+    const daily = await screen.findByRole('region', { name: 'Daily activity' });
+    expect(await within(daily).findByRole('img', { name: /^Posts per day/ })).toBeVisible();
+    const totals = await screen.findByRole('region', { name: 'All-time totals' });
+    expect(await within(totals).findByText('290')).toBeInTheDocument();
+    expect(within(totals).getByText('November 8, 2026')).toBeInTheDocument();
     // The vote totals are in the section, and the card does not repeat them.
-    expect(within(section).getByText('Upvotes received')).toBeInTheDocument();
-    expect(within(section).getByText('290')).toBeInTheDocument();
     expect(screen.getAllByText('290')).toHaveLength(1);
-    expect(within(section).getByText(/over time is not available yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/over time is not available yet/)).toBeNull();
     expect(screen.queryByRole('region', { name: 'Posts' })).toBeNull();
-    // The posts are not even requested while another section is open.
     expect(postRequests()).toHaveLength(0);
   });
 
-  it('says there is no activity yet for an account that never did anything', async () => {
-    mock
-      .onGet('/analytics/me')
-      .reply(200, { ...SUMMARY, totalPosts: 0, totalComments: 0, lastActivityAt: null });
-    renderPage();
-
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(await within(section).findByText('No activity yet')).toBeInTheDocument();
-    expect(within(section).getAllByText('0')).toHaveLength(2);
-  });
-
-  it('says "Unknown", not "No activity yet", when the date is missing but the totals are not zero', async () => {
-    mock.onGet('/analytics/me').reply(200, { ...SUMMARY, lastActivityAt: null });
-    renderPage();
-
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(await within(section).findByText('Unknown')).toBeInTheDocument();
-    expect(within(section).queryByText('No activity yet')).toBeNull();
-  });
-
-  it('shows a failure once, with one retry, although the card and the section read the same totals', async () => {
+  it('shows a failure of the totals once, with one retry, although the card and the section read the same totals', async () => {
     mock.onGet('/analytics/me').reply(500, { message: 'stack trace' });
     renderPage();
 
-    await screen.findByText('We could not load your activity. Please try again.');
+    await screen.findByText('We could not load your totals');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /try again|retry/i })).toHaveLength(1);
+    expect(screen.queryByText(/stack trace/)).toBeNull();
   });
 
-  it('shows a fixed message and a retry when the totals cannot be loaded', async () => {
-    mock.onGet('/analytics/me').reply(500, { message: 'stack trace' });
+  it('keeps the profile card and its Edit profile link while the section is open', async () => {
     renderPage();
 
-    const section = await screen.findByRole('region', { name: 'Your activity' });
+    expect(await screen.findByRole('link', { name: 'Edit profile' })).toHaveAttribute(
+      'href',
+      '/settings/profile'
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument();
+  });
+});
+
+describe('the Subscriptions section (PWDRZ-188)', () => {
+  const subscriptions = (ids: number[], total = ids.length) => ({
+    content: ids.map((id) => makePost(id, `Followed ${id}`)),
+    page: 0,
+    size: 10,
+    totalElements: total,
+    totalPages: Math.ceil(total / 10),
+    first: true,
+    last: total <= 10,
+  });
+  const subscriptionRequests = () =>
+    mock.history.get.filter((request) => request.url === '/users/me/subscriptions');
+
+  beforeEach(() => {
+    route.search = 'tab=subscriptions';
+  });
+
+  it('shows the 10 most recent subscriptions of the account, asking the API for that size', async () => {
+    mock.onGet('/users/me/subscriptions').reply(200, subscriptions([1, 2, 3], 3));
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'Subscriptions' });
+    expect(await within(section).findByRole('link', { name: 'Followed 1' })).toBeInTheDocument();
+    expect(within(section).getAllByRole('article')).toHaveLength(3);
+    expect(subscriptionRequests()[0].params).toEqual({ page: 0, size: 10 });
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument();
+  });
+
+  it('links to the whole list, and says how many there are', async () => {
+    mock
+      .onGet('/users/me/subscriptions')
+      .reply(200, subscriptions([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 37));
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'Subscriptions' });
+    expect(await within(section).findByText('37 subscriptions')).toBeInTheDocument();
+    expect(within(section).getAllByRole('article')).toHaveLength(10);
+    expect(within(section).queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(within(section).getByRole('link', { name: 'View all subscriptions' })).toHaveAttribute(
+      'href',
+      '/subscriptions'
+    );
+  });
+
+  it('asks for nothing until the tab is open, and not before the account is known', async () => {
+    route.search = '';
+    mock.onGet('/forum/posts').reply(200, pageOf([1], 0, true));
+    renderPage();
+    await screen.findByRole('region', { name: 'Posts' });
+
+    expect(subscriptionRequests()).toHaveLength(0);
+  });
+
+  it('says there is nothing yet and leads to the discussions', async () => {
+    mock.onGet('/users/me/subscriptions').reply(200, subscriptions([]));
+    renderPage();
+
     expect(
-      await within(section).findByText('We could not load your activity. Please try again.')
+      await screen.findByText('You are not subscribed to any discussion yet.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Browse discussions' })).toHaveAttribute(
+      'href',
+      '/forum'
+    );
+    expect(screen.queryByRole('link', { name: 'View all subscriptions' })).toBeNull();
+  });
+
+  it('shows a fixed message and a retry when the list cannot be loaded', async () => {
+    mock.onGet('/users/me/subscriptions').reply(500, { message: 'stack trace' });
+    renderPage();
+
+    expect(
+      await screen.findByText('We could not load your subscriptions. Please try again.')
     ).toBeVisible();
     expect(screen.queryByText(/stack trace/)).toBeNull();
+    mock.onGet('/users/me/subscriptions').reply(200, subscriptions([1], 1));
+    await userEvent.setup().click(screen.getByRole('button', { name: /try again|retry/i }));
+    expect(await screen.findByRole('link', { name: 'Followed 1' })).toBeInTheDocument();
+  });
+
+  it('removes a post from the list when it is unsubscribed', async () => {
+    let ids = [1, 2];
+    mock.onGet('/users/me/subscriptions').reply(() => [200, subscriptions(ids)]);
+    mock.onDelete('/forum/posts/post-1/subscription').reply(() => {
+      ids = [2];
+      return [204];
+    });
+    renderPage();
+    const section = await screen.findByRole('region', { name: 'Subscriptions' });
+    await within(section).findByRole('link', { name: 'Followed 1' });
+
+    await userEvent
+      .setup()
+      .click(within(section).getByRole('button', { name: 'Unsubscribe from Followed 1' }));
+
+    await waitFor(() =>
+      expect(within(section).queryByRole('link', { name: 'Followed 1' })).toBeNull()
+    );
+    expect(within(section).getByRole('link', { name: 'Followed 2' })).toBeInTheDocument();
   });
 });
 

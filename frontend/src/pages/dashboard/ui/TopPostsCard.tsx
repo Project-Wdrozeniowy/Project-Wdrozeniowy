@@ -9,11 +9,14 @@ import { topPostsRules, topPostsSummary } from '@/pages/dashboard/lib/dashboardV
 import { TOP_POSTS_LIMIT, type AnalyticsPeriod } from '@/shared/api/analytics/analytics.const';
 import { useTrendingPosts } from '@/shared/api/analytics/useTrendingPosts';
 import QueryState from '@/shared/ui/QueryState';
+import PlatformWideNote from './PlatformWideNote';
 import RefreshFailedNotice from './RefreshFailedNotice';
 import TopPostRow from './TopPostRow';
 
 interface TopPostsCardProps {
   period: AnalyticsPeriod;
+  /** A category is selected on the page: this block still covers all of them, and says so. */
+  scopeFiltered?: boolean;
 }
 
 function TopPostsSkeleton() {
@@ -35,7 +38,7 @@ function TopPostsSkeleton() {
  * The most active posts of the window, in the order the server ranks them, and how it ranks them.
  * Nothing is drawn that the response does not carry: no score, no read time, no sample post.
  */
-export default function TopPostsCard({ period }: TopPostsCardProps) {
+export default function TopPostsCard({ period, scopeFiltered = false }: TopPostsCardProps) {
   const query = useTrendingPosts(period);
   const headingId = useId();
 
@@ -50,6 +53,7 @@ export default function TopPostsCard({ period }: TopPostsCardProps) {
             {TOP_POSTS_TITLE}
           </h2>
           <p className="text-fg-subtle text-sm">{topPostsSummary(period)}</p>
+          {scopeFiltered && <PlatformWideNote />}
         </div>
       </div>
       <details className="text-sm text-fg-muted group">

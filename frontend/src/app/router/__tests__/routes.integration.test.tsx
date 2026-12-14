@@ -104,6 +104,18 @@ it.each(['/login', '/register'])(
   }
 );
 
+it('opens the public page of an author for a guest, and asks the API for that username', async () => {
+  const router = await open('/users/some_author');
+  await waitFor(() =>
+    expect(vi.mocked(orvalTransport)).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/users/some_author', method: 'GET' }),
+      expect.anything()
+    )
+  );
+  expect(router.state.location.pathname).toBe('/users/some_author');
+  expect(router.state.errors).toBeNull();
+});
+
 it('reads the dynamic post slug from the browser route and asks the API for that post', async () => {
   await open('/forum/a-real-slug');
   await waitFor(() =>
