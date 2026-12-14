@@ -44,8 +44,9 @@ export default function ChoiceSwitch<T extends string>({
           <span
             className={cn(
               'block px-4 py-1.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors',
-              'peer-focus-visible:outline-2 peer-focus-visible:outline-blue-500',
-              option.id === value ? 'bg-surface text-fg shadow-sm' : 'text-fg-subtle hover:text-fg'
+              // The accent follows the theme: the fixed blue-500 fell below 3:1 on the dark background.
+              'peer-focus-visible:outline-2 peer-focus-visible:outline-accent',
+              option.id === value ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg'
             )}
           >
             {option.label}
