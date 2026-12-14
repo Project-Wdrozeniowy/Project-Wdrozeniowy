@@ -39,3 +39,38 @@ export const NO_CATEGORY_POSTS_TEXT = 'No public posts in this window yet.';
 export const TODAY_MAY_GROW_TEXT = 'Counts for today may grow.';
 /** The fixed words of a failed background refresh; the last loaded values stay on screen. */
 export const REFRESH_FAILED_SUFFIX = 'Showing the last loaded data.';
+
+/** The CSV files of the dashboard tables (PWDRZ-192). */
+export const CSV_ACTIVITY_CONTEXT = 'of the daily activity';
+export const CSV_CATEGORY_CONTEXT = 'of the posts by category';
+export const CSV_ACTIVITY_PREFIX = 'orbita-activity';
+export const CSV_CATEGORY_PREFIX = 'orbita-categories';
+export const CSV_WINDOW_HEADER = [
+  'Period',
+  'Window start (UTC)',
+  'Window end (UTC, exclusive)',
+  'Read at (UTC)',
+] as const;
+export const CSV_ACTIVITY_HEADER = [
+  ...CSV_WINDOW_HEADER,
+  'Date (UTC)',
+  'Posts',
+  'Comments',
+  'Day status',
+] as const;
+export const CSV_CATEGORY_HEADER = [
+  ...CSV_WINDOW_HEADER,
+  'Category',
+  'Category slug',
+  'Posts',
+  'Share of public posts (fraction 0 to 1)',
+] as const;
+export const CSV_DAY_COMPLETE = 'Complete';
+export const CSV_DAY_PARTIAL = 'Partial (counted up to the read time)';
+/** Said in place of a share the API does not give: the table says the same, and it is never 0. */
+export const CSV_SHARE_UNAVAILABLE = 'Not applicable';
+/** Why a file cannot be offered now (the figures on screen are about to change, or are old). */
+export const CSV_REFRESHING_REASON =
+  'Download is unavailable while the figures are being refreshed.';
+export const CSV_REFRESH_FAILED_REASON =
+  'Download is unavailable because the figures could not be refreshed. Try again first.';

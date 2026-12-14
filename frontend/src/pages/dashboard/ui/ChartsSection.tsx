@@ -2,8 +2,10 @@ import { dayPublicationsHref } from '@/features/publication-drilldown';
 import {
   ACTIVITY_CHART_DESCRIPTION,
   ACTIVITY_CHART_TITLE,
+  CSV_ACTIVITY_CONTEXT,
   NO_ACTIVITY_TEXT,
 } from '@/pages/dashboard/config/dashboard.const';
+import { activityCsv, exportBlockedReason } from '@/pages/dashboard/lib/csvExport';
 import { activityMetrics, countLabel } from '@/pages/dashboard/lib/dashboardView';
 import {
   ANALYTICS_PERIOD_LABELS,
@@ -11,6 +13,7 @@ import {
 } from '@/shared/api/analytics/analytics.const';
 import { usePublicActivity } from '@/shared/api/analytics/usePublicActivity';
 import { getLoadPhase } from '@/shared/lib/loadPhase';
+import CsvDownloadButton from '@/shared/ui/CsvDownloadButton';
 import { ActivityChart } from '@/widgets/activity-chart';
 import CategoryDistributionCard from './CategoryDistributionCard';
 import RefreshFailedNotice from './RefreshFailedNotice';
@@ -66,6 +69,15 @@ export default function ChartsSection({
         phase={getLoadPhase(activity)}
         onRetry={() => activity.refetch()}
         emptyText={NO_ACTIVITY_TEXT}
+        tableActions={
+          data && (
+            <CsvDownloadButton
+              context={CSV_ACTIVITY_CONTEXT}
+              build={() => activityCsv(data)}
+              unavailableReason={exportBlockedReason(activity)}
+            />
+          )
+        }
         meta={
           data && (
             <>
