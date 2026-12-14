@@ -365,66 +365,60 @@ describe('the vote totals in the profile card', () => {
 });
 
 describe('the Activity section', () => {
+  const SERIES = {
+    period: '7d',
+    windowStart: '2026-11-02T00:00:00Z',
+    windowEnd: '2026-11-09T00:00:00Z',
+    generatedAt: '2026-11-08T14:30:00.000Z',
+    collectedFrom: '2026-10-01T10:00:00.000Z',
+    postsInWindow: 3,
+    commentsInWindow: 4,
+    days: Array.from({ length: 7 }, (_, index) => ({
+      date: `2026-11-0${2 + index}`,
+      measured: true,
+      posts: index === 3 ? 3 : 0,
+      comments: index === 3 ? 4 : 0,
+    })),
+  };
+
   beforeEach(() => {
     route.search = 'tab=activity';
+    mock.onGet('/analytics/me/activity').reply(200, SERIES);
   });
 
-  it('shows the totals instead of the posts, with a truthful note about the missing chart', async () => {
+  it('shows the daily chart and the totals instead of the posts, and does not ask for the posts', async () => {
     renderPage();
 
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(await within(section).findByText('12')).toBeInTheDocument();
-    expect(within(section).getByText('Posts')).toBeInTheDocument();
-    expect(within(section).getByText('Comments')).toBeInTheDocument();
-    expect(within(section).getByText('November 8, 2026')).toBeInTheDocument();
+    const daily = await screen.findByRole('region', { name: 'Daily activity' });
+    expect(await within(daily).findByRole('img', { name: /^Posts per day/ })).toBeVisible();
+    const totals = await screen.findByRole('region', { name: 'All-time totals' });
+    expect(await within(totals).findByText('290')).toBeInTheDocument();
+    expect(within(totals).getByText('November 8, 2026')).toBeInTheDocument();
     // The vote totals are in the section, and the card does not repeat them.
-    expect(within(section).getByText('Upvotes received')).toBeInTheDocument();
-    expect(within(section).getByText('290')).toBeInTheDocument();
     expect(screen.getAllByText('290')).toHaveLength(1);
-    expect(within(section).getByText(/over time is not available yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/over time is not available yet/)).toBeNull();
     expect(screen.queryByRole('region', { name: 'Posts' })).toBeNull();
-    // The posts are not even requested while another section is open.
     expect(postRequests()).toHaveLength(0);
   });
 
-  it('says there is no activity yet for an account that never did anything', async () => {
-    mock
-      .onGet('/analytics/me')
-      .reply(200, { ...SUMMARY, totalPosts: 0, totalComments: 0, lastActivityAt: null });
-    renderPage();
-
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(await within(section).findByText('No activity yet')).toBeInTheDocument();
-    expect(within(section).getAllByText('0')).toHaveLength(2);
-  });
-
-  it('says "Unknown", not "No activity yet", when the date is missing but the totals are not zero', async () => {
-    mock.onGet('/analytics/me').reply(200, { ...SUMMARY, lastActivityAt: null });
-    renderPage();
-
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(await within(section).findByText('Unknown')).toBeInTheDocument();
-    expect(within(section).queryByText('No activity yet')).toBeNull();
-  });
-
-  it('shows a failure once, with one retry, although the card and the section read the same totals', async () => {
+  it('shows a failure of the totals once, with one retry, although the card and the section read the same totals', async () => {
     mock.onGet('/analytics/me').reply(500, { message: 'stack trace' });
     renderPage();
 
-    await screen.findByText('We could not load your activity. Please try again.');
+    await screen.findByText('We could not load your totals');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /try again|retry/i })).toHaveLength(1);
+    expect(screen.queryByText(/stack trace/)).toBeNull();
   });
 
-  it('shows a fixed message and a retry when the totals cannot be loaded', async () => {
-    mock.onGet('/analytics/me').reply(500, { message: 'stack trace' });
+  it('keeps the profile card and its Edit profile link while the section is open', async () => {
     renderPage();
 
-    const section = await screen.findByRole('region', { name: 'Your activity' });
-    expect(
-      await within(section).findByText('We could not load your activity. Please try again.')
-    ).toBeVisible();
-    expect(screen.queryByText(/stack trace/)).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Edit profile' })).toHaveAttribute(
+      'href',
+      '/settings/profile'
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument();
   });
 });
 

@@ -2,6 +2,7 @@ import {
   DATE_COLUMN_LABEL,
   MISSING_VALUE_TEXT,
   PARTIAL_DAY_TEXT,
+  type TableDateStyle,
 } from '@/widgets/activity-chart/config/activityChart.const';
 import {
   fullDay,
@@ -15,6 +16,8 @@ interface ActivityTableProps {
   metric: ActivityMetric;
   /** What the table is about, as in the graph: metric, window and zone. */
   title: string;
+  /** `long` ("Nov 17, 2026") or `iso` ("2026-11-17"). */
+  dateStyle?: TableDateStyle;
 }
 
 /**
@@ -22,7 +25,12 @@ interface ActivityTableProps {
  * header is the date, so a screen reader says "Nov 17, 2026, Posts, 3". A day without a value
  * says so in words, and a measured zero is a `0`.
  */
-export default function ActivityTable({ metric, title, pointLinks }: ActivityTableProps) {
+export default function ActivityTable({
+  metric,
+  title,
+  pointLinks,
+  dateStyle = 'long',
+}: ActivityTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm text-fg border-collapse">
@@ -41,7 +49,9 @@ export default function ActivityTable({ metric, title, pointLinks }: ActivityTab
           {metric.points.map((point) => (
             <tr key={point.date} className="border-b border-line last:border-b-0">
               <th scope="row" className="text-left font-normal py-1.5 pr-4">
-                <time dateTime={point.date}>{fullDay(point.date)}</time>
+                <time dateTime={point.date}>
+                  {dateStyle === 'iso' ? point.date : fullDay(point.date)}
+                </time>
                 {point.partial && ` (${PARTIAL_DAY_TEXT})`}
               </th>
               <td className="text-right py-1.5 tabular-nums">

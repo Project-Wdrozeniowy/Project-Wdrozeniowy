@@ -630,3 +630,172 @@ describe("the screen's notes about the figures", () => {
     expect(screen.getByText('Nothing to show for this window.')).toBeInTheDocument();
   });
 });
+
+describe('ActivityChart card options of the profile (PWDRZ-153)', () => {
+  function renderOptions(extra: Partial<React.ComponentProps<typeof ActivityChart>> = {}) {
+    return render(
+      <ActivityChart
+        title="Daily activity"
+        metrics={[POSTS, COMMENTS]}
+        metricId="posts"
+        onMetricChange={vi.fn()}
+        periodLabel="Last 4 days"
+        phase="loaded"
+        onRetry={vi.fn()}
+        emptyText="Nothing."
+        {...extra}
+      />
+    );
+  }
+
+  it('puts a badge next to the heading, as a part of the heading row', () => {
+    renderOptions({ badge: <span>Only you</span> });
+
+    const heading = screen.getByRole('heading', { name: 'Daily activity' });
+    expect(heading.parentElement).toContainElement(screen.getByText('Only you'));
+    expect(screen.getByRole('region', { name: 'Daily activity' })).toBeInTheDocument();
+  });
+
+  it('shows the screen controls in the row of the metric switch, before it', () => {
+    renderOptions({
+      controls: (
+        <fieldset>
+          <legend>Time window</legend>
+          <label>
+            <input type="radio" name="window" defaultChecked /> 7 days
+          </label>
+        </fieldset>
+      ),
+    });
+
+    const windowGroup = screen.getByRole('group', { name: 'Time window' });
+    const metricGroup = screen.getByRole('group', { name: 'Metric' });
+    expect(windowGroup.parentElement).toBe(metricGroup.parentElement);
+    expect(windowGroup.compareDocumentPosition(metricGroup)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows the controls with a single metric too, and the metric switch alone without them', () => {
+    const { unmount } = renderOptions({
+      metrics: [POSTS],
+      controls: <button type="button">Window</button>,
+    });
+    expect(screen.getByRole('button', { name: 'Window' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Metric' })).toBeNull();
+    unmount();
+
+    renderOptions();
+    expect(screen.getByRole('group', { name: 'Metric' })).toBeInTheDocument();
+  });
+
+  it('divides the heading from the body when asked, and not otherwise', () => {
+    const { unmount } = renderOptions({ divided: true, description: 'What this shows.' });
+    const header = screen.getByRole('heading', { name: 'Daily activity' }).closest('header');
+    expect(header).not.toBeNull();
+    expect(header).toHaveTextContent('What this shows.');
+    expect(screen.getByRole('group', { name: 'Metric' }).closest('header')).toBeNull();
+    unmount();
+
+    renderOptions();
+    expect(screen.getByRole('heading', { name: 'Daily activity' }).closest('header')).toBeNull();
+  });
+
+  it('writes the days of the table as YYYY-MM-DD when asked, keeping the partial day marked', async () => {
+    renderOptions({
+      tableDateStyle: 'iso',
+      metrics: [
+        {
+          ...POSTS,
+          points: [
+            { date: day(0), value: 3 },
+            { date: day(1), value: 0, partial: true },
+          ],
+        },
+      ],
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Data table' }));
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(within(rows[0]).getByRole('rowheader')).toHaveTextContent(/^2026-11-10$/);
+    expect(within(rows[1]).getByRole('rowheader')).toHaveTextContent(
+      /^2026-11-11 \(today, partial\)$/
+    );
+  });
+
+  it('keeps the screen actions in a divided card too', () => {
+    renderOptions({ divided: true, actions: <button type="button">Export</button> });
+
+    const header = screen.getByRole('heading', { name: 'Daily activity' }).closest('header');
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Export' }));
+  });
+
+  it('keeps the long day in the table by default', async () => {
+    renderOptions();
+    await userEvent.click(screen.getByRole('button', { name: 'Data table' }));
+
+    expect(
+      within(within(screen.getByRole('table')).getAllByRole('row')[1]).getByRole('rowheader')
+    ).toHaveTextContent('Nov 10, 2026');
+  });
+
+  describe('the legend of the marks', () => {
+    const marks = (points: Array<[number | null, boolean?]>) =>
+      points.map(([value, partial], index) => ({
+        date: day(index),
+        value,
+        ...(partial ? { partial: true } : {}),
+      }));
+    const legendText = () => screen.getByText('Measured value').closest('p');
+
+    it('names the marks as the profile design does, and keeps the metric legend by default', () => {
+      const { unmount } = renderOptions();
+      expect(screen.getByText('posts')).toBeInTheDocument();
+      expect(screen.queryByText('Measured value')).toBeNull();
+      unmount();
+
+      renderOptions({
+        legend: 'marks',
+        metrics: [{ ...POSTS, points: marks([[3], [0], [1], [0, true]]) }],
+      });
+      expect(legendText()).toHaveAttribute('aria-hidden', 'true');
+      expect(legendText()).toHaveTextContent('Measured valueMeasured zeroToday, zero (partial)');
+      expect(screen.queryByText('posts')).toBeNull();
+    });
+
+    it('has no entry for today when today has no value: it is a missing day, not a partial bar', () => {
+      renderOptions({
+        legend: 'marks',
+        metrics: [{ ...POSTS, points: marks([[null], [2], [null, true]]) }],
+      });
+
+      expect(legendText()).toHaveTextContent('Measured valueNot measured');
+      expect(legendText()).not.toHaveTextContent('Today');
+    });
+
+    it('keeps "Measured value" also when every day is zero, as the all-zero frame does', () => {
+      renderOptions({
+        legend: 'marks',
+        metrics: [{ ...POSTS, points: marks([[0], [0], [0, true]]) }],
+      });
+
+      expect(legendText()).toHaveTextContent('Measured valueMeasured zeroToday, zero (partial)');
+    });
+
+    it('says only what is drawn: no zero, no partial day and no missing day, no entry for them', () => {
+      renderOptions({
+        legend: 'marks',
+        metrics: [{ ...POSTS, points: marks([[3], [2]]) }],
+      });
+
+      expect(legendText()).toHaveTextContent(/^Measured value$/);
+    });
+
+    it('calls a partial day with a count "Today (partial)", and explains a missing day', () => {
+      renderOptions({
+        legend: 'marks',
+        metrics: [{ ...POSTS, points: marks([[null], [2], [4, true]]) }],
+      });
+
+      expect(legendText()).toHaveTextContent('Measured valueToday (partial)Not measured');
+    });
+  });
+});
