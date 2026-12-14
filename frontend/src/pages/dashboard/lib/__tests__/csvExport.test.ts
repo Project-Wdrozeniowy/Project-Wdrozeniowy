@@ -1,67 +1,121 @@
 import { activityCsv, categoryCsv } from '@/pages/dashboard/lib/csvExport';
-import { makeActivity, makeCategories } from '@/test/fakeAnalyticsServer';
+import { makeCategories, makeOpeningsActivity } from '@/test/fakeAnalyticsServer';
 import { parseCsv } from '@/test/csvParse';
 
-const WEEK = makeActivity([
-  ['2026-11-12', 4, 10],
-  ['2026-11-13', 0, 0],
-  ['2026-11-14', 2, 5],
-  ['2026-11-15', 1, 3],
-  ['2026-11-16', 3, 50],
-  ['2026-11-17', 6, 30],
-  ['2026-11-18', 5, 20],
-]);
+const WEEK = makeOpeningsActivity(
+  [
+    ['2026-11-12', 4, 10, null],
+    ['2026-11-13', 0, 0, null],
+    ['2026-11-14', 2, 5, 0],
+    ['2026-11-15', 1, 3, 7],
+    ['2026-11-16', 3, 50, 12],
+    ['2026-11-17', 6, 30, 4],
+    ['2026-11-18', 5, 20, 9],
+  ],
+  '7d',
+  '2026-11-14T09:30:00Z'
+);
+const ALL = 'All categories';
 
 describe('activityCsv', () => {
-  const { filename, text } = activityCsv(WEEK);
+  const { filename, text } = activityCsv(WEEK, ALL);
   const [header, ...rows] = parseCsv(text);
 
   it('names the file by the window and the day it was read', () => {
-    expect(filename).toBe('orbita-activity-7d-2026-11-18.csv');
-    expect(activityCsv({ ...WEEK, period: '30d' }).filename).toBe(
-      'orbita-activity-30d-2026-11-18.csv'
+    expect(filename).toBe('orbita-activity-7d-all-2026-11-18.csv');
+    expect(activityCsv({ ...WEEK, period: '30d' }, ALL).filename).toBe(
+      'orbita-activity-30d-all-2026-11-18.csv'
     );
+  });
+
+  it('names the file by the posts it covers too, so two selections of the same day never share a name', () => {
+    const category = activityCsv({ ...WEEK, categoryId: 7 }, 'Category: Gaming').filename;
+    const none = activityCsv({ ...WEEK, uncategorized: true }, 'Uncategorized').filename;
+    const all = activityCsv(WEEK, ALL).filename;
+
+    expect(category).toBe('orbita-activity-7d-category-7-2026-11-18.csv');
+    expect(none).toBe('orbita-activity-7d-uncategorized-2026-11-18.csv');
+    expect(new Set([category, none, all]).size).toBe(3);
   });
 
   it('names the file by the UTC day of the read time, also when the server writes it with an offset', () => {
     // 2026-11-18T00:30+01:00 is 2026-11-17T23:30Z: the file says UTC, so it says the 17th.
-    expect(activityCsv({ ...WEEK, generatedAt: '2026-11-18T00:30:00+01:00' }).filename).toBe(
-      'orbita-activity-7d-2026-11-17.csv'
+    expect(activityCsv({ ...WEEK, generatedAt: '2026-11-18T00:30:00+01:00' }, ALL).filename).toBe(
+      'orbita-activity-7d-all-2026-11-17.csv'
     );
-    expect(activityCsv({ ...WEEK, generatedAt: '2026-11-18T23:30:00-05:00' }).filename).toBe(
-      'orbita-activity-7d-2026-11-19.csv'
+    expect(activityCsv({ ...WEEK, generatedAt: '2026-11-18T23:30:00-05:00' }, ALL).filename).toBe(
+      'orbita-activity-7d-all-2026-11-19.csv'
     );
   });
 
   it('does not fail on a read time it cannot parse: it keeps the date part it was given', () => {
-    expect(activityCsv({ ...WEEK, generatedAt: '2026-11-18-not-a-time' }).filename).toBe(
-      'orbita-activity-7d-2026-11-18.csv'
+    expect(activityCsv({ ...WEEK, generatedAt: '2026-11-18-not-a-time' }, ALL).filename).toBe(
+      'orbita-activity-7d-all-2026-11-18.csv'
     );
   });
 
-  it('has the window, the read time, the UTC day, both counts and the state of the day as columns', () => {
+  it('has the window, the selection, the read time, the UTC day, the three counts and the state of the day as columns', () => {
     expect(header).toEqual([
       'Period',
+      'Category selection',
       'Window start (UTC)',
       'Window end (UTC, exclusive)',
       'Read at (UTC)',
       'Date (UTC)',
       'Posts',
       'Comments',
+      'Openings',
       'Day status',
     ]);
   });
 
   it('has one row for every day of the response, in its order, with its counts unchanged', () => {
     expect(rows).toHaveLength(WEEK.days.length);
-    expect(rows.map((row) => row.slice(4, 7))).toEqual(
+    expect(rows.map((row) => row.slice(5, 8))).toEqual(
       WEEK.days.map((day) => [day.date, String(day.posts), String(day.comments)])
     );
   });
 
+  it('writes the openings as the page does: a measured quiet day as 0, a day before the collection as Not measured', () => {
+    expect(rows.map((row) => row[8])).toEqual([
+      'Not measured',
+      'Not measured',
+      '0',
+      '7',
+      '12',
+      '4',
+      '9',
+    ]);
+  });
+
+  it('never turns a day with no openings number into 0, even when the server calls it measured', () => {
+    const odd = {
+      ...WEEK,
+      days: [{ date: '2026-11-18', posts: 1, comments: 1, openings: null, openingsMeasured: true }],
+    };
+
+    expect(parseCsv(activityCsv(odd, ALL).text)[1][8]).toBe('Not measured');
+  });
+
+  it('says which posts the figures cover, on every row, as the page words it', () => {
+    for (const selection of ['All categories', 'Category: Science & Tech', 'Uncategorized']) {
+      const parsed = parseCsv(activityCsv(WEEK, selection).text).slice(1);
+
+      expect(parsed.every((row) => row[1] === selection)).toBe(true);
+    }
+  });
+
+  it('keeps a category name with special characters, and protects one that would run as a formula', () => {
+    const rowsOf = (selection: string) => parseCsv(activityCsv(WEEK, selection).text)[1][1];
+
+    expect(rowsOf('Category: R&D, "Labs"')).toBe('Category: R&D, "Labs"');
+    // The selection always starts with its own words, so a name can never be first: still guarded.
+    expect(rowsOf('=HYPERLINK("http://x","go")')).toBe('\'=HYPERLINK("http://x","go")');
+  });
+
   it('repeats the window of the response on every row, as the response writes it', () => {
     for (const row of rows) {
-      expect(row.slice(0, 4)).toEqual([
+      expect([row[0], ...row.slice(2, 5)]).toEqual([
         'Last 7 days',
         WEEK.windowStart,
         WEEK.windowEnd,
@@ -71,11 +125,11 @@ describe('activityCsv', () => {
   });
 
   it('writes the dates as ISO days, which a spreadsheet reads as dates', () => {
-    for (const row of rows) expect(row[4]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const row of rows) expect(row[5]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('marks only the last day, today, as partial', () => {
-    expect(rows.map((row) => row[7])).toEqual([
+    expect(rows.map((row) => row[9])).toEqual([
       'Complete',
       'Complete',
       'Complete',
@@ -87,16 +141,16 @@ describe('activityCsv', () => {
   });
 
   it('keeps a quiet day as 0, never as an empty cell', () => {
-    expect(rows[1].slice(5, 7)).toEqual(['0', '0']);
+    expect(rows[1].slice(6, 8)).toEqual(['0', '0']);
   });
 
-  it('exports nothing that is not displayed: no openings, no reader or author', () => {
-    expect(text).not.toMatch(/opening/i);
-    expect(header).toHaveLength(8);
+  it('exports no raw event and no reader or author: only counts', () => {
+    expect(header).toHaveLength(10);
+    expect(text).not.toMatch(/reader|author|username|email/i);
   });
 
   it('has only the header for a response with no days: nothing is invented', () => {
-    expect(parseCsv(activityCsv({ ...WEEK, days: [] }).text)).toHaveLength(1);
+    expect(parseCsv(activityCsv({ ...WEEK, days: [] }, ALL).text)).toHaveLength(1);
   });
 });
 

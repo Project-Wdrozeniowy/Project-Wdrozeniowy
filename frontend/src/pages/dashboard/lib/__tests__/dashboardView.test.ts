@@ -10,7 +10,7 @@ describe('activityMetrics', () => {
       ])
     );
 
-    expect(metrics.map((metric) => metric.id)).toEqual(['posts', 'comments']);
+    expect(metrics.map((metric) => metric.id)).toEqual(['posts', 'comments', 'openings']);
     expect(metrics[0].points).toEqual([
       { date: '2026-11-16', value: 2 },
       { date: '2026-11-17', value: 0 },
@@ -24,7 +24,7 @@ describe('activityMetrics', () => {
   it('keeps the metrics, with no points, while there is no answer yet', () => {
     const metrics = activityMetrics(undefined);
 
-    expect(metrics.map((metric) => metric.name)).toEqual(['Posts', 'Comments']);
+    expect(metrics.map((metric) => metric.name)).toEqual(['Posts', 'Comments', 'Openings']);
     expect(metrics.every((metric) => metric.points.length === 0)).toBe(true);
   });
 });

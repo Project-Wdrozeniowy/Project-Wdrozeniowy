@@ -5,6 +5,7 @@ import {
   CSV_CATEGORY_PREFIX,
   CSV_DAY_COMPLETE,
   CSV_DAY_PARTIAL,
+  CSV_OPENINGS_NOT_MEASURED,
   CSV_REFRESHING_REASON,
   CSV_REFRESH_FAILED_REASON,
   CSV_SHARE_UNAVAILABLE,
@@ -28,9 +29,20 @@ function windowCells(data: AnalyticsWindow) {
   return [ANALYTICS_PERIOD_LABELS[data.period], data.windowStart, data.windowEnd, data.generatedAt];
 }
 
-/** `orbita-activity-7d-2026-11-18.csv`: what it is, the window, and the UTC day it was read. */
-function filename(prefix: string, data: AnalyticsWindow) {
-  return `${prefix}-${data.period}-${utcDay(data.generatedAt)}.csv`;
+/**
+ * `orbita-activity-7d-all-2026-11-18.csv`: what it is, the window, the posts it covers (`all`,
+ * `category-<id>` or `uncategorized`, from the response) and the UTC day it was read, so two
+ * selections of the same day never share a name.
+ */
+function filename(prefix: string, data: AnalyticsWindow, scope?: string) {
+  const covered = scope === undefined ? '' : `-${scope}`;
+  return `${prefix}-${data.period}${covered}-${utcDay(data.generatedAt)}.csv`;
+}
+
+/** The posts a response covers, as the response says it. */
+function scopeSlug(data: PublicActivityDto): string {
+  if (data.categoryId !== null) return `category-${data.categoryId}`;
+  return data.uncategorized ? 'uncategorized' : 'all';
 }
 
 /** The UTC day of an instant, also when the server writes it with an offset (the file says UTC). */
@@ -41,19 +53,25 @@ function utcDay(instant: string): string {
 
 /**
  * The daily activity as the page shows it: one row for every UTC day of the response, in its order,
- * with the posts and the comments (the page shows one of them at a time; the file has both, from the
- * same response). The last day is today, counted up to the read time.
+ * with the posts, the comments and the openings (the page shows one of them at a time; the file has
+ * all three, from the same response) and the posts the figures cover (`selection`, as the page words
+ * it). The last day is today, counted up to the read time. A day before the openings were collected
+ * says "Not measured", never 0.
  */
-export function activityCsv(data: PublicActivityDto): CsvFile {
+export function activityCsv(data: PublicActivityDto, selection: string): CsvFile {
+  const [period, ...window] = windowCells(data);
   const rows = data.days.map((day, index) => [
-    ...windowCells(data),
+    period,
+    selection,
+    ...window,
     day.date,
     day.posts,
     day.comments,
+    day.openingsMeasured && day.openings !== null ? day.openings : CSV_OPENINGS_NOT_MEASURED,
     index === data.days.length - 1 ? CSV_DAY_PARTIAL : CSV_DAY_COMPLETE,
   ]);
   return {
-    filename: filename(CSV_ACTIVITY_PREFIX, data),
+    filename: filename(CSV_ACTIVITY_PREFIX, data, scopeSlug(data)),
     text: toCsv([...CSV_ACTIVITY_HEADER], rows),
   };
 }

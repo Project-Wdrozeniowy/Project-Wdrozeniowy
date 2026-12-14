@@ -78,36 +78,44 @@ test('a guest downloads the daily activity and the categories of the window they
   const before = requests.length;
   const file = await download(page, activityButton);
   await testInfo.attach(file.filename, { body: file.text, contentType: 'text/csv' });
-  expect(file.filename).toBe(`orbita-activity-7d-${week.generatedAt.slice(0, 10)}.csv`);
+  expect(file.filename).toBe(`orbita-activity-7d-all-${week.generatedAt.slice(0, 10)}.csv`);
   expect([...file.bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const [header, ...rows] = parseCsv(file.text);
   expect(header).toEqual([
     'Period',
+    'Category selection',
     'Window start (UTC)',
     'Window end (UTC, exclusive)',
     'Read at (UTC)',
     'Date (UTC)',
     'Posts',
     'Comments',
+    'Openings',
     'Day status',
   ]);
   expect(rows).toHaveLength(week.days.length);
-  expect(rows.map((row) => row.slice(4, 7))).toEqual(
+  expect(rows.map((row) => row.slice(5, 8))).toEqual(
     week.days.map((day) => [day.date, String(day.posts), String(day.comments)])
   );
+  expect(rows.map((row) => row[8])).toEqual(
+    week.days.map((day) =>
+      day.openingsMeasured && day.openings !== null ? String(day.openings) : 'Not measured'
+    )
+  );
   for (const row of rows) {
-    expect(row.slice(0, 4)).toEqual([
+    expect([row[0], row[1], ...row.slice(2, 5)]).toEqual([
       'Last 7 days',
+      'All categories',
       week.windowStart,
       week.windowEnd,
       week.generatedAt,
     ]);
   }
-  expect(rows.map((row) => row[7]).slice(0, -1)).toEqual(Array(rows.length - 1).fill('Complete'));
-  expect(rows.at(-1)![7]).toBe('Partial (counted up to the read time)');
+  expect(rows.map((row) => row[9]).slice(0, -1)).toEqual(Array(rows.length - 1).fill('Complete'));
+  expect(rows.at(-1)![9]).toBe('Partial (counted up to the read time)');
   // The total of the file is the total the page states for the window.
-  expect(rows.reduce((sum, row) => sum + Number(row[5]), 0)).toBe(week.totalPosts);
-  expect(rows.reduce((sum, row) => sum + Number(row[6]), 0)).toBe(week.totalComments);
+  expect(rows.reduce((sum, row) => sum + Number(row[6]), 0)).toBe(week.totalPosts);
+  expect(rows.reduce((sum, row) => sum + Number(row[7]), 0)).toBe(week.totalComments);
 
   // The same days and counts as the table on the page.
   await activityCard.getByRole('button', { name: 'Data table' }).click();
@@ -116,9 +124,9 @@ test('a guest downloads the daily activity and the categories of the window they
   for (const [index, row] of rows.entries()) {
     const line = shown.nth(index + 1);
     await expect(line.getByRole('rowheader')).toContainText(
-      UTC_DAY.format(new Date(`${row[4]}T00:00:00Z`))
+      UTC_DAY.format(new Date(`${row[5]}T00:00:00Z`))
     );
-    await expect(line.getByRole('cell')).toHaveText(row[5]);
+    await expect(line.getByRole('cell')).toHaveText(row[6]);
   }
 
   // Exporting asks the server for nothing and writes nothing.
@@ -171,13 +179,16 @@ test('a guest downloads the daily activity and the categories of the window they
   await expect(activityCard).toContainText('30 days');
   await activityButton.focus();
   const monthFile = await download(page, activityButton);
-  expect(monthFile.filename).toBe(`orbita-activity-30d-${monthBody.generatedAt.slice(0, 10)}.csv`);
+  expect(monthFile.filename).toBe(
+    `orbita-activity-30d-all-${monthBody.generatedAt.slice(0, 10)}.csv`
+  );
   const monthRows = parseCsv(monthFile.text).slice(1);
   expect(monthRows).toHaveLength(30);
-  expect(monthRows.map((row) => row.slice(4, 7))).toEqual(
+  expect(monthRows.map((row) => row.slice(5, 8))).toEqual(
     monthBody.days.map((day) => [day.date, String(day.posts), String(day.comments)])
   );
   expect(monthRows[0][0]).toBe('Last 30 days');
+  expect(monthRows[0][1]).toBe('All categories');
 });
 
 test('nothing is offered while a table is loading or has failed, and a failure never exports made-up rows', async ({

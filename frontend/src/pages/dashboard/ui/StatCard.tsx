@@ -11,6 +11,8 @@ interface StatCardProps {
   comparison?: ReactNode;
   isPending: boolean;
   isError: boolean;
+  /** What stands in place of a value that does not exist; "Not available" unless said otherwise. */
+  unavailableText?: string;
 }
 
 export default function StatCard({
@@ -21,6 +23,7 @@ export default function StatCard({
   comparison,
   isPending,
   isError,
+  unavailableText = UNAVAILABLE_TEXT,
 }: StatCardProps) {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-xl border border-line bg-surface p-5">
@@ -34,7 +37,7 @@ export default function StatCard({
             className="h-9 w-20 bg-raised rounded animate-pulse"
           />
         ) : isError || value === undefined ? (
-          <span className="text-fg-subtle text-base py-1.5">{UNAVAILABLE_TEXT}</span>
+          <span className="text-fg-subtle text-base py-1.5">{unavailableText}</span>
         ) : (
           <span className="wrap-anywhere text-3xl font-bold text-fg tabular-nums">
             {value.toLocaleString('en-US')}
