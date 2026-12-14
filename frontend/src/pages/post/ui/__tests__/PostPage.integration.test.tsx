@@ -124,6 +124,21 @@ beforeEach(() => {
   useStore.setState({ isAuthenticated: false, isInitialized: true });
 });
 
+describe('the author of the post (PWDRZ-189)', () => {
+  it('is a link to the public page of the author, for a guest too', async () => {
+    servePost();
+    renderPage();
+
+    const article = (
+      await screen.findByRole('heading', { level: 1, name: 'Hello thread' })
+    ).closest('article')!;
+    expect(within(article).getByRole('link', { name: 'Alice A.' })).toHaveAttribute(
+      'href',
+      '/users/alice'
+    );
+  });
+});
+
 describe('following the discussion (PWDRZ-188)', () => {
   it('offers Subscribe to a member, subscribes with one PUT, and keeps it after a reload', async () => {
     useStore.setState({ isAuthenticated: true, isInitialized: true });

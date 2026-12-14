@@ -11,6 +11,7 @@ const post: PostCardData = {
   id: '1',
   slug: 'hello-world',
   username: 'alice',
+  authorUsername: 'alice',
   userInitial: 'A',
   timeAgo: '2 hours ago',
   badge: null,
@@ -53,6 +54,30 @@ describe('PostCard actions of a screen', () => {
     const row = screen.getByRole('button', { name: 'Unsubscribe' }).parentElement!;
     expect(row).toContainElement(screen.getByRole('button', { name: /^Save/ }));
     expect(row.lastElementChild).toBe(screen.getByRole('button', { name: 'Unsubscribe' }));
+  });
+});
+
+describe('PostCard author', () => {
+  it('links the name of the author to the public page of the author, by username', () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <PostCard post={{ ...post, username: 'Alice A.', authorUsername: 'alice' }} />
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByRole('link', { name: 'Alice A.' })).toHaveAttribute('href', '/users/alice');
+  });
+
+  it('encodes a username that is not a plain path segment', () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <PostCard post={{ ...post, username: 'x', authorUsername: 'a b/c' }} />
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByRole('link', { name: 'x' })).toHaveAttribute('href', '/users/a%20b%2Fc');
   });
 });
 

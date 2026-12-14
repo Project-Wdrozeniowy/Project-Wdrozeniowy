@@ -115,6 +115,16 @@ describe('SearchResults', () => {
     );
   });
 
+  it('links a user result to the public page of that author', async () => {
+    query = 'q=react';
+    search.mockResolvedValue(all());
+    renderResults();
+
+    const link = await screen.findByRole('link', { name: /reactor/ });
+    expect(link).toHaveAttribute('href', '/users/reactor');
+    expect(link).toHaveTextContent('@reactor');
+  });
+
   it('links a tag result to the feed of that tag', async () => {
     query = 'q=react';
     search.mockResolvedValue(all());
