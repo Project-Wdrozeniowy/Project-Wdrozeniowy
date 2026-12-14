@@ -87,6 +87,7 @@ export default function PostPage() {
           <CommentSection
             slug={slug}
             postId={query.data.id}
+            locked={query.data.status === 'LOCKED'}
             targetId={commentId}
             onTargetFound={onTargetFound}
           />

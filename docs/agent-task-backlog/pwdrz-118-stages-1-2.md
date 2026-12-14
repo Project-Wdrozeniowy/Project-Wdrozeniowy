@@ -29,11 +29,11 @@ are unaffected by this backend issue.
 
 Commands, run from each service directory:
 
-| Service | Command actually used | Exit | Report |
-| --- | --- | ---: | --- |
-| Frontend | `& 'C:\Program Files\nodejs\npm.cmd' run test:coverage` | 0 | `frontend/coverage/index.html`, `frontend/coverage/lcov.info` |
-| Gateway | `& 'C:\Program Files\nodejs\npm.cmd' run test:coverage` | 0 | `gateway/coverage/index.html`, `gateway/coverage/lcov.info` |
-| Backend | Installed Maven 3.9.9 `mvn.cmd --batch-mode -Dmaven.repo.local=C:\Users\Ruslan\.m2\repository verify`, with the test environment below | 0 | `backend/target/site/jacoco/jacoco.xml`, `backend/target/pwdrz118-baseline.log` |
+| Service  | Command actually used                                                                                                                  | Exit | Report                                                                          |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---: | ------------------------------------------------------------------------------- |
+| Frontend | `& 'C:\Program Files\nodejs\npm.cmd' run test:coverage`                                                                                |    0 | `frontend/coverage/index.html`, `frontend/coverage/lcov.info`                   |
+| Gateway  | `& 'C:\Program Files\nodejs\npm.cmd' run test:coverage`                                                                                |    0 | `gateway/coverage/index.html`, `gateway/coverage/lcov.info`                     |
+| Backend  | Installed Maven 3.9.9 `mvn.cmd --batch-mode -Dmaven.repo.local=C:\Users\Ruslan\.m2\repository verify`, with the test environment below |    0 | `backend/target/site/jacoco/jacoco.xml`, `backend/target/pwdrz118-baseline.log` |
 
 The normal PowerShell `npm` launcher failed because it pointed at a missing
 `npm-cli.js`; calling the installed `npm.cmd` ran the unchanged package scripts.
@@ -84,12 +84,12 @@ environment variables.
 
 ## Baseline with current exclusions
 
-| Service | Tests and gate | Statements | Branches | Functions/methods | Lines |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Frontend | Suite passed; current gate is 65% for all four metrics | 1344/1559 = 86.20% | 355/385 = 92.20% | 77/85 = 90.58% | 1344/1559 = 86.20% |
-| Gateway | 48/48 tests, 5/5 suites passed; current gate is 65% for all four metrics | 122/134 = 91.04% | 35/44 = 79.54% | 21/25 = 84.00% | 120/132 = 90.90% |
-| Backend JaCoCo **report** | 187/187 tests passed; `verify` succeeded | — | 299/347 = 86.17% | 242/251 methods = 96.41% | 873/908 = 96.15% |
-| Backend JaCoCo **check** | Existing gate: at least 65% lines, bundle level | — | Not gated | Not gated | 661/669 = 98.80% |
+| Service                   | Tests and gate                                                           |         Statements |         Branches |        Functions/methods |              Lines |
+| ------------------------- | ------------------------------------------------------------------------ | -----------------: | ---------------: | -----------------------: | -----------------: |
+| Frontend                  | Suite passed; current gate is 65% for all four metrics                   | 1344/1559 = 86.20% | 355/385 = 92.20% |           77/85 = 90.58% | 1344/1559 = 86.20% |
+| Gateway                   | 48/48 tests, 5/5 suites passed; current gate is 65% for all four metrics |   122/134 = 91.04% |   35/44 = 79.54% |           21/25 = 84.00% |   120/132 = 90.90% |
+| Backend JaCoCo **report** | 187/187 tests passed; `verify` succeeded                                 |                  — | 299/347 = 86.17% | 242/251 methods = 96.41% |   873/908 = 96.15% |
+| Backend JaCoCo **check**  | Existing gate: at least 65% lines, bundle level                          |                  — |        Not gated |                Not gated |   661/669 = 98.80% |
 
 Backend's report and gate have different denominators. The `report` execution
 includes 60 classes with executable counters; the `check` execution excludes
@@ -133,14 +133,14 @@ also hide executable hooks, providers, guards, API clients, UI interactions,
 formatting and constants. Tests under excluded directories still run; their
 production files do not contribute to the reported percentage.
 
-| Existing exclusion | Decision | Evidence and reason |
-| --- | --- | --- |
-| `src/app/**` | **Remove** | Hides `AuthGuard`, `RoleGuard`, `AuthProvider`, feed, pagination, profile and page behavior. Several have tests that run now. A route wrapper with only static rendering may be considered as an exact-file exception later, after its contents are checked. |
-| `src/shared/**` | **Remove** | Hides `api/client/api.ts`, auth/forum clients, `useForumPosts`, `useVotePost`, token memory, and tested `FormField`. `*.dto.ts` produces no runtime statements and does not justify excluding the entire directory. |
-| `src/utils/**` | **Remove** | Hides executable `format.ts`, which already has tests. |
-| `src/components/**`, `src/hooks/**`, `src/lib/**`, `src/constants/**` | **Remove stale patterns** | These top-level `src` directories have no tracked production TS/TSX files at this SHA. Active hooks and constants moved under `src/shared/**`. |
-| `src/test/**`, `**/*.d.ts`, tool configuration, `.next/**`, `node_modules/**` | **Keep** | Test infrastructure, declarations, tooling, generated output or dependencies rather than application runtime. |
-| Exact static data/presentation files, if an exclusion is still desired | **Narrow, subject to owner review** | Candidates include `src/shared/constants/categories.const.ts`, `src/shared/ui/icons.tsx`, and `OrbitaLogo.tsx`. This is a possible file-level rationale, not an instruction to blanket-exclude UI or constants. |
+| Existing exclusion                                                            | Decision                            | Evidence and reason                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/**`                                                                  | **Remove**                          | Hides `AuthGuard`, `RoleGuard`, `AuthProvider`, feed, pagination, profile and page behavior. Several have tests that run now. A route wrapper with only static rendering may be considered as an exact-file exception later, after its contents are checked. |
+| `src/shared/**`                                                               | **Remove**                          | Hides `api/client/api.ts`, auth/forum clients, `useForumPosts`, `useVotePost`, token memory, and tested `FormField`. `*.dto.ts` produces no runtime statements and does not justify excluding the entire directory.                                          |
+| `src/utils/**`                                                                | **Remove**                          | Hides executable `format.ts`, which already has tests.                                                                                                                                                                                                       |
+| `src/components/**`, `src/hooks/**`, `src/lib/**`, `src/constants/**`         | **Remove stale patterns**           | These top-level `src` directories have no tracked production TS/TSX files at this SHA. Active hooks and constants moved under `src/shared/**`.                                                                                                               |
+| `src/test/**`, `**/*.d.ts`, tool configuration, `.next/**`, `node_modules/**` | **Keep**                            | Test infrastructure, declarations, tooling, generated output or dependencies rather than application runtime.                                                                                                                                                |
+| Exact static data/presentation files, if an exclusion is still desired        | **Narrow, subject to owner review** | Candidates include `src/shared/constants/categories.const.ts`, `src/shared/ui/icons.tsx`, and `OrbitaLogo.tsx`. This is a possible file-level rationale, not an instruction to blanket-exclude UI or constants.                                              |
 
 Particularly important hidden paths: `src/app/_guards/`,
 `src/app/_providers/AuthProvider.tsx`, `src/shared/api/client/api.ts`,
@@ -163,13 +163,13 @@ types/declaration merging and has no runtime report entry. The active API and
 WebSocket proxies are included. `src/routes/wsProxy.ts` has 5/9 covered lines,
 and its error branch is not covered (0% branch coverage for that file).
 
-| Existing exclusion | Decision | Evidence and reason |
-| --- | --- | --- |
-| `!src/index.ts` | **Keep** | Exact process bootstrap: `app.listen` plus startup logging. |
+| Existing exclusion             | Decision                                      | Evidence and reason                                                                                                                                                                                                        |
+| ------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `!src/index.ts`                | **Keep**                                      | Exact process bootstrap: `app.listen` plus startup logging.                                                                                                                                                                |
 | `!src/middleware/authGuard.ts` | **Keep temporarily; owner decision required** | Contains authentication redirects but has no import/reference from the active gateway app at this SHA. Confirm whether it should be wired and tested or removed as dead code. If it becomes active, remove this exclusion. |
-| `!src/**/*.d.ts` | **Keep** | Type declarations only. |
+| `!src/**/*.d.ts`               | **Keep**                                      | Type declarations only.                                                                                                                                                                                                    |
 
-The previously quoted gateway **91.04%** is the *statement* value on this
+The previously quoted gateway **91.04%** is the _statement_ value on this
 run; the line value is **90.90%**. The quoted 79.54% branch value still matches.
 Jest's `src/**/*.ts` collection includes active `wsProxy.ts`, so the review
 should not mistake low coverage for an exclusion.
@@ -183,16 +183,16 @@ line counter and are not excluded by a package rule. The exact per-file status
 and line counts are in the CSV. JaCoCo `report` has no matching package
 exclusions, whereas `check` has the list below.
 
-| Existing `check` exclusion | Decision | Evidence and reason |
-| --- | --- | --- |
-| `BackendApplication.class` | **Keep** | Exact application entry point. |
-| `auth/dto/**` | **Remove broad pattern** | Current DTOs have no executable line counters, so removing it does not add business lines; a package rule could hide future mapping logic. |
-| `auth/entity/**` | **Remove broad pattern** | Current entity/enum executable lines are covered, but the package rule would hide future domain methods. Schema behavior still needs migration-backed tests independent of line coverage. |
-| `exception/**` | **Remove** | `GlobalExceptionHandler` is executable HTTP/security error behavior (19/23 report lines); package-level exclusion is unjustified. |
-| `config/**` | **Remove** | Contains `SecurityConfig` (37/38), `WebSocketConfig` (10/10), and `OpenApiContractCustomizer` (104/108). These are security, transport, and published-contract behavior. |
-| `ai/**` | **Narrow** | Include `AiController` (a current 501 stub, 2/2 lines); retain an exact DTO-only exclusion only if it remains useful. Reassess the controller when PWDRZ-147 implements it. |
-| `websocket/**` | **Narrow urgently** | Include `WebSocketAuthInterceptor` (0/14 lines), which validates JWT in STOMP CONNECT, plus the controller (1/3). DTO-only files have no line counters and could be excepted narrowly. |
-| `analytics/dto/**` | **Keep with explicit rationale** | DTO-only package; no executable line counters at this SHA. Review again if methods are added. |
+| Existing `check` exclusion | Decision                         | Evidence and reason                                                                                                                                                                       |
+| -------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BackendApplication.class` | **Keep**                         | Exact application entry point.                                                                                                                                                            |
+| `auth/dto/**`              | **Remove broad pattern**         | Current DTOs have no executable line counters, so removing it does not add business lines; a package rule could hide future mapping logic.                                                |
+| `auth/entity/**`           | **Remove broad pattern**         | Current entity/enum executable lines are covered, but the package rule would hide future domain methods. Schema behavior still needs migration-backed tests independent of line coverage. |
+| `exception/**`             | **Remove**                       | `GlobalExceptionHandler` is executable HTTP/security error behavior (19/23 report lines); package-level exclusion is unjustified.                                                         |
+| `config/**`                | **Remove**                       | Contains `SecurityConfig` (37/38), `WebSocketConfig` (10/10), and `OpenApiContractCustomizer` (104/108). These are security, transport, and published-contract behavior.                  |
+| `ai/**`                    | **Narrow**                       | Include `AiController` (a current 501 stub, 2/2 lines); retain an exact DTO-only exclusion only if it remains useful. Reassess the controller when PWDRZ-147 implements it.               |
+| `websocket/**`             | **Narrow urgently**              | Include `WebSocketAuthInterceptor` (0/14 lines), which validates JWT in STOMP CONNECT, plus the controller (1/3). DTO-only files have no line counters and could be excepted narrowly.    |
+| `analytics/dto/**`         | **Keep with explicit rationale** | DTO-only package; no executable line counters at this SHA. Review again if methods are added.                                                                                             |
 
 `WebSocketAuthInterceptor` is the clearest uncovered security path hidden by
 the current gate. Other excluded executable paths include security response
@@ -203,7 +203,7 @@ current line coverage does not make a package exclusion meaningful.
 ## Open questions and boundaries before stage 3
 
 1. Confirm the intended fate of unused `gateway/src/middleware/authGuard.ts`.
-2. Ask the frontend owner which *exact* static UI/data files, if any, merit a
+2. Ask the frontend owner which _exact_ static UI/data files, if any, merit a
    narrow exclusion. The current comments claiming all shared files are types,
    all hooks are unsuitable for tests, and app UI is covered by E2E are false
    for this tree. The automated E2E gate belongs to PWDRZ-117 and does not

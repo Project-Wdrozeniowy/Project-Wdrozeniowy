@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   canDeleteComment,
+  canEditComment,
   canReplyToComment,
+  editErrorMessage,
+  editorLabel,
   isCommentDeleted,
 } from '@/features/post-comments/comments';
 import type { Comment } from '@/shared/api/forum/comment.dto';
 import type { UserProfileDto as UserProfile } from '@/shared/api/generated/models/userProfileDto.dto';
+import { CommentEditForm } from './CommentEditForm';
 import { CommentForm } from './CommentForm';
 import { commentAnchorId } from '@/shared/lib/commentAnchor';
 import { cn } from '@/shared/lib/cn';
@@ -17,6 +21,10 @@ interface CommentItemProps {
   targetId?: number | null;
   onReply: (parentId: number, content: string) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
+  /** Resolves when the server accepted the new text; a rejection keeps the editor open. */
+  onEdit: (commentId: number, content: string) => Promise<void>;
+  /** The post is locked: the server refuses an edit, so none is offered. */
+  locked?: boolean;
   getErrorMessage: (error: unknown) => string;
 }
 
@@ -26,12 +34,25 @@ export function CommentItem({
   targetId = null,
   onReply,
   onDelete,
+  onEdit,
+  locked = false,
   getErrorMessage,
 }: CommentItemProps) {
   const isTarget = comment.id === targetId;
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  // When the editor closes, the focus goes back to the button that opened it, so a keyboard user
+  // keeps their place in the thread.
+  useEffect(() => {
+    if (editing || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    editButton.current?.focus();
+  }, [editing]);
 
   const deleted = isCommentDeleted(comment);
   const authorName = comment.author?.displayName ?? comment.author?.username ?? 'Unknown';
@@ -46,6 +67,16 @@ export function CommentItem({
     } finally {
       setDeleting(false);
     }
+  }
+
+  function closeEditor() {
+    restoreFocus.current = true;
+    setEditing(false);
+  }
+
+  async function handleSave(content: string) {
+    await onEdit(comment.id, content);
+    closeEditor();
   }
 
   async function handleReply(content: string) {
@@ -78,31 +109,54 @@ export function CommentItem({
                 {new Date(comment.createdAt).toLocaleDateString('en-US')}
               </time>
             </div>
-            <p className="whitespace-pre-wrap break-words text-sm text-fg-soft">
-              {comment.content}
-            </p>
-            <div className="mt-1 flex items-center gap-3">
-              {canReplyToComment(comment, user) && (
-                <button
-                  type="button"
-                  onClick={() => setShowReplyForm((open) => !open)}
-                  aria-expanded={showReplyForm}
-                  className="text-xs text-fg-subtle transition-colors hover:text-fg-soft"
-                >
-                  Reply
-                </button>
-              )}
-              {canDeleteComment(comment, user) && (
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={deleting}
-                  className="text-xs text-danger transition-colors hover:opacity-80 disabled:opacity-50"
-                >
-                  {deleting ? 'Deleting…' : 'Delete'}
-                </button>
-              )}
-            </div>
+            {editing ? (
+              <CommentEditForm
+                initial={comment.content ?? ''}
+                label={editorLabel(comment.content)}
+                onSave={handleSave}
+                onCancel={closeEditor}
+                getErrorMessage={editErrorMessage}
+              />
+            ) : (
+              <>
+                <p className="whitespace-pre-wrap break-words text-sm text-fg-soft">
+                  {comment.content}
+                </p>
+                <div className="mt-1 flex items-center gap-3">
+                  {canReplyToComment(comment, user) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowReplyForm((open) => !open)}
+                      aria-expanded={showReplyForm}
+                      className="text-xs text-fg-subtle transition-colors hover:text-fg-soft"
+                    >
+                      Reply
+                    </button>
+                  )}
+                  {canEditComment(comment, user, locked) && (
+                    <button
+                      ref={editButton}
+                      type="button"
+                      onClick={() => setEditing(true)}
+                      aria-label={`Edit comment by ${authorName}`}
+                      className="text-xs text-fg-subtle transition-colors hover:text-fg-soft focus-visible:outline-2 focus-visible:outline-blue-500"
+                    >
+                      Edit
+                    </button>
+                  )}
+                  {canDeleteComment(comment, user) && (
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      disabled={deleting}
+                      className="text-xs text-danger transition-colors hover:opacity-80 disabled:opacity-50"
+                    >
+                      {deleting ? 'Deleting…' : 'Delete'}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
             {deleteError && (
               <p role="alert" className="text-xs text-danger">
                 {deleteError}
@@ -135,6 +189,8 @@ export function CommentItem({
               targetId={targetId}
               onReply={onReply}
               onDelete={onDelete}
+              onEdit={onEdit}
+              locked={locked}
               getErrorMessage={getErrorMessage}
             />
           ))}

@@ -9,15 +9,15 @@ Threshold selection remains pending. This document records implementation and pr
 
 ## Context map (reviewed before implementation)
 
-| Files | Purpose / intended change |
-| --- | --- |
-| `gateway/src/middleware/authGuard.ts` | Remove unused cookie-based page redirect alternative; active API JWT middleware stays in `auth.ts` |
-| `frontend/vitest.config.ts`, `frontend/package*.json` | Reference configuration and locked versions for an isolated V8/Istanbul comparison; no permanent provider/threshold choice during experiment |
-| `frontend/src/shared/api/*`, related DTOs and tests | Identify adapters for implemented versus planned backend contracts; mark planned fixtures and tests explicitly provisional |
-| `frontend/src/app/(auth)/*`, `features/sign-in`, `features/sign-up`, `shared/api/auth` | Auth risk tests and explicitly tracked contract gaps |
-| `gateway/src/routes/wsProxy.ts`, `middleware/rateLimiter.ts`, related tests | Transport failure and rate-limit response coverage |
-| `backend/src/main/java/com/devpulse/config/{SecurityConfig,WebSocketConfig}.java`, `websocket/**`, `forum/*/PostSubscription*` | Verify REST subscription versus STOMP implementation; record auth-only interim policy and backend-owned test work |
-| `backend/openapi.json`, backend controllers/DTOs, `docs/codebase/ARCHITECTURE.md` | Authoritative implemented contract and documented stub status |
+| Files                                                                                                                          | Purpose / intended change                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gateway/src/middleware/authGuard.ts`                                                                                          | Remove unused cookie-based page redirect alternative; active API JWT middleware stays in `auth.ts`                                           |
+| `frontend/vitest.config.ts`, `frontend/package*.json`                                                                          | Reference configuration and locked versions for an isolated V8/Istanbul comparison; no permanent provider/threshold choice during experiment |
+| `frontend/src/shared/api/*`, related DTOs and tests                                                                            | Identify adapters for implemented versus planned backend contracts; mark planned fixtures and tests explicitly provisional                   |
+| `frontend/src/app/(auth)/*`, `features/sign-in`, `features/sign-up`, `shared/api/auth`                                         | Auth risk tests and explicitly tracked contract gaps                                                                                         |
+| `gateway/src/routes/wsProxy.ts`, `middleware/rateLimiter.ts`, related tests                                                    | Transport failure and rate-limit response coverage                                                                                           |
+| `backend/src/main/java/com/devpulse/config/{SecurityConfig,WebSocketConfig}.java`, `websocket/**`, `forum/*/PostSubscription*` | Verify REST subscription versus STOMP implementation; record auth-only interim policy and backend-owned test work                            |
+| `backend/openapi.json`, backend controllers/DTOs, `docs/codebase/ARCHITECTURE.md`                                              | Authoritative implemented contract and documented stub status                                                                                |
 
 Dependencies: Next.js pages run independently from the Express API gateway; backend owns refresh-token persistence/rotation and private resource authorization; frontend keeps memory token and session/UI state. Existing AuthProvider/AuthGuard/RoleGuard/API refresh tests are references, not candidates for wholesale replacement.
 
@@ -37,27 +37,27 @@ Registration displayName already exists in backend RegisterRequest/OpenAPI; FE o
 
 ## Implemented in the working copy
 
-* Removed unused gateway authGuard and documented the boundary in AGENTS.md, reusing existing PWDRZ-99. No migration ticket was created because the current API-only gateway is not a replacement for Next.js session initialization/visibility guards. The file was measured until its deletion; no coverage exclusion was restored.
-* Added a deterministic rate-limit integration test for two allowed requests and then the real custom 429 response/headers. Added raw HTTP sendError response coverage.
-* Added a real WS/SockJS HTTP proxy outage regression. It first returned 404 instead of the expected 502 and exposed the invalid mixed string/glob filter. PWDRZ-157 tracks this concrete bug. A function matching exactly /ws or /ws/ descendants fixes it; the regression now checks /ws, /ws/info and exclusion of /ws-other. This does not demonstrate a complete WebSocket handshake, STOMP authorization or backend context-path routing.
-* Fixed PWDRZ-155 locally: failed profile fetch clears its own pending memory token and rethrows the original error, without clearing a newer token installed while the request was pending. Success, cleanup and superseding-session tests protect the behavior.
-* Added auth-page component tests for invalid login, login success/profile/store/navigation, credential failure, pending submission, profile failure, registration success and registration error. Schemas have focused local confirm-password/terms/email checks. Tests do not assert omission of displayName/interests as a final contract.
-* Reconciled existing provisional tests: explicit task references on comments, AI, analytics, recommendations, notifications and category-write/tag fixtures; existing planned success fixtures remain local adapter/UI examples. The comments error test now covers both 500 and the actual backend 501 stub and does not turn it into an empty/success result. Source annotations distinguish planned adapters from implemented OpenAPI.
-* Added TODO(PWDRZ-154) on unsupported interests UI, TODO(PWDRZ-128) at displayName omission and remaining registration validation mismatch. The user-visible interests treatment and backend parity remain FE-owned task acceptance work, not a claim that a TODO implements persistence.
+- Removed unused gateway authGuard and documented the boundary in AGENTS.md, reusing existing PWDRZ-99. No migration ticket was created because the current API-only gateway is not a replacement for Next.js session initialization/visibility guards. The file was measured until its deletion; no coverage exclusion was restored.
+- Added a deterministic rate-limit integration test for two allowed requests and then the real custom 429 response/headers. Added raw HTTP sendError response coverage.
+- Added a real WS/SockJS HTTP proxy outage regression. It first returned 404 instead of the expected 502 and exposed the invalid mixed string/glob filter. PWDRZ-157 tracks this concrete bug. A function matching exactly /ws or /ws/ descendants fixes it; the regression now checks /ws, /ws/info and exclusion of /ws-other. This does not demonstrate a complete WebSocket handshake, STOMP authorization or backend context-path routing.
+- Fixed PWDRZ-155 locally: failed profile fetch clears its own pending memory token and rethrows the original error, without clearing a newer token installed while the request was pending. Success, cleanup and superseding-session tests protect the behavior.
+- Added auth-page component tests for invalid login, login success/profile/store/navigation, credential failure, pending submission, profile failure, registration success and registration error. Schemas have focused local confirm-password/terms/email checks. Tests do not assert omission of displayName/interests as a final contract.
+- Reconciled existing provisional tests: explicit task references on comments, AI, analytics, recommendations, notifications and category-write/tag fixtures; existing planned success fixtures remain local adapter/UI examples. The comments error test now covers both 500 and the actual backend 501 stub and does not turn it into an empty/success result. Source annotations distinguish planned adapters from implemented OpenAPI.
+- Added TODO(PWDRZ-154) on unsupported interests UI, TODO(PWDRZ-128) at displayName omission and remaining registration validation mismatch. The user-visible interests treatment and backend parity remain FE-owned task acceptance work, not a claim that a TODO implements persistence.
 
 ## Jira triage and ownership
 
 Live searches used semantic and JQL queries across authentication/registration/interests, profile failure/token, coverage, WebSocket/subscriptions and contracts. Existing PWDRZ-95/128/131/150/104/109/67 and newer PWDRZ-130–153 were read for scope and writing references; assignability was verified before creation.
 
-| Issue | Ownership / outcome |
-| --- | --- |
-| [PWDRZ-99](https://project-wdrz.atlassian.net/browse/PWDRZ-99) | Reused for deletion of the unused gateway guard; local work completed, Jira status unchanged |
-| [PWDRZ-128](https://project-wdrz.atlassian.net/browse/PWDRZ-128) | Existing FE displayName/registration alignment; no duplicate |
-| [PWDRZ-104](https://project-wdrz.atlassian.net/browse/PWDRZ-104) | Existing real-time design/delivery/authentication; interim authenticated-only decision recorded here |
-| [PWDRZ-154](https://project-wdrz.atlassian.net/browse/PWDRZ-154) | New bug: unsupported registration interests, Dzmitry Varonin; TODO added, final UI handling pending |
-| [PWDRZ-155](https://project-wdrz.atlassian.net/browse/PWDRZ-155) | New bug: pending token survives profile failure, Dzmitry Varonin; local fix/tests ready for review |
+| Issue                                                            | Ownership / outcome                                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [PWDRZ-99](https://project-wdrz.atlassian.net/browse/PWDRZ-99)   | Reused for deletion of the unused gateway guard; local work completed, Jira status unchanged                       |
+| [PWDRZ-128](https://project-wdrz.atlassian.net/browse/PWDRZ-128) | Existing FE displayName/registration alignment; no duplicate                                                       |
+| [PWDRZ-104](https://project-wdrz.atlassian.net/browse/PWDRZ-104) | Existing real-time design/delivery/authentication; interim authenticated-only decision recorded here               |
+| [PWDRZ-154](https://project-wdrz.atlassian.net/browse/PWDRZ-154) | New bug: unsupported registration interests, Dzmitry Varonin; TODO added, final UI handling pending                |
+| [PWDRZ-155](https://project-wdrz.atlassian.net/browse/PWDRZ-155) | New bug: pending token survives profile failure, Dzmitry Varonin; local fix/tests ready for review                 |
 | [PWDRZ-156](https://project-wdrz.atlassian.net/browse/PWDRZ-156) | New task: backend auth/conflict/error gaps, Ivan 82288; Java additions remain backend-owned and unimplemented here |
-| [PWDRZ-157](https://project-wdrz.atlassian.net/browse/PWDRZ-157) | New bug: mixed WS path filter, Ruslan 82179; local fix and real-proxy regression pass |
+| [PWDRZ-157](https://project-wdrz.atlassian.net/browse/PWDRZ-157) | New bug: mixed WS path filter, Ruslan 82179; local fix and real-proxy regression pass                              |
 
 Creation/assignment of PWDRZ-154–156 was read back from Jira. PWDRZ-157 creation returned its assignee and scope. New issues are To Do; none is declared merged or completed in Jira. Local backlog records keep existing Jira payloads intact and append five current snapshots (PWDRZ-118,154–157); historical import metadata still describes the original 93-record import. LocalTracking records draft implementation progress independently of Jira status.
 

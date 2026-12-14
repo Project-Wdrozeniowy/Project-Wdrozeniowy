@@ -315,7 +315,8 @@ menu and the sidebar card show the same name.
 - **Comments** (PWDRZ-214) lists the owner's visible comments from `GET /users/me/comments`, newest
   first, 10 per page (`useOwnComments`, keyed by the account). An available destination links to
   `/forum/{slug}#comment-{id}`; otherwise the row says why and names nothing of the post. Creating
-  and deleting a comment refresh the list and the comment totals. Editing is PWDRZ-193's.
+  and deleting a comment refresh the list and the comment totals. Editing (PWDRZ-193) happens in the
+  thread only, and refreshes this list because it shows the text.
 - **A link to one comment** (`#comment-{id}`, `shared/lib/commentAnchor.ts`): the thread is paged,
   oldest first, and the API cannot say which page holds a comment, so `CommentSection` loads pages
   until it finds it, then marks, focuses and scrolls to it. A deleted or missing one is said so.
@@ -925,6 +926,47 @@ like "Data table", beside it, and the design review confirms that as an approved
   request, that nothing is offered while a table is loading or has failed, and the layout at 320, 390
   and 1280 px in both themes. Special characters and formula protection are proved in the unit tests
   with a real CSV reader, because the managed database has no category with such a name.
+
+## Editing an own comment (PWDRZ-193)
+
+A member corrects their own comment in its thread (`PATCH /forum/comments/{id}`, body `{content}`).
+There is no Figma frame for it: the editor reuses the look of the comment form, and the design
+review confirms that as an approved deviation.
+
+- **Who and when:** `canEditComment`: only the author, only a visible comment, never on a locked post.
+  The server also lets staff edit another's comment and refuses everyone but staff on a locked post;
+  the page offers neither (a moderator edits nothing here; a locked post has no Edit, and a post that
+  locks while the page is open ends in the 403 message). A guest, another member and a deleted
+  comment have no Edit.
+- **The editor** (`CommentEditForm`) replaces the text in place, on the original, with the focus in
+  the box at the end of the text, a label for assistive technology, the 10,000-character limit, Save
+  and Cancel. The other actions of that comment are hidden while it is open; a reply form of the same
+  comment stays independent. **Save** is for a changed, non-blank text (compared trimmed, as the
+  server strips it). While it saves, Save looks busy but keeps the keyboard focus and a second press
+  sends nothing. **Cancel** drops the changes; opening again starts from the saved text. Escape does
+  nothing, so typed text is never lost by accident. After Save or Cancel the focus goes back to that
+  comment's Edit button.
+- **Position:** the server's answer is written into the loaded thread in place (`replaceEdited`): only
+  the text and the update time are taken, so the comment keeps its place, replies, votes and author, and
+  the thread is not read again. Only the profile's own comments list is marked old, because it shows the
+  text; an edit changes no count, so the totals, the post and the analytics are left alone.
+- **Failures** (`editErrorMessage`): the typed text and the open editor stay, with the message under the
+  box tied to it (`aria-invalid`, `aria-describedby`, an alert). A 400 shows what the server says about
+  the text; a 403 says the comment can no longer be edited; a 404 says it is gone and the thread (and the
+  own list) is read again, which then shows it deleted; a 401 says the session has ended and that the user can sign in again to save, with the text kept (the
+  API client may send the user to sign in, but when it does not, a silent form would be worse); a server or
+  network failure gets a fixed message, never its text, and the API client's own toast, which prints the
+  server's detail, is off for this call. A 404 also says so in a toast, because the editor goes with the
+  comment and its message with it.
+- **No side effects:** an edit creates no comment, no notification and no opening: the only request is
+  the PATCH (the e2e watches every write).
+- **Gateway-backed check:** `e2e/tests/comment-edit.spec.ts` edits by keyboard (Enter on Edit, Tab to
+  Save), checks the PATCH body, the in-place result, the focus, that nothing but the PATCH is sent, that
+  the follower's REST notifications, the comment count and the view count do not change, and that the
+  saved text and the replies are in the same place after a reload; a cancel; a failing gateway; another
+  member (also refused with 403 by the API) and a deleted comment (404); a guest; and narrow screens in
+  both themes. A locked post cannot be made without a moderator account, so that rule is proved in the
+  component tests.
 
 ## Previous-period comparison (PWDRZ-181)
 

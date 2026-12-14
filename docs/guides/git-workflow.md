@@ -13,11 +13,11 @@ branches and repository settings still reflect earlier conventions.
 
 ## Branches and promotion
 
-| Branch | Agreed role |
-| --- | --- |
-| `develop` | Integration branch and normal PR target. A dependent stacked PR may temporarily target its dependency branch. |
+| Branch    | Agreed role                                                                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `develop` | Integration branch and normal PR target. A dependent stacked PR may temporarily target its dependency branch.                                                                       |
 | `staging` | Formal release-candidate branch in the target workflow. CI, promotion and ownership still need implementation/verification; its mere existence does not imply a staging deployment. |
-| `main` | Protected stable branch. It is not evidence of a live production deployment. Urgent hotfixes target it directly and are merged back to `develop` and, when relevant, `staging`. |
+| `main`    | Protected stable branch. It is not evidence of a live production deployment. Urgent hotfixes target it directly and are merged back to `develop` and, when relevant, `staging`.     |
 
 **Normal task branch:** `PWDRZ-<ticket>-<kebab-case-summary>`, for example
 `PWDRZ-65-forum-posts-crud`. Keep the description short and recognizable.
@@ -25,15 +25,15 @@ branches and repository settings still reflect earlier conventions.
 - One primary Jira ticket owns the branch. Include related subtasks or fixes
   when the PR explains their relationship.
 - **Do not rename old branches** solely to match this pattern.
-- Branch names use English. *A separate ASCII-only rule adds nothing to this
-  pattern.*
+- Branch names use English. _A separate ASCII-only rule adds nothing to this
+  pattern._
 
 **Target release flow:** integrate in `develop` → validate on `staging` →
 promote to stable `main`.
 
 Until [PWDRZ-138](https://project-wdrz.atlassian.net/browse/PWDRZ-138)
-establishes CI and promotion, *this is a target process, not a deployment
-guarantee*. **Reconcile a hotfix merged directly to `main` back to both active
+establishes CI and promotion, _this is a target process, not a deployment
+guarantee_. **Reconcile a hotfix merged directly to `main` back to both active
 lines** so it is not lost in the next promotion.
 
 ## Commits
@@ -179,11 +179,11 @@ your own task branch after a rebase; never on shared or protected branches.
 
 ### Ветки и продвижение изменений
 
-| Ветка | Согласованная роль |
-| --- | --- |
-| `develop` | Интеграционная ветка и обычная цель PR. Зависимый stacked PR временно может целиться в ветку своей зависимости. |
-| `staging` | Целевая ветка release candidate. CI, продвижение и ответственность ещё нужно реализовать/проверить; наличие ветки не доказывает deployment на staging. |
-| `main` | Защищённая стабильная ветка, но не доказательство существующего production deployment. Срочный hotfix идёт прямо в неё, затем переносится обратно в `develop` и, если применимо, `staging`. |
+| Ветка     | Согласованная роль                                                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `develop` | Интеграционная ветка и обычная цель PR. Зависимый stacked PR временно может целиться в ветку своей зависимости.                                                                             |
+| `staging` | Целевая ветка release candidate. CI, продвижение и ответственность ещё нужно реализовать/проверить; наличие ветки не доказывает deployment на staging.                                      |
+| `main`    | Защищённая стабильная ветка, но не доказательство существующего production deployment. Срочный hotfix идёт прямо в неё, затем переносится обратно в `develop` и, если применимо, `staging`. |
 
 **Обычная ветка задачи:** `PWDRZ-<ticket>-<kebab-case-summary>`, например
 `PWDRZ-65-forum-posts-crud`. Описание должно быть коротким и узнаваемым.
@@ -191,15 +191,15 @@ your own task branch after a rebase; never on shared or protected branches.
 - Ветке соответствует одна основная Jira-задача. Связанные subtasks или
   fixes допустимы, если их связь объяснена в PR.
 - **Не переименовывайте старые ветки** только ради нового формата.
-- Имена веток — на английском. *Дополнительное правило «только ASCII» к
-  этому формату ничего не добавляет.*
+- Имена веток — на английском. _Дополнительное правило «только ASCII» к
+  этому формату ничего не добавляет._
 
 **Целевой release flow:** интеграция в `develop` → проверка на `staging` →
 продвижение в стабильный `main`.
 
 Пока [PWDRZ-138](https://project-wdrz.atlassian.net/browse/PWDRZ-138) не
-установит CI и процедуру продвижения, *это цель процесса, а не гарантия
-работающего deployment*. **Hotfix, напрямую слитый в `main`, нужно вернуть
+установит CI и процедуру продвижения, _это цель процесса, а не гарантия
+работающего deployment_. **Hotfix, напрямую слитый в `main`, нужно вернуть
 в обе активные линии**, чтобы он не потерялся при следующем продвижении.
 
 ### Коммиты

@@ -18,6 +18,8 @@ const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 interface CommentSectionProps {
   slug: string;
   postId: number;
+  /** The post is locked: no comment of it can be edited. */
+  locked?: boolean;
   /** The comment a link asked to see. */
   targetId?: number | null;
   /** That comment is on screen. Must be stable between renders. */
@@ -27,6 +29,7 @@ interface CommentSectionProps {
 export function CommentSection({
   slug,
   postId,
+  locked = false,
   targetId = null,
   onTargetFound,
 }: CommentSectionProps) {
@@ -35,7 +38,7 @@ export function CommentSection({
   // False until the session restore after a reload has finished. Until then we do not know yet
   // whether the visitor is signed in, so the sign-in prompt must not flash.
   const isInitialized = useStore((state) => state.isInitialized);
-  const { query, addComment, deleteComment } = useComments(slug, postId);
+  const { query, addComment, deleteComment, updateComment } = useComments(slug, postId);
 
   const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const comments = data?.pages.flatMap((page) => page.content) ?? [];
@@ -75,6 +78,10 @@ export function CommentSection({
 
   async function handleDelete(commentId: number) {
     await deleteComment.mutateAsync(commentId);
+  }
+
+  async function handleEdit(commentId: number, content: string) {
+    await updateComment.mutateAsync({ id: commentId, content });
   }
 
   return (
@@ -133,6 +140,8 @@ export function CommentSection({
               targetId={targetId}
               onReply={handleReply}
               onDelete={handleDelete}
+              onEdit={handleEdit}
+              locked={locked}
               getErrorMessage={getErrorMessage}
             />
           ))}
