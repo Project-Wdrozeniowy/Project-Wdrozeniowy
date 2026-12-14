@@ -46,6 +46,7 @@ interface Overrides {
   actions?: React.ReactNode;
   meta?: React.ReactNode;
   embedded?: boolean;
+  tableActions?: React.ReactNode;
   pointLinks?: Record<string, { href: string; label: string }>;
   tableOpen?: boolean;
   onTableOpenChange?: (open: boolean) => void;
@@ -63,6 +64,7 @@ function renderChart({
   actions,
   meta,
   embedded,
+  tableActions,
   pointLinks,
   tableOpen,
   onTableOpenChange,
@@ -83,6 +85,7 @@ function renderChart({
       actions={actions}
       meta={meta}
       embedded={embedded}
+      tableActions={tableActions}
       pointLinks={pointLinks}
       tableOpen={tableOpen}
       onTableOpenChange={onTableOpenChange}
@@ -628,6 +631,31 @@ describe("the screen's notes about the figures", () => {
 
     expect(screen.queryByText('Updated 10:00 UTC')).not.toBeInTheDocument();
     expect(screen.getByText('Nothing to show for this window.')).toBeInTheDocument();
+  });
+});
+
+describe('ActivityChart table actions (PWDRZ-192)', () => {
+  it('shows what the screen adds beside the table toggle, only where there is a table', () => {
+    const { unmount } = renderChart({ tableActions: <button type="button">Download</button> });
+    const toggle = screen.getByRole('button', { name: 'Data table' });
+    expect(toggle.parentElement).toContainElement(screen.getByRole('button', { name: 'Download' }));
+    unmount();
+
+    renderChart({ phase: 'loading', tableActions: <button type="button">Download</button> });
+    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+  });
+
+  it('shows no action when the screen gives none', () => {
+    renderChart();
+
+    expect(screen.getByRole('button', { name: 'Data table' }).parentElement?.children).toHaveLength(
+      1
+    );
+  });
+
+  it('shows nothing beside a failed or empty chart', () => {
+    renderChart({ phase: 'failed', tableActions: <button type="button">Download</button> });
+    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
   });
 });
 

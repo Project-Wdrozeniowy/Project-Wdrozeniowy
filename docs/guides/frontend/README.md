@@ -888,6 +888,44 @@ is the card and the Posts section of the own profile; the reviewer confirms that
   gateway; the own username; another member; and narrow screens in both themes. A banned or
   deactivated account cannot be made through the API, so that case is covered by the component tests.
 
+## CSV export of the dashboard tables (PWDRZ-192)
+
+The two tables of the public dashboard, the daily activity and the posts by category, can be
+downloaded as CSV. The file is made in the browser from the response the table shows: no new
+endpoint, no request, and nothing that is not displayed (no raw events, no reader or author data).
+There is no Figma frame for the control (PWDRZ-220 is not in the file yet): it is an outline button
+like "Data table", beside it, and the design review confirms that as an approved deviation.
+
+- **Where:** `CsvDownloadButton` (`shared/ui`) in each card, next to its table toggle (the chart
+  widget has a `tableActions` slot for it). It exists only where there is a table: while a card is
+  loading, has failed, or has no days, there is no control, so no file can be made from nothing.
+- **Not while the figures are unsettled:** during a refresh, and after a failed refresh (the table
+  then shows the old figures), the button stays focusable with `aria-disabled` and a visible reason it
+  is described by, and a press does nothing (`exportBlockedReason`). The file is built at the press,
+  from what is on screen then, so it can never be older than the page. A press says "Download
+  started: <file>" in a status. A change of window loads that window and exports it.
+- **The activity file** has one row per UTC day of the response, in its order, with Posts and Comments
+  (the page shows one at a time; the file has both from the same response) and a day status: the last
+  day is "Partial (counted up to the read time)". **The category file** has one row per table row,
+  "No category" last, with the slug and the share as a fraction (0 to 1); a share the API does not
+  give stays "Not applicable", never 0. Every row repeats Period, Window start (UTC), Window end (UTC,
+  exclusive) and Read at (UTC) as the response writes them, so a row stands alone and there are no
+  comment lines for a parser to trip on. Dates are ISO days, which a spreadsheet reads as dates. The
+  file name is `orbita-activity-7d-2026-11-18.csv` / `orbita-categories-30d-...csv`.
+- **Format** (`shared/lib/csv.ts`): UTF-8 with a byte order mark (so a spreadsheet reads accents and
+  scripts right), CRLF line ends, every text quoted with its quotes doubled, numbers as they are. A
+  text that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe, so a
+  category named `=HYPERLINK(...)` is shown as text and never run; numbers (also negative ones) are
+  not touched. `downloadFile` offers the Blob through a temporary link and frees its address.
+- **Filters and metrics of PWDRZ-208:** the builders take the response, so when the dashboard shows
+  another filter or metric the file follows it by the same route: pass the displayed response.
+- **Gateway-backed check:** `e2e/tests/dashboard-csv-export.spec.ts` downloads both files by keyboard,
+  reads them back as a spreadsheet would (BOM, columns, rows, sums) and compares them with the page's
+  own answers and with the rows on screen, for both windows; it checks that exporting sends no
+  request, that nothing is offered while a table is loading or has failed, and the layout at 320, 390
+  and 1280 px in both themes. Special characters and formula protection are proved in the unit tests
+  with a real CSV reader, because the managed database has no category with such a name.
+
 ## Previous-period comparison (PWDRZ-181)
 
 The public key figures, detailed comparison and dashboard's Community activity use the same

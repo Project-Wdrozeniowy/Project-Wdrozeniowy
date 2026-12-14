@@ -71,6 +71,8 @@ interface ActivityChartProps {
   actions?: ReactNode;
   /** Inside a card of the screen: no frame or padding of its own, and a smaller heading. */
   embedded?: boolean;
+  /** What the screen adds beside the table's toggle, such as a download. Shown only with a table. */
+  tableActions?: ReactNode;
   /** A small mark next to the heading, such as who can see the card. */
   badge?: ReactNode;
   /** Controls the screen owns, shown in the row of the metric switch, before it. */
@@ -108,6 +110,7 @@ export default function ActivityChart({
   meta,
   actions,
   embedded = false,
+  tableActions,
   badge,
   controls,
   divided = false,
@@ -175,17 +178,20 @@ export default function ActivityChart({
           />
         )}
         <p className="text-xs text-fg-subtle">{UTC_NOTE}</p>
-        <button
-          type="button"
-          onClick={() =>
-            onTableOpenChange ? onTableOpenChange(!tableOpen) : setLocalTableOpen(!tableOpen)
-          }
-          aria-expanded={tableOpen}
-          aria-controls={tableId}
-          className="self-start rounded border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-blue-500"
-        >
-          {TABLE_TOGGLE_LABEL}
-        </button>
+        <div className="flex flex-wrap items-start gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              onTableOpenChange ? onTableOpenChange(!tableOpen) : setLocalTableOpen(!tableOpen)
+            }
+            aria-expanded={tableOpen}
+            aria-controls={tableId}
+            className="rounded border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            {TABLE_TOGGLE_LABEL}
+          </button>
+          {tableActions}
+        </div>
         <div id={tableId} hidden={!tableOpen}>
           <ActivityTable
             metric={metric}
