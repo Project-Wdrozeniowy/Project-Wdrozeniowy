@@ -33,7 +33,7 @@ Docker 29.4.3; PostgreSQL 16.14 (`postgres:16-alpine`). Зависимости �
 
 Backend запускается на отдельной PostgreSQL без volume, порт хоста 55432,
 БД/пользователь `devpulse`, тестовый пароль `pwdrz118_test_only`.
-Переменные datasource, POSTGRES_* и JWT_SECRET совпадают с рецептом стадий 1–2.
+Переменные datasource, POSTGRES\_\* и JWT_SECRET совпадают с рецептом стадий 1–2.
 Для чистого повторения после запуска этой БД из `backend/`:
 
 ```powershell
@@ -62,11 +62,11 @@ SHA-256 чистого execution:
 
 ## Что изменено в области измерения
 
-| Сервис | Применённая область | Что оставлено за пределами |
-| --- | --- | --- |
+| Сервис   | Применённая область                                                                                                                                     | Что оставлено за пределами                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | Явный `coverage.include: src/**/*.{ts,tsx}`; удалены широкие `app`, `shared`, `utils` и устаревшие `components`, `hooks`, `lib`, `constants` exclusions | Тесты, test setup, declarations, зависимости, generated output и tool configs. Точных исключений для UI, иконок и констант пока нет |
-| Gateway | Включён также `authGuard.ts`, чтобы измерение не скрывало исполняемый файл с неразрешённой судьбой | Только process bootstrap `src/index.ts` и declarations; type-only `src/types/index.ts` не даёт runtime counters |
-| Backend | Удалены широкие `auth/dto`, `auth/entity`, `exception`, `config`, `ai`, `websocket` exclusions; report и check получили одинаковые exclusions | Только `BackendApplication.class` и `analytics/dto/**` — пять DTO без исполняемых line counters на этом SHA |
+| Gateway  | Включён также `authGuard.ts`, чтобы измерение не скрывало исполняемый файл с неразрешённой судьбой                                                      | Только process bootstrap `src/index.ts` и declarations; type-only `src/types/index.ts` не даёт runtime counters                     |
+| Backend  | Удалены широкие `auth/dto`, `auth/entity`, `exception`, `config`, `ai`, `websocket` exclusions; report и check получили одинаковые exclusions           | Только `BackendApplication.class` и `analytics/dto/**` — пять DTO без исполняемых line counters на этом SHA                         |
 
 В стадии 2 `authGuard.ts` был спорным кандидатом «keep temporarily» до решения
 владельца. В измерении стадии 3 выбран включающий вариант; это не решение
@@ -81,12 +81,12 @@ DTO-пакеты ai/websocket не исключались: без runtime counte
 46/46 файлов тестов, 496/496 тестов прошли. Команда: exit 0. Прежний gate 65%
 сохранился и прошёл без обхода.
 
-| Метрика | Старые exclusions | Расширенная область | Изменение знаменателя |
-| --- | ---: | ---: | ---: |
-| Statements | 1344/1559 = 86,20% | 2564/3629 = 70,65% | +2070 |
-| Lines | 1344/1559 = 86,20% | 2564/3629 = 70,65% | +2070 |
-| Branches | 355/385 = 92,20% | 742/802 = 92,51% | +417 |
-| Functions | 77/85 = 90,58% | 229/264 = 86,74% | +179 |
+| Метрика    |  Старые exclusions | Расширенная область | Изменение знаменателя |
+| ---------- | -----------------: | ------------------: | --------------------: |
+| Statements | 1344/1559 = 86,20% |  2564/3629 = 70,65% |                 +2070 |
+| Lines      | 1344/1559 = 86,20% |  2564/3629 = 70,65% |                 +2070 |
+| Branches   |   355/385 = 92,20% |    742/802 = 92,51% |                  +417 |
+| Functions  |     77/85 = 90,58% |    229/264 = 86,74% |                  +179 |
 
 Line coverage снизился на 15,55 п.п. Отчёт содержит 129 production TS/TSX файлов
 вместо 37: добавлены 92 файла, в том числе уже исполнявшиеся существующими тестами
@@ -99,46 +99,46 @@ sidebar — 163. Эти три группы содержат 831 из 1065 misse
 
 Крупнейшие пропуски по missed lines:
 
-| Файл/область | Covered/total lines | Интерпретация |
-| --- | ---: | --- |
-| `app/(auth)/register/page.tsx` | 0/214 | Форма и orchestration регистрации, ошибки, переходы |
-| `app/(auth)/login/page.tsx` | 0/116 | Login → profile → auth state → navigation |
-| `dashboard/_ui/LineChart.tsx` | 0/73 | Визуализация; бизнес-риск ниже размера файла |
-| `dashboard/_ui/BarChart.tsx` | 0/48 | Визуализация с текущими mock data |
-| `widgets/sidebar/ui/UserCard.tsx` | 0/47 | Представление пользователя/состояний |
-| `dashboard/page.tsx` | 0/36 | Композиция mock dashboard |
-| `dashboard/_lib/dashboard.const.ts` | 0/33 | Статические данные |
-| `app/(main)/forum/[slug]/page.tsx` | 0/30 | Пока placeholder поста + передача slug в CommentSection |
-| `shared/ui/icons.tsx` | 124/153 | 29 строк статических SVG; низкая ценность тестов ради процента |
-| `features/sign-up/register.schema.ts` | 0/28 | Реальные правила валидации |
-| `features/sign-in/login.schema.ts` | 0/12 | Реальные правила валидации |
-| `shared/api/client/api.ts` | 102/108 | Узкие SSR/config/error branches; основной refresh flow уже проверен |
+| Файл/область                          | Covered/total lines | Интерпретация                                                       |
+| ------------------------------------- | ------------------: | ------------------------------------------------------------------- |
+| `app/(auth)/register/page.tsx`        |               0/214 | Форма и orchestration регистрации, ошибки, переходы                 |
+| `app/(auth)/login/page.tsx`           |               0/116 | Login → profile → auth state → navigation                           |
+| `dashboard/_ui/LineChart.tsx`         |                0/73 | Визуализация; бизнес-риск ниже размера файла                        |
+| `dashboard/_ui/BarChart.tsx`          |                0/48 | Визуализация с текущими mock data                                   |
+| `widgets/sidebar/ui/UserCard.tsx`     |                0/47 | Представление пользователя/состояний                                |
+| `dashboard/page.tsx`                  |                0/36 | Композиция mock dashboard                                           |
+| `dashboard/_lib/dashboard.const.ts`   |                0/33 | Статические данные                                                  |
+| `app/(main)/forum/[slug]/page.tsx`    |                0/30 | Пока placeholder поста + передача slug в CommentSection             |
+| `shared/ui/icons.tsx`                 |             124/153 | 29 строк статических SVG; низкая ценность тестов ради процента      |
+| `features/sign-up/register.schema.ts` |                0/28 | Реальные правила валидации                                          |
+| `features/sign-in/login.schema.ts`    |                0/12 | Реальные правила валидации                                          |
+| `shared/api/client/api.ts`            |             102/108 | Узкие SSR/config/error branches; основной refresh flow уже проверен |
 
 ### Gateway
 
 5/5 suites, 48/48 тестов прошли. Команда: exit 1 **только из-за branch gate**.
 Coverage отчёты созданы; 65% не отключался.
 
-| Метрика | Старые exclusions | Расширенная область | Изменение знаменателя |
-| --- | ---: | ---: | ---: |
-| Statements | 122/134 = 91,04% | 122/152 = 80,26% | +18 |
-| Lines | 120/132 = 90,90% | 120/149 = 80,53% | +17 |
-| Branches | 35/44 = 79,54% | 35/54 = 64,81% | +10 |
-| Functions | 21/25 = 84,00% | 21/28 = 75,00% | +3 |
+| Метрика    | Старые exclusions | Расширенная область | Изменение знаменателя |
+| ---------- | ----------------: | ------------------: | --------------------: |
+| Statements |  122/134 = 91,04% |    122/152 = 80,26% |                   +18 |
+| Lines      |  120/132 = 90,90% |    120/149 = 80,53% |                   +17 |
+| Branches   |    35/44 = 79,54% |      35/54 = 64,81% |                   +10 |
+| Functions  |    21/25 = 84,00% |      21/28 = 75,00% |                    +3 |
 
 Из 12 production TS файлов 10 имеют coverage entries; отсутствуют только
 точно исключённый bootstrap и type-only файл. Из 29 missed lines 17 принадлежат
 неподключённому `authGuard.ts`. Оставшийся активный код: 120/132 lines и
 35/44 branches — прежняя область уже включала весь активный код.
 
-| Файл | Lines | Branches | Пробел |
-| --- | ---: | ---: | --- |
-| `middleware/authGuard.ts` | 0/17 | 0/10 | Не импортируется; проверяет cookie `orbita_session`, в отличие от текущей архитектуры с in-memory access token и refresh cookie |
-| `routes/wsProxy.ts` | 5/9 | 0/1 | Ошибка transport proxy; реальный WS upgrade не проверен |
-| `middleware/errorHandler.ts` | 14/17 | 12/15 | Raw ServerResponse fallback |
-| `routes/proxy.ts` | 12/14 | 5/10 | Socket destroy и fallback req metadata |
-| `middleware/rateLimiter.ts` | 5/6 | 0/0 | Пользовательский ответ 429 не исполняется тестами |
-| `middleware/logger.ts` | 10/12 | 0/0 | warn/info wrappers; низкая ценность отдельно от transport/error checks |
+| Файл                         | Lines | Branches | Пробел                                                                                                                          |
+| ---------------------------- | ----: | -------: | ------------------------------------------------------------------------------------------------------------------------------- |
+| `middleware/authGuard.ts`    |  0/17 |     0/10 | Не импортируется; проверяет cookie `orbita_session`, в отличие от текущей архитектуры с in-memory access token и refresh cookie |
+| `routes/wsProxy.ts`          |   5/9 |      0/1 | Ошибка transport proxy; реальный WS upgrade не проверен                                                                         |
+| `middleware/errorHandler.ts` | 14/17 |    12/15 | Raw ServerResponse fallback                                                                                                     |
+| `routes/proxy.ts`            | 12/14 |     5/10 | Socket destroy и fallback req metadata                                                                                          |
+| `middleware/rateLimiter.ts`  |   5/6 |      0/0 | Пользовательский ответ 429 не исполняется тестами                                                                               |
+| `middleware/logger.ts`       | 10/12 |      0/0 | warn/info wrappers; низкая ценность отдельно от transport/error checks                                                          |
 
 ### Backend
 
@@ -162,12 +162,12 @@ execution/report, что и expanded check. Это устраняет влиян
 накопленном файле. Это подтверждение получено экспериментом; заранее считать
 старые данные чистыми было нельзя.
 
-| Метрика | Прежняя область check, пересчёт из чистого запуска | Новая единая область report/check | Изменение знаменателя |
-| --- | ---: | ---: | ---: |
-| Lines | 661/669 = 98,80% | 872/905 = 96,35% | +236 |
-| Branches (не gated) | 250/275 = 90,90% | 299/347 = 86,17% | +72 |
-| Methods (не gated) | 184/187 = 98,39% | 241/249 = 96,78% | +62 |
-| Executable classes | 47 | 59 | +12 |
+| Метрика             | Прежняя область check, пересчёт из чистого запуска | Новая единая область report/check | Изменение знаменателя |
+| ------------------- | -------------------------------------------------: | --------------------------------: | --------------------: |
+| Lines               |                                   661/669 = 98,80% |                  872/905 = 96,35% |                  +236 |
+| Branches (не gated) |                                   250/275 = 90,90% |                  299/347 = 86,17% |                   +72 |
+| Methods (не gated)  |                                   184/187 = 98,39% |                  241/249 = 96,78% |                   +62 |
+| Executable classes  |                                                 47 |                                59 |                   +12 |
 
 Прежний полный report: 873/908 = 96,15% lines, 299/347 branches,
 242/251 methods. Новый report исключает только дополнительные bootstrap
@@ -185,17 +185,17 @@ Instruction coverage новой области: 4156/4300 = 96,65%.
 analytics DTO. Они сверены с инвентарём стадии 2. Все остальные production
 файлы представлены; report и check используют одинаковую область.
 
-| Файл | Covered/total lines | Covered/total branches | Основной пробел |
-| --- | ---: | ---: | --- |
-| `WebSocketAuthInterceptor.java` | 0/14 | 0/12 | CONNECT JWT / principal |
-| `OpenApiContractCustomizer.java` | 104/108 | 42/52 | Defensive null/type paths |
-| `GlobalExceptionHandler.java` | 19/23 | 2/2 | Generic 500 handler |
-| `VoteService.java` | 50/53 | 25/28 | Retry exhaustion / concurrent retract |
-| `PostService.java` | 142/145 | 90/95 | Category update, status visibility, constraint fallback |
-| `WebSocketController.java` | 1/3 | 0/0 | Пустые TODO methods |
-| `PostController.java` | 17/18 | 7/10 | Input/default branches |
-| `SecurityConfig.java` | 37/38 | 0/0 | Filter-chain forbidden handler |
-| `AuthenticatedUserResolver.java` | 6/7 | 3/6 | Negative security contexts |
+| Файл                             | Covered/total lines | Covered/total branches | Основной пробел                                         |
+| -------------------------------- | ------------------: | ---------------------: | ------------------------------------------------------- |
+| `WebSocketAuthInterceptor.java`  |                0/14 |                   0/12 | CONNECT JWT / principal                                 |
+| `OpenApiContractCustomizer.java` |             104/108 |                  42/52 | Defensive null/type paths                               |
+| `GlobalExceptionHandler.java`    |               19/23 |                    2/2 | Generic 500 handler                                     |
+| `VoteService.java`               |               50/53 |                  25/28 | Retry exhaustion / concurrent retract                   |
+| `PostService.java`               |             142/145 |                  90/95 | Category update, status visibility, constraint fallback |
+| `WebSocketController.java`       |                 1/3 |                    0/0 | Пустые TODO methods                                     |
+| `PostController.java`            |               17/18 |                   7/10 | Input/default branches                                  |
+| `SecurityConfig.java`            |               37/38 |                    0/0 | Filter-chain forbidden handler                          |
+| `AuthenticatedUserResolver.java` |                 6/7 |                    3/6 | Negative security contexts                              |
 
 Эти девять файлов содержат все 33 полностью missed lines. Partial instructions
 могут отсутствовать и на формально covered line; branch gaps поэтому нужно
@@ -247,14 +247,14 @@ component tests уже существуют; не следует планиро�
 после первого импорта файла. Владелец сервиса реализует поведенческие тесты;
 PWDRZ-118 фиксирует scope, baseline, приоритеты и последующее обоснование gates.
 
-| ID / приоритет | Что не проверено и риск | Уместный тест и новые сценарии | Качество / coverage | Ответственность |
-| --- | --- | --- | --- | --- |
-| FE-1 / высокий | Login/register pages и schemas: 0 lines. Ошибка связывания формы, payload, profile load и store может оставить пользователя с неверным состоянием сессии | RTL component + unit schemas: invalid form не отправляется; длина/формат username, password, email, confirmPassword, terms; success обновляет store и ведёт на `/`; 401 login показывает точное сообщение; 5xx/network; profile failure после полученного token; submitting предотвращает повторную отправку | Высокий эффект на auth flow; до 370 текущих missed lines в четырёх файлах (~10,20 п.п. lines), но много из них markup | FE owner; согласовать с PWDRZ-131, который уже отмечен TODO в schemas. Не делать архитектурный refactor частью spike без решения |
-| FE-2 / высокий, уточнить контракт | Registration UI требует displayName и предлагает interests, но payload содержит только username/email/password. loadProfile записывает token до успешного profile response | Сначала решить ожидаемое поведение; затем проверять согласованный payload и auth cleanup при profile failure. Не закреплять возможный дефект как желаемое поведение | Устраняет риск потери введённых данных/частичной auth state; отдельный прирост от FE-1 не суммировать | FE/BE owner, отдельное исправление/контракт; PWDRZ-118 только фиксирует обнаружение |
-| FE-3 / средний | API client 102/108 lines: server-side URL requirement/fallback и SSR reject path не проверены | Узкие tests в Node environment: prod без URL даёт понятную ошибку, dev fallback корректен, SSR error возвращается без browser side effects. Сначала подтвердить поддержку server-side use | Небольшой прирост, до 6 lines (~0,17 п.п.); полезно для границы runtime/config | FE owner; кандидат после auth forms |
-| FE-4 / средний | Header UserActions guest branch 29/41 lines; route composition и providers/layouts не проверены вместе | Доработать существующий Header suite только для отсутствующего guest state, ссылок и displayName fallback; browser smoke login/reload/logout/protected page — в PWDRZ-117 | Component прирост небольшой; E2E высокоценен, но не обещает unit coverage delta | FE owner / PWDRZ-117 |
-| FE-5 / низкий или точечный | CreatePostForm имеет 223/223 lines, 54/59 branches; CommentSection 73/73, 35/36; useVotePost 51/51, 26/27 | Разбирать только наблюдаемые gaps: повторная submit попытка пока pending, error focus, pending pagination label, отсутствующий cached page при vote success. Сверить условия с существующими тестами перед добавлением; не повторять happy path | Небольшой coverage delta; проверять устойчивость state/data flow, а не закрывать каждую defensive branch автоматически | FE owner; необязательные кандидаты после FE-1 |
-| FE-6 / отложить | Dashboard charts/data, sidebar placeholders, profile tabs/skeletons, post page placeholder, icons | Сейчас не писать render/snapshot tests только ради выполнения строк. Для реального chart поведения позже: empty/single-point/zero values; для post route — реальная загрузка и not found после реализации контента | Большая доля missed lines, низкий текущий эффект на качество от механических render tests | Владельцы соответствующих feature задач; не расширять PWDRZ-118 до реализации UI |
+| ID / приоритет                    | Что не проверено и риск                                                                                                                                                    | Уместный тест и новые сценарии                                                                                                                                                                                                                                                                               | Качество / coverage                                                                                                    | Ответственность                                                                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| FE-1 / высокий                    | Login/register pages и schemas: 0 lines. Ошибка связывания формы, payload, profile load и store может оставить пользователя с неверным состоянием сессии                   | RTL component + unit schemas: invalid form не отправляется; длина/формат username, password, email, confirmPassword, terms; success обновляет store и ведёт на `/`; 401 login показывает точное сообщение; 5xx/network; profile failure после полученного token; submitting предотвращает повторную отправку | Высокий эффект на auth flow; до 370 текущих missed lines в четырёх файлах (~10,20 п.п. lines), но много из них markup  | FE owner; согласовать с PWDRZ-131, который уже отмечен TODO в schemas. Не делать архитектурный refactor частью spike без решения |
+| FE-2 / высокий, уточнить контракт | Registration UI требует displayName и предлагает interests, но payload содержит только username/email/password. loadProfile записывает token до успешного profile response | Сначала решить ожидаемое поведение; затем проверять согласованный payload и auth cleanup при profile failure. Не закреплять возможный дефект как желаемое поведение                                                                                                                                          | Устраняет риск потери введённых данных/частичной auth state; отдельный прирост от FE-1 не суммировать                  | FE/BE owner, отдельное исправление/контракт; PWDRZ-118 только фиксирует обнаружение                                              |
+| FE-3 / средний                    | API client 102/108 lines: server-side URL requirement/fallback и SSR reject path не проверены                                                                              | Узкие tests в Node environment: prod без URL даёт понятную ошибку, dev fallback корректен, SSR error возвращается без browser side effects. Сначала подтвердить поддержку server-side use                                                                                                                    | Небольшой прирост, до 6 lines (~0,17 п.п.); полезно для границы runtime/config                                         | FE owner; кандидат после auth forms                                                                                              |
+| FE-4 / средний                    | Header UserActions guest branch 29/41 lines; route composition и providers/layouts не проверены вместе                                                                     | Доработать существующий Header suite только для отсутствующего guest state, ссылок и displayName fallback; browser smoke login/reload/logout/protected page — в PWDRZ-117                                                                                                                                    | Component прирост небольшой; E2E высокоценен, но не обещает unit coverage delta                                        | FE owner / PWDRZ-117                                                                                                             |
+| FE-5 / низкий или точечный        | CreatePostForm имеет 223/223 lines, 54/59 branches; CommentSection 73/73, 35/36; useVotePost 51/51, 26/27                                                                  | Разбирать только наблюдаемые gaps: повторная submit попытка пока pending, error focus, pending pagination label, отсутствующий cached page при vote success. Сверить условия с существующими тестами перед добавлением; не повторять happy path                                                              | Небольшой coverage delta; проверять устойчивость state/data flow, а не закрывать каждую defensive branch автоматически | FE owner; необязательные кандидаты после FE-1                                                                                    |
+| FE-6 / отложить                   | Dashboard charts/data, sidebar placeholders, profile tabs/skeletons, post page placeholder, icons                                                                          | Сейчас не писать render/snapshot tests только ради выполнения строк. Для реального chart поведения позже: empty/single-point/zero values; для post route — реальная загрузка и not found после реализации контента                                                                                           | Большая доля missed lines, низкий текущий эффект на качество от механических render tests                              | Владельцы соответствующих feature задач; не расширять PWDRZ-118 до реализации UI                                                 |
 
 Не предлагаются повторно: AuthGuard (17/17 lines, 10/10 branches), RoleGuard
 (21/21, 14/14), AuthProvider (26/26, 10/10), tokenMemory (7/7), feed hooks и UI,
@@ -265,13 +265,13 @@ refresh failure, повторный 401, 4xx/5xx/network и skipErrorToast. Brow
 
 ## Gap analysis: gateway
 
-| ID / приоритет | Что не проверено и риск | Уместный тест и новые сценарии | Качество / coverage | Ответственность |
-| --- | --- | --- | --- | --- |
-| GW-1 / решение прежде тестов | Неиспользуемый authGuard опирается на `orbita_session`; механические тесты поднимут процент без защиты текущего request flow | Выбрать удаление dead code отдельным изменением либо обосновать реальное подключение и пересмотреть cookie contract. Не подключать автоматически. Если сохраняется — явно обозначить legacy status | Решение сильнее меняет denominator, чем качество активного gateway. Его тестирование само по себе не улучшит защиту API | Gateway owner; scope decision относится к PWDRZ-118, реализация изменения к владельцу |
-| GW-2 / высокий | wsProxy error callback 0 execution и нет настоящего WS/SockJS transport test; возможны зависание/неверный ответ при backend outage | Integration с реальным proxy и локальным WS/SockJS backend: доступный endpoint, недоступный backend, error для HTTP response и socket-like response, корректное завершение соединения. STOMP auth проверять на backend | Высокая ценность transport boundary; до 4 missed lines (~2,68 п.п. текущих lines); handshake проверки могут почти не увеличить coverage | Gateway owner + backend owner для STOMP; сквозной browser flow — отдельная задача/PWDRZ-117 |
-| GW-3 / средний | Custom 429 handler не исполняется; пользователь может получить неверный контракт ошибки | Supertest с контролируемыми low limit/window и отдельным limiter instance: N запросов проходят, N+1 получает 429 с унифицированным body и rate headers; независимость состояния тестов | До 1 line (~0,67 п.п.), но реальная проверка abuse/error handling | Gateway owner |
-| GW-4 / средний | Raw response в sendError и socket destroy в proxy не проверены; fallback req.url/method | Узкие boundary tests на transport failure: raw ServerResponse получает JSON 502, socket уничтожается ровно один раз, отсутствующие metadata не ломают error path | До 5 lines суммарно в errorHandler/proxy (~3,36 п.п.), часть ветвей; не суммировать с GW-2, если тесты пересекаются | Gateway owner |
-| GW-5 / низкий | logger.warn/info wrappers не исполняются | Не писать отдельные тесты ради двух строк; покрывать только если появится требование к редактированию чувствительных данных или структурированному logging contract | Низкая ценность текущего line delta | Отложить, не обязательная работа PWDRZ-118 |
+| ID / приоритет               | Что не проверено и риск                                                                                                            | Уместный тест и новые сценарии                                                                                                                                                                                         | Качество / coverage                                                                                                                     | Ответственность                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| GW-1 / решение прежде тестов | Неиспользуемый authGuard опирается на `orbita_session`; механические тесты поднимут процент без защиты текущего request flow       | Выбрать удаление dead code отдельным изменением либо обосновать реальное подключение и пересмотреть cookie contract. Не подключать автоматически. Если сохраняется — явно обозначить legacy status                     | Решение сильнее меняет denominator, чем качество активного gateway. Его тестирование само по себе не улучшит защиту API                 | Gateway owner; scope decision относится к PWDRZ-118, реализация изменения к владельцу       |
+| GW-2 / высокий               | wsProxy error callback 0 execution и нет настоящего WS/SockJS transport test; возможны зависание/неверный ответ при backend outage | Integration с реальным proxy и локальным WS/SockJS backend: доступный endpoint, недоступный backend, error для HTTP response и socket-like response, корректное завершение соединения. STOMP auth проверять на backend | Высокая ценность transport boundary; до 4 missed lines (~2,68 п.п. текущих lines); handshake проверки могут почти не увеличить coverage | Gateway owner + backend owner для STOMP; сквозной browser flow — отдельная задача/PWDRZ-117 |
+| GW-3 / средний               | Custom 429 handler не исполняется; пользователь может получить неверный контракт ошибки                                            | Supertest с контролируемыми low limit/window и отдельным limiter instance: N запросов проходят, N+1 получает 429 с унифицированным body и rate headers; независимость состояния тестов                                 | До 1 line (~0,67 п.п.), но реальная проверка abuse/error handling                                                                       | Gateway owner                                                                               |
+| GW-4 / средний               | Raw response в sendError и socket destroy в proxy не проверены; fallback req.url/method                                            | Узкие boundary tests на transport failure: raw ServerResponse получает JSON 502, socket уничтожается ровно один раз, отсутствующие metadata не ломают error path                                                       | До 5 lines суммарно в errorHandler/proxy (~3,36 п.п.), часть ветвей; не суммировать с GW-2, если тесты пересекаются                     | Gateway owner                                                                               |
+| GW-5 / низкий                | logger.warn/info wrappers не исполняются                                                                                           | Не писать отдельные тесты ради двух строк; покрывать только если появится требование к редактированию чувствительных данных или структурированному logging contract                                                    | Низкая ценность текущего line delta                                                                                                     | Отложить, не обязательная работа PWDRZ-118                                                  |
 
 Уже есть real HTTP proxy tests: `/api` path и query, refresh/logout Cookie и
 Set-Cookie в обе стороны, backend unavailable → 502. JWT, public/protected
@@ -286,14 +286,14 @@ routes, CORS, Helmet, error status/message уже проверяются. Эти
 14 covered lines (~1,55 п.п.), BE-2 — до 3 (~0,33 п.п.), generic handler —
 до 4 (~0,44 п.п.); это границы текущих missed lines, не оценка достаточности тестов.
 
-| ID / приоритет | Что не проверено и риск | Уместный тест и новые сценарии | Качество / coverage | Ответственность |
-| --- | --- | --- | --- | --- |
-| BE-1 / высокий | WebSocketAuthInterceptor не исполнялся; именно он назначает principal из CONNECT JWT. Missing/invalid token сейчас может просто оставить frame без principal; ожидаемая политика доступа явно не доказана | Unit matrix для accessor null, не-CONNECT, missing/wrong Bearer, invalid/expired token, user отсутствует, token invalid/valid; затем messaging integration на реальном inbound channel: CONNECT, SUBSCRIBE/SEND и user destinations для anonymous/чужого пользователя | Высокий security эффект; 14 текущих missed lines — лишь небольшая часть риска. Нужна проверка отказа, а не только setUser | Backend owner, при необходимости отдельная security/real-time задача. PWDRZ-118 фиксирует обязательный приоритет, не реализует STOMP функциональность |
-| BE-2 / высокий/средний | VoteService retry exhaustion и условный retry retract не покрыты; риск некорректного score/409 при длительном конфликте | Детерминированный service test с repository outcomes: три безуспешных insert/switch/delete, ответ 409, score не меняется; retry после conflict затем success. Реальную SQL атомарность оставить существующим migration-backed concurrency tests | Небольшой line delta, значимая защита бизнес-инвариантов; не дублировать happy/concurrent-success cases | Backend owner |
-| BE-3 / средний | Generic exception handler и filter-chain 403 writer path недостаточно проверены | MVC test неожиданный exception → 500 ProblemDetail без внутренних деталей; security-chain test authenticated forbidden → 403 ProblemDetail. Не заменять реальную security config mock handler | Защита error contract и утечки деталей; несколько строк, малый общий прирост | Backend owner |
-| BE-4 / средний | AuthenticatedUserResolver negative contexts; PostService update category/редкие status/constraint fallback ветви | Узкие tests: null/unauthenticated/anonymous context; удалённый principal → 404; change category invalid/valid; status/owner visibility только отсутствующие combinations; non-slug integrity violation не должен бесконечно retry | Малый line delta; полезные auth/business boundary assertions | Backend owner; сначала проверить существующие PostService/Controller tests, чтобы добавлять только недостающие combinations |
-| BE-5 / низкий/средний | OpenApiContractCustomizer defensive null/schema paths | Дополнить узкими unit cases только поддерживаемые входы: null tags/paths, nullable property type, error responses. Published contract drift уже проверяется snapshot/contract test | Низкий риск большинства defensive branches; нет причины добиваться 100% искусственными невозможными schemas | Backend owner; необязательно для минимального пакета |
-| BE-6 / отложить | WebSocketController subscribe/unsubscribe пока TODO; несколько missed lines в пустых методах | Не считать smoke вызов пустого метода проверкой subscriptions. Сценарии principal ownership, persistence, idempotency и unsubscription добавить при реализации контракта | Выполнение пустого метода увеличит coverage без функциональной гарантии | Отдельная real-time feature задача, backend owner |
+| ID / приоритет         | Что не проверено и риск                                                                                                                                                                                   | Уместный тест и новые сценарии                                                                                                                                                                                                                                        | Качество / coverage                                                                                                       | Ответственность                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BE-1 / высокий         | WebSocketAuthInterceptor не исполнялся; именно он назначает principal из CONNECT JWT. Missing/invalid token сейчас может просто оставить frame без principal; ожидаемая политика доступа явно не доказана | Unit matrix для accessor null, не-CONNECT, missing/wrong Bearer, invalid/expired token, user отсутствует, token invalid/valid; затем messaging integration на реальном inbound channel: CONNECT, SUBSCRIBE/SEND и user destinations для anonymous/чужого пользователя | Высокий security эффект; 14 текущих missed lines — лишь небольшая часть риска. Нужна проверка отказа, а не только setUser | Backend owner, при необходимости отдельная security/real-time задача. PWDRZ-118 фиксирует обязательный приоритет, не реализует STOMP функциональность |
+| BE-2 / высокий/средний | VoteService retry exhaustion и условный retry retract не покрыты; риск некорректного score/409 при длительном конфликте                                                                                   | Детерминированный service test с repository outcomes: три безуспешных insert/switch/delete, ответ 409, score не меняется; retry после conflict затем success. Реальную SQL атомарность оставить существующим migration-backed concurrency tests                       | Небольшой line delta, значимая защита бизнес-инвариантов; не дублировать happy/concurrent-success cases                   | Backend owner                                                                                                                                         |
+| BE-3 / средний         | Generic exception handler и filter-chain 403 writer path недостаточно проверены                                                                                                                           | MVC test неожиданный exception → 500 ProblemDetail без внутренних деталей; security-chain test authenticated forbidden → 403 ProblemDetail. Не заменять реальную security config mock handler                                                                         | Защита error contract и утечки деталей; несколько строк, малый общий прирост                                              | Backend owner                                                                                                                                         |
+| BE-4 / средний         | AuthenticatedUserResolver negative contexts; PostService update category/редкие status/constraint fallback ветви                                                                                          | Узкие tests: null/unauthenticated/anonymous context; удалённый principal → 404; change category invalid/valid; status/owner visibility только отсутствующие combinations; non-slug integrity violation не должен бесконечно retry                                     | Малый line delta; полезные auth/business boundary assertions                                                              | Backend owner; сначала проверить существующие PostService/Controller tests, чтобы добавлять только недостающие combinations                           |
+| BE-5 / низкий/средний  | OpenApiContractCustomizer defensive null/schema paths                                                                                                                                                     | Дополнить узкими unit cases только поддерживаемые входы: null tags/paths, nullable property type, error responses. Published contract drift уже проверяется snapshot/contract test                                                                                    | Низкий риск большинства defensive branches; нет причины добиваться 100% искусственными невозможными schemas               | Backend owner; необязательно для минимального пакета                                                                                                  |
+| BE-6 / отложить        | WebSocketController subscribe/unsubscribe пока TODO; несколько missed lines в пустых методах                                                                                                              | Не считать smoke вызов пустого метода проверкой subscriptions. Сценарии principal ownership, persistence, idempotency и unsubscription добавить при реализации контракта                                                                                              | Выполнение пустого метода увеличит coverage без функциональной гарантии                                                   | Отдельная real-time feature задача, backend owner                                                                                                     |
 
 Не предлагаются заново полные suites для refresh rotation, post ownership,
 vote happy path, PostgreSQL enum/schema, subscription idempotency/concurrency,

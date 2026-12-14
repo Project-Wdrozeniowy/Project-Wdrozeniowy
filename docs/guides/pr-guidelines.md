@@ -24,16 +24,18 @@ The template also offers:
 - **Optional — Notes / Risks:** migrations, compatibility, security,
   deployment effects, known limitations, or a screenshot of a visible change.
 
-*An honest “not applicable” is more useful than empty boilerplate.*
+_An honest “not applicable” is more useful than empty boilerplate._
 
 ## Example
 
 ```markdown
 ## Summary
+
 Connect the forum feed to the existing paginated posts API so users see
 persisted posts instead of local fixtures.
 
 ## How to Test
+
 - Start PostgreSQL, backend, gateway, and frontend using the root README.
 - Sign in, open `/forum`, and confirm the first page comes from the API.
 - Run `npm --prefix frontend run test:coverage` and
@@ -41,9 +43,11 @@ persisted posts instead of local fixtures.
 - Not checked: production deployment; this PR does not deploy.
 
 ## Jira Ticket
+
 PWDRZ-81
 
 ## Notes / Risks
+
 The feed's empty state changes when the API returns zero posts.
 ```
 
@@ -98,16 +102,18 @@ GitHub. Этот гайд объясняет, как заполнить её д�
   влияние на deployment, известные ограничения или скриншот видимого
   изменения.
 
-*Честное «не применяется» полезнее пустого шаблонного текста.*
+_Честное «не применяется» полезнее пустого шаблонного текста._
 
 ### Пример
 
 ```markdown
 ## Summary
+
 Connect the forum feed to the existing paginated posts API so users see
 persisted posts instead of local fixtures.
 
 ## How to Test
+
 - Start PostgreSQL, backend, gateway, and frontend using the root README.
 - Sign in, open `/forum`, and confirm the first page comes from the API.
 - Run `npm --prefix frontend run test:coverage` and
@@ -115,9 +121,11 @@ persisted posts instead of local fixtures.
 - Not checked: production deployment; this PR does not deploy.
 
 ## Jira Ticket
+
 PWDRZ-81
 
 ## Notes / Risks
+
 The feed's empty state changes when the API returns zero posts.
 ```
 

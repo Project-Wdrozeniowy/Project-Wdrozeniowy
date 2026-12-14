@@ -32,8 +32,12 @@ export const commentService = {
   create: (postSlug: string, data: CreateCommentRequest): Promise<Comment> =>
     apiClient.post<Comment>(`/forum/posts/${postSlug}/comments`, data),
 
+  /**
+   * The editor words every failure itself, in fixed words, so the global toast (which prints the
+   * server's detail for a server failure) must not.
+   */
   update: (id: number, data: UpdateCommentRequest): Promise<Comment> =>
-    apiClient.patch<Comment>(`/forum/comments/${id}`, data),
+    apiClient.patch<Comment>(`/forum/comments/${id}`, data, { skipErrorToast: true }),
 
   delete: (id: number): Promise<void> => apiClient.delete<void>(`/forum/comments/${id}`),
 };

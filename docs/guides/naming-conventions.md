@@ -40,24 +40,24 @@ com.devpulse.auth.repository.UserRepository
 
 ### Classes
 
-| Kind            | Suffix         | Example                |
-| --------------- | -------------- | ---------------------- |
-| Entity          | _none_         | `User`, `Post`         |
-| Enum            | _none_ (NOUN)  | `Role`, `PostStatus`   |
-| Repository      | `Repository`   | `PostRepository`       |
-| Service         | `Service`      | `PostService`          |
-| Service impl    | `*Impl`        | `UserDetailsServiceImpl` (only when an interface exists) |
-| Controller      | `Controller`   | `PostController`       |
-| Spring config   | `Config`       | `SecurityConfig`       |
-| Filter          | `Filter`       | `JwtAuthenticationFilter` |
-| Utility         | `Util`         | `JwtUtil`, `SlugUtil`  |
-| DTO — inbound   | `Request`      | `CreatePostRequest`    |
-| DTO — outbound  | `Dto`          | `PostDto`, `UserProfileDto` |
-| DTO — listing   | `SummaryDto`   | `PostSummaryDto`, `UserSummaryDto` |
-| Generic wrapper | `Response`     | `PagedResponse<T>`, `AuthResponse` |
-| Exception       | `Exception`    | `AppException`         |
-| Exception advice| `Handler`      | `GlobalExceptionHandler` |
-| Test            | `Test`         | `PostServiceTest`      |
+| Kind             | Suffix        | Example                                                  |
+| ---------------- | ------------- | -------------------------------------------------------- |
+| Entity           | _none_        | `User`, `Post`                                           |
+| Enum             | _none_ (NOUN) | `Role`, `PostStatus`                                     |
+| Repository       | `Repository`  | `PostRepository`                                         |
+| Service          | `Service`     | `PostService`                                            |
+| Service impl     | `*Impl`       | `UserDetailsServiceImpl` (only when an interface exists) |
+| Controller       | `Controller`  | `PostController`                                         |
+| Spring config    | `Config`      | `SecurityConfig`                                         |
+| Filter           | `Filter`      | `JwtAuthenticationFilter`                                |
+| Utility          | `Util`        | `JwtUtil`, `SlugUtil`                                    |
+| DTO — inbound    | `Request`     | `CreatePostRequest`                                      |
+| DTO — outbound   | `Dto`         | `PostDto`, `UserProfileDto`                              |
+| DTO — listing    | `SummaryDto`  | `PostSummaryDto`, `UserSummaryDto`                       |
+| Generic wrapper  | `Response`    | `PagedResponse<T>`, `AuthResponse`                       |
+| Exception        | `Exception`   | `AppException`                                           |
+| Exception advice | `Handler`     | `GlobalExceptionHandler`                                 |
+| Test             | `Test`        | `PostServiceTest`                                        |
 
 > The backend DTOs follow this table since
 > [PWDRZ-133](https://project-wdrz.atlassian.net/browse/PWDRZ-133). Accepted
@@ -103,8 +103,8 @@ com.devpulse.auth.repository.UserRepository
 
 Choose Lombok annotations for the type's actual behaviour and **verify JSON
 binding** for request/response DTOs. In particular, generated equality and
-`toString` on JPA relationships need care; *no single entity annotation
-recipe is mandatory*.
+`toString` on JPA relationships need care; _no single entity annotation
+recipe is mandatory_.
 
 Do not ban `@AllArgsConstructor` globally for requests without a failing
 binding case. Constructor injection remains the default for services and
@@ -119,15 +119,15 @@ apply `.type.ts`, `.dto.ts`, `.const.ts`, and `.schema.ts` by a module's primary
 role as specified in its Jira criteria; retain framework, tooling, test, and
 useful existing public-entry filenames.
 
-| Kind                 | Naming                |
-| -------------------- | --------------------- |
-| Page route           | `app/<route>/page.tsx`, `app/<route>/layout.tsx` |
-| React component      | `PascalCase.tsx`      |
-| Hook                 | `useThing.ts`         |
-| Service / API client | `camelCase.ts` (e.g. `userClient.ts`) |
-| Store slice          | `camelCaseSlice.ts` under `store/slices/` |
+| Kind                 | Naming                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| Page route           | `app/<route>/page.tsx`, `app/<route>/layout.tsx`                                                          |
+| React component      | `PascalCase.tsx`                                                                                          |
+| Hook                 | `useThing.ts`                                                                                             |
+| Service / API client | `camelCase.ts` (e.g. `userClient.ts`)                                                                     |
+| Store slice          | `camelCaseSlice.ts` under `store/slices/`                                                                 |
 | API DTO declarations | Domain-owned `*.dto.ts` under `src/shared/api/<domain>/` (e.g. `user/user.dto.ts`); no central DTO barrel |
-| Test                 | `__tests__/Thing.test.tsx` beside `Thing.tsx`; integration suites may add `.integration` |
+| Test                 | `__tests__/Thing.test.tsx` beside `Thing.tsx`; integration suites may add `.integration`                  |
 
 ### Functions and variables
 
@@ -257,24 +257,24 @@ com.devpulse.auth.repository.UserRepository
 
 #### Классы
 
-| Вид | Суффикс | Пример |
-| --- | --- | --- |
-| Entity | нет | `User`, `Post` |
-| Enum | нет; существительное | `Role`, `PostStatus` |
-| Repository | `Repository` | `PostRepository` |
-| Service | `Service` | `PostService` |
-| Реализация service | `*Impl`, только при наличии interface | `UserDetailsServiceImpl` |
-| Controller | `Controller` | `PostController` |
-| Spring config | `Config` | `SecurityConfig` |
-| Filter | `Filter` | `JwtAuthenticationFilter` |
-| Utility | `Util` | `JwtUtil`, `SlugUtil` |
-| Входящий DTO | `Request` | `CreatePostRequest` |
-| Исходящий DTO | `Dto` | `PostDto`, `UserProfileDto` |
-| DTO списка | `SummaryDto` | `PostSummaryDto`, `UserSummaryDto` |
-| Обобщённая обёртка | `Response` | `PagedResponse<T>`, `AuthResponse` |
-| Exception | `Exception` | `AppException` |
-| Exception advice | `Handler` | `GlobalExceptionHandler` |
-| Test | `Test` | `PostServiceTest` |
+| Вид                | Суффикс                               | Пример                             |
+| ------------------ | ------------------------------------- | ---------------------------------- |
+| Entity             | нет                                   | `User`, `Post`                     |
+| Enum               | нет; существительное                  | `Role`, `PostStatus`               |
+| Repository         | `Repository`                          | `PostRepository`                   |
+| Service            | `Service`                             | `PostService`                      |
+| Реализация service | `*Impl`, только при наличии interface | `UserDetailsServiceImpl`           |
+| Controller         | `Controller`                          | `PostController`                   |
+| Spring config      | `Config`                              | `SecurityConfig`                   |
+| Filter             | `Filter`                              | `JwtAuthenticationFilter`          |
+| Utility            | `Util`                                | `JwtUtil`, `SlugUtil`              |
+| Входящий DTO       | `Request`                             | `CreatePostRequest`                |
+| Исходящий DTO      | `Dto`                                 | `PostDto`, `UserProfileDto`        |
+| DTO списка         | `SummaryDto`                          | `PostSummaryDto`, `UserSummaryDto` |
+| Обобщённая обёртка | `Response`                            | `PagedResponse<T>`, `AuthResponse` |
+| Exception          | `Exception`                           | `AppException`                     |
+| Exception advice   | `Handler`                             | `GlobalExceptionHandler`           |
+| Test               | `Test`                                | `PostServiceTest`                  |
 
 > Backend DTO соответствуют таблице с
 > [PWDRZ-133](https://project-wdrz.atlassian.net/browse/PWDRZ-133). Принятые
@@ -322,7 +322,7 @@ com.devpulse.auth.repository.UserRepository
 
 Выбирайте аннотации под реальное поведение типа и **проверяйте JSON binding**
 для request/response DTO. Осторожно с генерируемыми `equals` и `toString`
-у JPA-связей; *универсального рецепта аннотаций для entity нет*.
+у JPA-связей; _универсального рецепта аннотаций для entity нет_.
 
 Не запрещайте `@AllArgsConstructor` глобально для requests без подтверждённой
 проблемы binding. Для services и controllers по умолчанию используйте
@@ -337,15 +337,15 @@ constructor injection. Java-решения проверяет backend-разра
 сохраняя специальные имена framework/tooling, тестов и полезных существующих
 public entry points.
 
-| Вид | Имя |
-| --- | --- |
-| Route | `app/<route>/page.tsx`, `app/<route>/layout.tsx` |
-| React component | `PascalCase.tsx` |
-| Hook | `useThing.ts` |
-| Service / API client | `camelCase.ts`, например `userClient.ts` |
-| Store slice | `camelCaseSlice.ts` в `store/slices/` |
-| API DTO | Принадлежащий домену `*.dto.ts` в `src/shared/api/<domain>/`, например `user/user.dto.ts`; без общего DTO barrel |
-| Test | `__tests__/Thing.test.tsx` рядом с `Thing.tsx`; отдельный integration suite может содержать `.integration` |
+| Вид                  | Имя                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Route                | `app/<route>/page.tsx`, `app/<route>/layout.tsx`                                                                 |
+| React component      | `PascalCase.tsx`                                                                                                 |
+| Hook                 | `useThing.ts`                                                                                                    |
+| Service / API client | `camelCase.ts`, например `userClient.ts`                                                                         |
+| Store slice          | `camelCaseSlice.ts` в `store/slices/`                                                                            |
+| API DTO              | Принадлежащий домену `*.dto.ts` в `src/shared/api/<domain>/`, например `user/user.dto.ts`; без общего DTO barrel |
+| Test                 | `__tests__/Thing.test.tsx` рядом с `Thing.tsx`; отдельный integration suite может содержать `.integration`       |
 
 #### Функции и переменные
 

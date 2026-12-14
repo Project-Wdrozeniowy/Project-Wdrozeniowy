@@ -8,23 +8,23 @@
 
 #### TypeScript / TSX (frontend + gateway)
 
-| Item | Observed shape | Example | Evidence |
-|------|------|---------|----------|
-| React component files | PascalCase `.tsx` | `PostCard.tsx`, `ProfileTabs.tsx` |
-| Non-component TS files | camelCase `.ts` | `authService.ts`, `usePosts.ts`, `format.ts` | [frontend/src/services/](../../frontend/src/services/) |
-| Interfaces/types | PascalCase, no `I` prefix | `AuthResponse`, `GatewayConfig`, `User` | [frontend/src/shared/types/index.ts](../../frontend/src/shared/types/index.ts), [gateway/src/types/index.ts](../../gateway/src/types/index.ts) |
-| Zustand slices | camelCase, suffix `Slice` | `createAuthSlice`, `AuthSlice` | [frontend/src/store/slices/authSlice.ts](../../frontend/src/store/slices/authSlice.ts) |
-| Constants / env keys | `UPPER_SNAKE_CASE` for env vars; both upper-case predefined values and camelCase runtime values occur in TS | `JWT_SECRET`, `MOCK_POSTS`, `tokenMemory` | [.env.example](../../.env.example), [frontend/src/constants/posts.ts](../../frontend/src/constants/posts.ts), [frontend/src/lib/tokenMemory.ts](../../frontend/src/lib/tokenMemory.ts) |
-| Domain value unions | String-literal unions, not a `CategoryKey` enum | `UserRole`, `VoteType` | [frontend/src/shared/types/index.ts](../../frontend/src/shared/types/index.ts) |
+| Item                   | Observed shape                                                                                              | Example                                      | Evidence                                                                                                                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React component files  | PascalCase `.tsx`                                                                                           | `PostCard.tsx`, `ProfileTabs.tsx`            |
+| Non-component TS files | camelCase `.ts`                                                                                             | `authService.ts`, `usePosts.ts`, `format.ts` | [frontend/src/services/](../../frontend/src/services/)                                                                                                                                 |
+| Interfaces/types       | PascalCase, no `I` prefix                                                                                   | `AuthResponse`, `GatewayConfig`, `User`      | [frontend/src/shared/types/index.ts](../../frontend/src/shared/types/index.ts), [gateway/src/types/index.ts](../../gateway/src/types/index.ts)                                         |
+| Zustand slices         | camelCase, suffix `Slice`                                                                                   | `createAuthSlice`, `AuthSlice`               | [frontend/src/store/slices/authSlice.ts](../../frontend/src/store/slices/authSlice.ts)                                                                                                 |
+| Constants / env keys   | `UPPER_SNAKE_CASE` for env vars; both upper-case predefined values and camelCase runtime values occur in TS | `JWT_SECRET`, `MOCK_POSTS`, `tokenMemory`    | [.env.example](../../.env.example), [frontend/src/constants/posts.ts](../../frontend/src/constants/posts.ts), [frontend/src/lib/tokenMemory.ts](../../frontend/src/lib/tokenMemory.ts) |
+| Domain value unions    | String-literal unions, not a `CategoryKey` enum                                                             | `UserRole`, `VoteType`                       | [frontend/src/shared/types/index.ts](../../frontend/src/shared/types/index.ts)                                                                                                         |
 
 #### Java (backend)
 
-| Item | Observed shape | Example | Evidence |
-|------|------|---------|----------|
-| Classes / interfaces | PascalCase | `AuthController`, `JwtUtil`, `AppException` | [backend/src/main/java/com/devpulse/](../../backend/src/main/java/com/devpulse/) |
-| Methods / variables | camelCase | `register()`, `accessExpirySeconds` | [backend/.../AuthController.java](../../backend/src/main/java/com/devpulse/auth/controller/AuthController.java) |
-| Constants | No project-wide production naming pattern established by this snapshot | — | [backend/src/main/java/com/devpulse/](../../backend/src/main/java/com/devpulse/) |
-| Packages | `com.devpulse.<domain>.<layer>` | `com.devpulse.auth.service` | [backend/src/main/java/com/devpulse/](../../backend/src/main/java/com/devpulse/) |
+| Item                 | Observed shape                                                         | Example                                     | Evidence                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Classes / interfaces | PascalCase                                                             | `AuthController`, `JwtUtil`, `AppException` | [backend/src/main/java/com/devpulse/](../../backend/src/main/java/com/devpulse/)                                |
+| Methods / variables  | camelCase                                                              | `register()`, `accessExpirySeconds`         | [backend/.../AuthController.java](../../backend/src/main/java/com/devpulse/auth/controller/AuthController.java) |
+| Constants            | No project-wide production naming pattern established by this snapshot | —                                           | [backend/src/main/java/com/devpulse/](../../backend/src/main/java/com/devpulse/)                                |
+| Packages             | `com.devpulse.<domain>.<layer>`                                        | `com.devpulse.auth.service`                 | [backend/src/main/java/com/devpulse/](../../backend/src/main/java/com/devpulse/)                                |
 
 #### Git / Branches / Commits
 
@@ -70,6 +70,7 @@ branches, commits, and PRs, follow the [Git workflow](../guides/git-workflow.md)
 ### 3) Import and Module Conventions
 
 #### Frontend
+
 - **Path alias**: `@/*` resolves to `./src/*` — defined in [frontend/tsconfig.json](../../frontend/tsconfig.json) and mirrored in [frontend/vitest.config.ts](../../frontend/vitest.config.ts)
   - Example: `import type { User } from '@/shared/types'` → `frontend/src/shared/types/index.ts`
 - **Relative imports**: also occur in local tests and nearby modules; the guide
@@ -77,10 +78,12 @@ branches, commits, and PRs, follow the [Git workflow](../guides/git-workflow.md)
 - **Barrel exports**: `frontend/src/shared/types/index.ts` acts as a barrel for domain types; `frontend/src/services/` does not have a barrel file
 
 #### Gateway
+
 - **Relative imports** only; no path aliases configured
 - **Module system**: CommonJS (`"type": "commonjs"` in [gateway/package.json](../../gateway/package.json))
 
 #### Backend
+
 - Standard Java imports; no custom rules observed beyond package convention
 
 ---
@@ -88,6 +91,7 @@ branches, commits, and PRs, follow the [Git workflow](../guides/git-workflow.md)
 ### 4) Error and Logging Conventions
 
 #### Backend
+
 - **Error strategy**: `AppException` carries a status and message for handled
   application failures, and optionally messages for the request fields that
   caused them (for example `email` on the 409 of `PATCH /users/me`).
@@ -101,11 +105,13 @@ branches, commits, and PRs, follow the [Git workflow](../guides/git-workflow.md)
 - **Logging**: Lombok `@Slf4j` on `JwtUtil`; no structured/JSON logging configuration or log aggregator is observed. This snapshot does not prescribe one.
 
 #### Gateway
+
 - **Request logging**: morgan HTTP logger in [gateway/src/middleware/logger.ts](../../gateway/src/middleware/logger.ts)
 - **Error logging**: the HTTP proxy and error handler use the gateway's `logger.error`; the separate WebSocket proxy still uses `console.error`. No structured/JSON logging configuration is present
 - **Auth errors**: `sendError` returns JSON containing `status`, `error`, `message`, `path`, and `timestamp` with the corresponding HTTP status
 
 #### Frontend
+
 - **HTTP error handling**: axios response interceptor in [frontend/src/services/api.ts](../../frontend/src/services/api.ts) — on a protected request's 401, refreshes once and retries; redirects to `/login` if refresh or the retry fails
 - **Sensitive data**: access JWTs are held in `tokenMemory`; refresh tokens are sent only in an `HttpOnly; SameSite=Strict` cookie. The developer/agent guides own the prohibition on browser-persistent token storage.
 

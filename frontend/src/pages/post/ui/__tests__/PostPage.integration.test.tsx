@@ -124,6 +124,63 @@ beforeEach(() => {
   useStore.setState({ isAuthenticated: false, isInitialized: true });
 });
 
+describe('editing an own comment on the post page (PWDRZ-193)', () => {
+  const ownComment = {
+    id: 40,
+    postId: 5,
+    parentId: null,
+    content: 'My own words',
+    status: 'VISIBLE',
+    voteScore: 0,
+    depth: 0,
+    author: { id: 1, username: 'alice', displayName: 'Alice A.', avatarUrl: null, role: 'USER' },
+    replies: [],
+    createdAt: '2026-11-18T10:00:00Z',
+    updatedAt: '2026-11-18T10:00:00Z',
+  };
+  const withComment = { ...EMPTY_COMMENTS, content: [ownComment], totalElements: 1, totalPages: 1 };
+
+  it('offers Edit on an own comment of an open post, and sends the author to nothing else', async () => {
+    mock.onGet('/forum/posts/hello').reply(200, POST);
+    mock.onGet('/forum/posts/hello/comments').reply(200, withComment);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    renderPage(true);
+
+    expect(await screen.findByRole('button', { name: 'Edit comment by Alice A.' })).toBeVisible();
+  });
+
+  it('offers no Edit when the post is locked', async () => {
+    mock.onGet('/forum/posts/hello').reply(200, { ...POST, status: 'LOCKED' });
+    mock.onGet('/forum/posts/hello/comments').reply(200, withComment);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    renderPage(true);
+
+    await screen.findByText('My own words');
+    expect(screen.queryByRole('button', { name: /^Edit comment/ })).toBeNull();
+  });
+
+  it('records no opening and sends no other write when a comment is edited', async () => {
+    mock.onGet('/forum/posts/hello').reply(200, POST);
+    mock.onGet('/forum/posts/hello/comments').reply(200, withComment);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onPatch('/forum/comments/40').reply(200, { ...ownComment, content: 'My own words!' });
+    renderPage(true);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit comment by Alice A.' }));
+    const openings = openingsSent().length;
+    const writes = mock.history.post.length;
+
+    const box = screen.getByRole('textbox', { name: /^Edit your comment/ });
+    await userEvent.type(box, '!');
+    // The post has its own "Save" action: the editor's is the one in its form.
+    await userEvent.click(within(box.closest('form')!).getByRole('button', { name: 'Save' }));
+
+    await screen.findByText('My own words!');
+    expect(openingsSent()).toHaveLength(openings);
+    expect(mock.history.post).toHaveLength(writes);
+    expect(mock.history.patch).toHaveLength(1);
+  });
+});
+
 describe('the author of the post (PWDRZ-189)', () => {
   it('is a link to the public page of the author, for a guest too', async () => {
     servePost();
