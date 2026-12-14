@@ -27,8 +27,8 @@ export const PROFILE_TAB_PARAM = 'tab';
  * cannot be opened, and say so (a section with nothing to load must not look like it is loading).
  *
  * - posts: `GET /forum/posts?author=`.
- * - activity: the totals of `GET /analytics/me`. The activity chart over time needs a per-day
- *   series of the user's own activity that the API does not have; it belongs to PWDRZ-153.
+ * - activity: the daily series of `GET /analytics/me/activity` (PWDRZ-209, shown by PWDRZ-153)
+ *   and the totals of `GET /analytics/me` (PWDRZ-145).
  * - comments: the owner's own, `GET /users/me/comments` (PWDRZ-213).
  * - saved: there is no bookmark endpoint, so nothing is saved anywhere (the Save buttons on posts
  *   are unavailable for the same reason). There is no ticket for it yet.
@@ -57,11 +57,6 @@ export const PROFILE_SETTINGS_LINK = { label: 'Settings', to: '/settings' } as c
 
 export const PROFILE_VOTES_LOADING_LABEL = 'Loading your vote totals';
 export const PROFILE_VOTES_ERROR_TEXT = 'We could not load your vote totals. Please try again.';
-export const PROFILE_ACTIVITY_TITLE = 'Your activity';
-export const PROFILE_ACTIVITY_LOADING_LABEL = 'Loading your activity';
-export const PROFILE_ACTIVITY_ERROR_TEXT = 'We could not load your activity. Please try again.';
-export const PROFILE_ACTIVITY_CHART_TEXT =
-  'Your activity over time is not available yet. These are your totals so far.';
 export const PROFILE_NO_ACTIVITY_TEXT = 'No activity yet';
 export const PROFILE_LAST_ACTIVE_UNKNOWN_TEXT = 'Unknown';
 export const PROFILE_LAST_ACTIVE_LABEL = 'Last active';

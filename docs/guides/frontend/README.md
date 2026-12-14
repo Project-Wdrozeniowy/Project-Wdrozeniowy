@@ -319,8 +319,36 @@ menu and the sidebar card show the same name.
 - **A link to one comment** (`#comment-{id}`, `shared/lib/commentAnchor.ts`): the thread is paged,
   oldest first, and the API cannot say which page holds a comment, so `CommentSection` loads pages
   until it finds it, then marks, focuses and scrolls to it. A deleted or missing one is said so.
-- **Activity** shows the user's totals from `/analytics/me`. The chart over time is PWDRZ-153's; its
-  data is the user's own per-day series, `/analytics/me/activity` (PWDRZ-209).
+- **Activity** (PWDRZ-153) has two cards that read different endpoints and fail on their own. Where
+  a screen is not in Figma, the ticket's frames (Profile / Activity, desktop 1440 and mobile 390/320,
+  light theme) are the reference.
+  - **Daily activity** ("Only you") draws the owner's own posts and comments per UTC day from
+    `GET /analytics/me/activity?period=7d|30d` (PWDRZ-209; `useMyActivityTrend`, one cache entry per
+    window, nothing requested for a guest, the cache cleared at sign-out with the rest). It reuses the
+    activity-chart widget (a bar per day, the table of the same days written `YYYY-MM-DD`, the
+    marks legend). The window, the metric and the open table live in the address
+    (`?tab=activity&period=30d&metric=comments&activityTable=1`; an unknown value is the week and
+    posts), so a reload and a shared link show the same view.
+  - **Counts as the API gives them:** a measured quiet day is `0`; a day before the account's
+    history (`collectedFrom`) has no value and is "Not measured" in the chart, the table and the text
+    alternative, with the note "Your history starts on ... UTC. Earlier days are not zero." The last
+    day is today and is marked partial; the window line ("Nov 20 – Nov 26, 2026 · UTC. Today is
+    partial, counted up to 14:30 UTC.") is built from the response's window (its end is exclusive) and
+    read time. "Posts/Comments in this period" are the response's `postsInWindow` and
+    `commentsInWindow`, not a sum of the drawn days. No six-month history is invented, and the
+    series is the owner's whatever their public-summary setting says (PWDRZ-210/212 own that).
+  - **States:** two skeletons while loading; a window with only zeros keeps the chart and says
+    "No posts recorded in this period."; a failed load is a fixed message with a retry (never the
+    server's text); a failed refresh keeps the figures with "We could not refresh your activity..."
+    and a retry.
+  - **All-time totals** (PWDRZ-145, `GET /analytics/me`) are not the window's: posts, comments,
+    upvotes and downvotes received, votes cast and the last activity date. While this section is
+    open the profile card hides its own copy of the vote totals, so a failure is shown once.
+  - **Gateway-backed check:** `e2e/tests/profile-activity.spec.ts` compares the page with the API's
+    own answer for both windows (payload attached as `own-activity-7d.json`), covers a deleted
+    comment, another account and sign-out, failures, narrow screens in both themes and the keyboard.
+    The real stack cannot back-date posts, so multi-day shapes are checked in the component tests
+    with the contract's own example; the e2e account is new, so its earlier days are "Not measured".
 - **Left out of the design on purpose:** karma, badges, recent activity, followers, location, website
   and Follow. There is no data for them, and the numbers would be invented. The profile card shows
   the real vote totals (upvotes received, downvotes received, votes cast) instead. Reviewers should

@@ -35,3 +35,17 @@ export const MAX_Y_INTERVALS = 5;
 /** Dashes of the grid and of the mark for a day with no value, as in the dashboard frames. */
 export const GRID_DASH = '3 3';
 export const TICK_LENGTH = 4;
+
+/** How the table writes a day: "Nov 17, 2026" or "2026-11-17". */
+export const TABLE_DATE_STYLES = ['long', 'iso'] as const;
+export type TableDateStyle = (typeof TABLE_DATE_STYLES)[number];
+
+/** The legend of the marks: a value, a measured zero, the day that is not over, a missing day. */
+export const LEGEND_STYLES = ['metric', 'marks'] as const;
+export type LegendStyle = (typeof LEGEND_STYLES)[number];
+export const LEGEND_MARK_TEXT = {
+  value: 'Measured value',
+  zero: 'Measured zero',
+  partial: 'Today (partial)',
+  partialZero: 'Today, zero (partial)',
+} as const;
