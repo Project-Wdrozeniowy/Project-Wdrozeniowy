@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ACTION_UNAVAILABLE_HINT } from '@/widgets/post-feed/config/postCard.const';
 import { commentsLabel } from '@/widgets/post-feed/lib/postCard';
@@ -13,9 +14,11 @@ import { PostVoteColumn } from '@/features/post-interactions/PostVoteColumn';
 
 interface PostCardProps {
   post: PostCardData;
+  /** What a screen adds to the card's action row, after the card's own actions. */
+  actions?: ReactNode;
 }
 
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({ post, actions }: PostCardProps) {
   const comments = commentsLabel(post.comments);
 
   return (
@@ -62,6 +65,7 @@ export default function PostCard({ post }: PostCardProps) {
           />
           <ShareButton slug={post.slug} context={post.title} />
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
+          {actions}
         </div>
       </div>
     </article>

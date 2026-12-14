@@ -41,6 +41,21 @@ function renderCard(data: PostCardData) {
   return { ...result, rerenderCard: (value: PostCardData) => result.rerender(ui(value)) };
 }
 
+describe('PostCard actions of a screen', () => {
+  it('shows what a screen adds to the action row, after the card own actions', () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <PostCard post={post} actions={<button type="button">Unsubscribe</button>} />
+      </QueryClientProvider>
+    );
+
+    const row = screen.getByRole('button', { name: 'Unsubscribe' }).parentElement!;
+    expect(row).toContainElement(screen.getByRole('button', { name: /^Save/ }));
+    expect(row.lastElementChild).toBe(screen.getByRole('button', { name: 'Unsubscribe' }));
+  });
+});
+
 describe('PostCard', () => {
   it('renders the title as a heading that holds the link to the post', () => {
     renderCard(post);

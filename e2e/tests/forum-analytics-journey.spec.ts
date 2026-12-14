@@ -202,8 +202,12 @@ test('journey: browser publication becomes reader engagement, author insights an
       expect(commentResponse.status()).toBe(201);
       const saved = (await commentResponse.json()) as CommentDto;
       expect(saved.content).toBe('A reader response created in the browser journey.');
+      // The paragraph of the posted comment, not the text: the comment box can still hold it for
+      // a moment after the answer, and a text locator then matches both.
       await expect(
-        page.getByText('A reader response created in the browser journey.', { exact: true })
+        page.locator('p').getByText('A reader response created in the browser journey.', {
+          exact: true,
+        })
       ).toBeVisible();
       await page.getByRole('button', { name: 'Analytics', exact: true }).click();
       const card = page.getByRole('region', { name: 'Post insights' });
