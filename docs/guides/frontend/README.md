@@ -1055,6 +1055,21 @@ deviation for the design review.
   collected" states are the real ones; fully covered comparisons and a real zero baseline are proved in
   the component tests with the contract's own cases.
 
+### The shared choice selector: label contrast (PWDRZ-208, QA-04)
+
+`shared/ui/ChoiceSwitch` is the one segmented selector: the dashboard's period and metric choices,
+the activity chart on the profile, and the period of "Compare my posts". An enabled, unselected
+label uses `text-fg-muted` on the selector's `bg-raised` (6.87:1 light, 6.97:1 dark), not
+`text-fg-subtle`, which measured 4.39:1 and 4.04:1 there. The keyboard focus ring uses the theme's
+accent (4.70:1 light, 4.07:1 dark against the selector background); the fixed `blue-500` it replaced
+measured 2.75:1 in the dark theme, below the 3:1 of WCAG 1.4.11. The selected option keeps its surface
+(17.74:1 and 14.00:1 for its text). Two checks guard it: `ChoiceSwitch.contrast.test.ts` computes the
+ratios from `globals.css` and from the classes the component uses (a class that is not a theme token
+fails it), and `e2e/tests/choice-switch-contrast.spec.ts` measures the rendered colours in a real
+browser, light and dark, at 1280 and 390px, at rest, hovered and focused, on the dashboard and on
+Compare my posts. A radio group only focuses the chosen option (the arrow keys move and choose), so
+the focused state is measured on it.
+
 ## Previous-period comparison (PWDRZ-181)
 
 The public key figures, detailed comparison and dashboard's Community activity use the same
