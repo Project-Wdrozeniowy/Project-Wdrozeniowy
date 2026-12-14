@@ -256,7 +256,7 @@ Pure ProfileLoadError presentation moved to shared UI because both profile and
 settings consume it. Settings does not depend on the profile page. Business
 requests and cache/session ownership were not moved into the error component.
 
-## Application shell (PWDRZ-28)
+## Application shell (PWDRZ-28, reworked under PWDRZ-55)
 
 The shell is compared with the design at 1440, 1024, 768, 390 and 320px, for a guest and for a
 member with a very long name and a focused search; `e2e/tests/shell.spec.ts` holds that check
@@ -282,6 +282,18 @@ named "Orbita", and no horizontal scroll). Decisions:
   activity shows the platform's posts and comments of the last 7 days with an icon each; Trending
   Topics shows the categories with the most posts (no per-topic trend arrows: there is no trend per
   topic).
+
+PWDRZ-55 re-checked the shell on every route, not only three. `e2e/tests/shell-routes.spec.ts`
+visits each public route as a guest and each member route as a member with a 100-character name, at
+1440, 1024, 768, 640, 390 and 320px (640px is where the search field first appears), and checks that
+the page never scrolls sideways, that every control of the top bar and of the bottom bar lies inside
+the viewport and is at least 24 x 24px (WCAG 2.2 target size), and that on a phone the bottom bar does
+not cover the end of the page. At 1440 and 390px, Tab also walks the top bar (and, at 390px, the bottom
+bar) from its first control and every control must show an outline (the search field a ring).
+The sign-in and sign-up pages are a standalone layout with no top or bottom bar, so only the overflow
+check applies to them. Nothing needed fixing; the mobile Figma frame (232:5510: icon-only
+bottom bar with Messages and Search, a menu button) was deliberately not copied: Messages has no
+feature, and the labelled bar and the account menu already give every destination a name.
 
 ## Sign-in and sign-up pages (PWDRZ-29)
 
