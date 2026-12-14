@@ -7,26 +7,26 @@ preserves the original comparison and route-organization evidence.
 
 ## Ownership
 
-| Location                                       | Responsibility                                                                         |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `src/main.tsx`                                 | Configure CSP-compatible validation, import global styles and mount App                |
-| `app/App.tsx`                                  | Render RouterProvider with the browser router                                          |
-| `app/router/router.ts`                         | Create one browser router outside component rendering                                  |
-| `app/router/routes.tsx`                        | URL matching, lazy page imports and nested layout/guard composition                    |
-| `app/router/RouteErrorBoundary.tsx`            | Global navigation/not-found error UI                                                   |
-| `app/router/guards/`                           | Existing UI session/role guards and session loader                                     |
-| `app/layouts/`                                 | Root provider/scroll/focus composition, auth frame, header/sidebar frame               |
-| `app/providers/`, `app/config/`, `app/styles/` | Application-wide providers, validation setup and CSS                                   |
-| `pages/<screen>/`                              | Screen composition and screen-private UI, helpers and display constants                |
-| `widgets/post-feed/`                           | Reused post cards, view mapping and feed error/loading presentation                    |
-| `widgets/activity-chart/`                      | Reusable daily-count chart with a matching table, metric choice and load/error states  |
-| `widgets/header/`, `widgets/sidebar/`          | Existing reusable site regions                                                         |
-| `features/`                                    | Existing sign-in/up, profile/password editing, publishing, comments and voting actions |
-| `shared/api/`, `shared/auth/`                  | Existing API/Query/Orval and memory-token/session infrastructure                       |
-| `shared/ui/`                                   | Reusable presentation, including the profile-load error used by profile and settings   |
+| Location                                       | Responsibility                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/main.tsx`                                 | Configure CSP-compatible validation, import global styles and mount App                           |
+| `app/App.tsx`                                  | Render RouterProvider with the browser router                                                     |
+| `app/router/router.ts`                         | Create one browser router outside component rendering                                             |
+| `app/router/routes.tsx`                        | URL matching, lazy page imports and nested layout/guard composition                               |
+| `app/router/RouteErrorBoundary.tsx`            | Global navigation/not-found error UI                                                              |
+| `app/router/guards/`                           | Existing UI session/role guards and session loader                                                |
+| `app/layouts/`                                 | Root provider/scroll/focus composition, auth frame, header/sidebar frame                          |
+| `app/providers/`, `app/config/`, `app/styles/` | Application-wide providers, validation setup and CSS                                              |
+| `pages/<screen>/`                              | Screen composition and screen-private UI, helpers and display constants                           |
+| `widgets/post-feed/`                           | Reused post cards, view mapping and feed error/loading presentation                               |
+| `widgets/activity-chart/`                      | Reusable daily-count chart with a matching table, metric choice and load/error states             |
+| `widgets/header/`, `widgets/sidebar/`          | Existing reusable site regions                                                                    |
+| `features/`                                    | Existing sign-in/up, profile/password editing, publishing, comments, voting and subscribe actions |
+| `shared/api/`, `shared/auth/`                  | Existing API/Query/Orval and memory-token/session infrastructure                                  |
+| `shared/ui/`                                   | Reusable presentation, including the profile-load error used by profile and settings              |
 
 Page slices are forum, post, search, login, register, dashboard, profile,
-settings, notifications and admin. The post page shows the real post
+subscriptions, settings, notifications and admin. The post page shows the real post
 (`GET /forum/posts/{slug}`) with its comments below it, and the feed links to it; opening a post
 records no "opening" (that has its own rules, PWDRZ-186). The notification
 page is reached from the header bell, which shows the unread count of the notification API;
@@ -820,6 +820,41 @@ own.
 - The account is part of the query key, and earlier values stay on screen while another page or
   window loads only for the same account. Their labels follow the window of the data, not the switch.
 - `/forum/<slug>#insights` opens the post with its analytics shown.
+
+## Discussion subscriptions (PWDRZ-188)
+
+A member follows a discussion to be told about new comments (the API is PWDRZ-109: `PUT` and
+`DELETE /forum/posts/{slug}/subscription`, both 204 and idempotent, and `GET /users/me/subscriptions`).
+There is no Figma frame for it: the controls reuse the action-row button, the post card and the
+profile tabs, and the reviewer confirms that as an approved deviation.
+
+- **Post page:** "Subscribe" / "Subscribed" in the action row (`features/post-subscription`,
+  `SubscribeButton`). The state is in the visible name, so no pressed state is spoken twice, and a
+  persistent status says what the server accepted. A guest is sent to `/login` and nothing is sent.
+  The button is disabled until the session is restored. While a request runs it looks busy but keeps
+  the keyboard focus, and a second click sends nothing (`subscriptionMutationKey(slug)`, asked of the
+  cache at the click, as voting does).
+- **Server-confirmed:** `useSetSubscription` writes `subscribed` into the cached post, and for an
+  unsubscribe removes the row (and lowers the total) from every cached list, only after the server
+  accepted it. A 404 says "no longer available" and reloads the post and the lists; a 401 says nothing
+  (the API client is sending the user to sign in); anything else is a fixed message, never the
+  server's text. The state after a reload is whatever the server answers.
+- **Own list:** the profile tab "Subscriptions" (`?tab=subscriptions`) shows the 10 most recent, with the
+  count and "View all subscriptions", which leads to `/subscriptions` (a signed-in route): 20 at a
+  time with "Load more", and a way back. Both use `widgets/post-feed` `SubscriptionList`: post cards
+  with an "Unsubscribe from {title}" action, loading, empty ("Browse discussions"), failed and
+  refresh-failed states, each post once, and the focus goes to the list when a row leaves.
+- **Private by construction:** the list key carries the account and the page size
+  (`useMySubscriptions`), nothing is asked before the account is known, the list is read again when
+  it is opened (a post can become unavailable: the API leaves such posts out), and the cache is
+  cleared at sign-out with the rest.
+- **Notifications:** a real comment on a followed post is stored by the backend as `COMMENT_ON_POST`
+  for each subscriber except its author; the notification center already shows it and leads to the
+  post. No WebSocket is needed: the REST list has it.
+- **Gateway-backed check:** `e2e/tests/post-subscriptions.spec.ts` covers the guest, keyboard
+  subscribe, reload, repeats, the profile section (10) and the page (22 in two pages), unsubscribe,
+  another account, a real comment reaching the follower's REST notifications (and nobody else's),
+  an unavailable post, a failing gateway and narrow screens. The payloads are attached.
 
 ## Previous-period comparison (PWDRZ-181)
 

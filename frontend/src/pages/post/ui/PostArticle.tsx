@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { EditPostButton } from '@/features/edit-post/EditPostButton';
 import { fullDate, postBadges } from '@/pages/post/lib/postView';
 import ShareButton from '@/features/post-interactions/ShareButton';
+import SubscribeButton from '@/features/post-subscription/SubscribeButton';
 import ActionButton from '@/features/post-interactions/ActionButton';
 import ActionLink from '@/features/post-interactions/ActionLink';
 import { PostVoteColumn } from '@/features/post-interactions/PostVoteColumn';
@@ -89,6 +90,7 @@ export default function PostArticle({ post, analytics }: PostArticleProps) {
           />
           <ShareButton key={post.slug} slug={post.slug} draft={post.status === 'DRAFT'} />
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
+          <SubscribeButton slug={post.slug} subscribed={post.subscribed} />
           <EditPostButton post={post} />
           {analytics && <AnalyticsButton {...analytics} />}
         </div>

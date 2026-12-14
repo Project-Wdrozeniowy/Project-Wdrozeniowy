@@ -30,6 +30,8 @@ export const PROFILE_TAB_PARAM = 'tab';
  * - activity: the daily series of `GET /analytics/me/activity` (PWDRZ-209, shown by PWDRZ-153)
  *   and the totals of `GET /analytics/me` (PWDRZ-145).
  * - comments: the owner's own, `GET /users/me/comments` (PWDRZ-213).
+ * - subscriptions: the discussions the user follows, `GET /users/me/subscriptions` (PWDRZ-109,
+ *   shown by PWDRZ-188): the 10 most recent, with a link to the page of all of them.
  * - saved: there is no bookmark endpoint, so nothing is saved anywhere (the Save buttons on posts
  *   are unavailable for the same reason). There is no ticket for it yet.
  *
@@ -41,6 +43,7 @@ export const PROFILE_TABS = [
   { id: 'comments', label: 'Comments', available: true },
   { id: 'saved', label: 'Saved', available: false },
   { id: 'activity', label: 'Activity', available: true },
+  { id: 'subscriptions', label: 'Subscriptions', available: true },
 ] as const;
 export type ProfileTabId = (typeof PROFILE_TABS)[number]['id'];
 export const DEFAULT_PROFILE_TAB: ProfileTabId = 'posts';

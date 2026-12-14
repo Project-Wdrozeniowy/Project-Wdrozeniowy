@@ -286,6 +286,10 @@ describe('the sections of the profile', () => {
       'href',
       '/profile?tab=comments'
     );
+    expect(within(tabs).getByRole('link', { name: 'Subscriptions' })).toHaveAttribute(
+      'href',
+      '/profile?tab=subscriptions'
+    );
     // Settings is the way to another page, not a section: it is outside the list of sections.
     expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
@@ -419,6 +423,108 @@ describe('the Activity section', () => {
       '/settings/profile'
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument();
+  });
+});
+
+describe('the Subscriptions section (PWDRZ-188)', () => {
+  const subscriptions = (ids: number[], total = ids.length) => ({
+    content: ids.map((id) => makePost(id, `Followed ${id}`)),
+    page: 0,
+    size: 10,
+    totalElements: total,
+    totalPages: Math.ceil(total / 10),
+    first: true,
+    last: total <= 10,
+  });
+  const subscriptionRequests = () =>
+    mock.history.get.filter((request) => request.url === '/users/me/subscriptions');
+
+  beforeEach(() => {
+    route.search = 'tab=subscriptions';
+  });
+
+  it('shows the 10 most recent subscriptions of the account, asking the API for that size', async () => {
+    mock.onGet('/users/me/subscriptions').reply(200, subscriptions([1, 2, 3], 3));
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'Subscriptions' });
+    expect(await within(section).findByRole('link', { name: 'Followed 1' })).toBeInTheDocument();
+    expect(within(section).getAllByRole('article')).toHaveLength(3);
+    expect(subscriptionRequests()[0].params).toEqual({ page: 0, size: 10 });
+    expect(screen.getByRole('heading', { level: 1, name: 'Alice' })).toBeInTheDocument();
+  });
+
+  it('links to the whole list, and says how many there are', async () => {
+    mock
+      .onGet('/users/me/subscriptions')
+      .reply(200, subscriptions([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 37));
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'Subscriptions' });
+    expect(await within(section).findByText('37 subscriptions')).toBeInTheDocument();
+    expect(within(section).getAllByRole('article')).toHaveLength(10);
+    expect(within(section).queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(within(section).getByRole('link', { name: 'View all subscriptions' })).toHaveAttribute(
+      'href',
+      '/subscriptions'
+    );
+  });
+
+  it('asks for nothing until the tab is open, and not before the account is known', async () => {
+    route.search = '';
+    mock.onGet('/forum/posts').reply(200, pageOf([1], 0, true));
+    renderPage();
+    await screen.findByRole('region', { name: 'Posts' });
+
+    expect(subscriptionRequests()).toHaveLength(0);
+  });
+
+  it('says there is nothing yet and leads to the discussions', async () => {
+    mock.onGet('/users/me/subscriptions').reply(200, subscriptions([]));
+    renderPage();
+
+    expect(
+      await screen.findByText('You are not subscribed to any discussion yet.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Browse discussions' })).toHaveAttribute(
+      'href',
+      '/forum'
+    );
+    expect(screen.queryByRole('link', { name: 'View all subscriptions' })).toBeNull();
+  });
+
+  it('shows a fixed message and a retry when the list cannot be loaded', async () => {
+    mock.onGet('/users/me/subscriptions').reply(500, { message: 'stack trace' });
+    renderPage();
+
+    expect(
+      await screen.findByText('We could not load your subscriptions. Please try again.')
+    ).toBeVisible();
+    expect(screen.queryByText(/stack trace/)).toBeNull();
+    mock.onGet('/users/me/subscriptions').reply(200, subscriptions([1], 1));
+    await userEvent.setup().click(screen.getByRole('button', { name: /try again|retry/i }));
+    expect(await screen.findByRole('link', { name: 'Followed 1' })).toBeInTheDocument();
+  });
+
+  it('removes a post from the list when it is unsubscribed', async () => {
+    let ids = [1, 2];
+    mock.onGet('/users/me/subscriptions').reply(() => [200, subscriptions(ids)]);
+    mock.onDelete('/forum/posts/post-1/subscription').reply(() => {
+      ids = [2];
+      return [204];
+    });
+    renderPage();
+    const section = await screen.findByRole('region', { name: 'Subscriptions' });
+    await within(section).findByRole('link', { name: 'Followed 1' });
+
+    await userEvent
+      .setup()
+      .click(within(section).getByRole('button', { name: 'Unsubscribe from Followed 1' }));
+
+    await waitFor(() =>
+      expect(within(section).queryByRole('link', { name: 'Followed 1' })).toBeNull()
+    );
+    expect(within(section).getByRole('link', { name: 'Followed 2' })).toBeInTheDocument();
   });
 });
 

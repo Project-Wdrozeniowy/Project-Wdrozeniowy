@@ -124,6 +124,71 @@ beforeEach(() => {
   useStore.setState({ isAuthenticated: false, isInitialized: true });
 });
 
+describe('following the discussion (PWDRZ-188)', () => {
+  it('offers Subscribe to a member, subscribes with one PUT, and keeps it after a reload', async () => {
+    useStore.setState({ isAuthenticated: true, isInitialized: true });
+    let subscribed = false;
+    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, subscribed }]);
+    mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      subscribed = true;
+      return [204];
+    });
+    const first = renderPage();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribe' }));
+
+    expect(await screen.findByRole('button', { name: 'Subscribed' })).toBeInTheDocument();
+    expect(mock.history.put).toHaveLength(1);
+    first.unmount();
+
+    // A reload reads what the server has: the state is the server's, not the page's memory.
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Subscribed' })).toBeInTheDocument();
+    expect(mock.history.put).toHaveLength(1);
+  });
+
+  it('unsubscribes with one DELETE from the subscribed state', async () => {
+    useStore.setState({ isAuthenticated: true, isInitialized: true });
+    let subscribed = true;
+    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, subscribed }]);
+    mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onDelete('/forum/posts/hello/subscription').reply(() => {
+      subscribed = false;
+      return [204];
+    });
+    renderPage();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribed' }));
+
+    expect(await screen.findByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
+    expect(mock.history.delete).toHaveLength(1);
+  });
+
+  it('sends a guest to sign in from the Subscribe button, with no request', async () => {
+    servePost();
+    renderPage();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribe' }));
+
+    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(mock.history.put).toHaveLength(0);
+  });
+
+  it('sits in the action row of the post, among its other actions', async () => {
+    useStore.setState({ isAuthenticated: true, isInitialized: true });
+    servePost();
+    renderPage();
+
+    const subscribe = await screen.findByRole('button', { name: 'Subscribe' });
+    expect(subscribe.closest('article')).toContainElement(
+      screen.getByRole('button', { name: /^Share/ })
+    );
+  });
+});
+
 describe('editing an own publication (PWDRZ-190)', () => {
   it('keeps a visible rejection after a moderation lock removes the editor', async () => {
     servePost();

@@ -6,6 +6,7 @@ import ProfileActivity from './ProfileActivity';
 import ProfileComments from './ProfileComments';
 import ProfileCompareLink from './ProfileCompareLink';
 import ProfilePosts from './ProfilePosts';
+import ProfileSubscriptions from './ProfileSubscriptions';
 import ProfileTabs from './ProfileTabs';
 import ProfileView from './ProfileView';
 
@@ -24,6 +25,9 @@ export default function ProfilePage() {
       {tab === 'posts' && !isLoadingError && <ProfilePosts username={data?.username ?? ''} />}
       {tab === 'comments' && !isLoadingError && <ProfileComments userId={data?.id ?? null} />}
       {tab === 'activity' && <ProfileActivity />}
+      {tab === 'subscriptions' && !isLoadingError && (
+        <ProfileSubscriptions userId={data?.id ?? null} />
+      )}
     </div>
   );
 }
