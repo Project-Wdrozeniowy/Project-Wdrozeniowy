@@ -6,3 +6,4 @@ export { commentsLabel, toPostCardData } from './lib/postCard';
 export type { PostCardData } from './lib/postCard';
 export { default as PostTagLinks } from './ui/PostTagLinks';
 export { default as SubscriptionList } from './ui/SubscriptionList';
+export { default as AuthorPostList } from './ui/AuthorPostList';

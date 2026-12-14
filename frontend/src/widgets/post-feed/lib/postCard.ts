@@ -15,7 +15,10 @@ export interface PostCardData {
   id: string;
   /** The address of the post's page. */
   slug: string;
+  /** The name shown for the author: the display name, else the username. */
   username: string;
+  /** The author's username, for the link to their public page (the name above can differ). */
+  authorUsername: string;
   userInitial: string;
   timeAgo: string;
   badge: string | null;
@@ -41,6 +44,7 @@ export function toPostCardData(post: PostSummary | Post, now?: number): PostCard
     id: String(post.id),
     slug: post.slug,
     username,
+    authorUsername: post.author.username,
     userInitial: initialOf(username),
     timeAgo: formatTimeAgo(post.createdAt, now),
     badge: post.pinned ? PINNED_BADGE_LABEL : null,

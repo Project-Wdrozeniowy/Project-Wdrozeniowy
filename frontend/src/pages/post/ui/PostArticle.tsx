@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Link } from 'react-router';
 import { EditPostButton } from '@/features/edit-post/EditPostButton';
 import { fullDate, postBadges } from '@/pages/post/lib/postView';
 import ShareButton from '@/features/post-interactions/ShareButton';
@@ -8,6 +9,7 @@ import ActionLink from '@/features/post-interactions/ActionLink';
 import { PostVoteColumn } from '@/features/post-interactions/PostVoteColumn';
 import type { PostDto as Post } from '@/shared/api/generated/models/postDto.dto';
 import { authorName, initialOf } from '@/shared/lib/author';
+import { authorHref } from '@/shared/lib/authorUrl';
 import { topicHref } from '@/shared/lib/topicUrl';
 import CategoryChip from '@/shared/ui/CategoryChip';
 import { CommentIcon, SaveIcon } from '@/shared/ui/icons';
@@ -45,7 +47,12 @@ export default function PostArticle({ post, analytics }: PostArticleProps) {
           >
             <span className="text-fg text-xs font-bold">{initialOf(name)}</span>
           </div>
-          <span className="text-fg font-semibold text-sm">{name}</span>
+          <Link
+            to={authorHref(post.author.username)}
+            className="text-fg font-semibold text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            {name}
+          </Link>
           <time
             dateTime={post.createdAt}
             title={fullDate(post.createdAt)}

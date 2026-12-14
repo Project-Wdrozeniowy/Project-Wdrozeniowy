@@ -1,4 +1,4 @@
-import { uniquePosts } from '@/pages/profile/lib/profilePosts';
+import { uniquePosts } from '@/widgets/post-feed/lib/uniquePosts';
 import { makePost } from '@/test/fakeAnalyticsServer';
 
 describe('uniquePosts', () => {

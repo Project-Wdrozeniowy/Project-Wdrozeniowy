@@ -26,7 +26,7 @@ preserves the original comparison and route-organization evidence.
 | `shared/ui/`                                   | Reusable presentation, including the profile-load error used by profile and settings              |
 
 Page slices are forum, post, search, login, register, dashboard, profile,
-subscriptions, settings, notifications and admin. The post page shows the real post
+subscriptions, author, settings, notifications and admin. The post page shows the real post
 (`GET /forum/posts/{slug}`) with its comments below it, and the feed links to it; opening a post
 records no "opening" (that has its own rules, PWDRZ-186). The notification
 page is reached from the header bell, which shows the unread count of the notification API;
@@ -855,6 +855,38 @@ profile tabs, and the reviewer confirms that as an approved deviation.
   subscribe, reload, repeats, the profile section (10) and the page (22 in two pages), unsubscribe,
   another account, a real comment reaching the follower's REST notifications (and nobody else's),
   an unavailable post, a failing gateway and narrow screens. The payloads are attached.
+
+## Public author profile (PWDRZ-189)
+
+`/users/:username` is the public page of an author, open to everyone, a guest included. It reads
+the public profile (`GET /users/{username}`, `usePublicAuthor`) and the author's published posts
+(`GET /forum/posts?author=`). Editing stays where it was: the own profile (`/profile`, PWDRZ-60) and
+the settings (PWDRZ-108). There is no Figma frame for it apart from the profile frame, so the page
+is the card and the Posts section of the own profile; the reviewer confirms that.
+
+- **Public fields only:** `ProfileHeaderCard` (`shared/ui`, shared with the own profile) reads avatar,
+  name, @username, role, joined month, the two counts and the bio, and nothing else: the contract
+  carries no email, and the account status is never shown. The tabs of the own profile (comments,
+  saved, activity, subscriptions) are not here: there is no API for another user's comments, and
+  the rest is private. The public analytics summary is PWDRZ-212's.
+- **Posts:** `AuthorPostList` (`widgets/post-feed`, shared with the own profile) lists the published
+  posts, newest first, 10 at a time with "Load more", each post once, with loading, empty, failed and
+  refresh-failed states in the words of the screen. It asks for posts by the username the API
+  answered, never before the profile is known.
+- **A missing user and an inactive account look the same:** a 404, and a profile whose `status` is
+  BANNED or DEACTIVATED, both show "This profile is not available", with no data and no posts
+  requested, so the page never tells which one it is. Any other failure is a fixed message with a
+  retry (never the server's text).
+- **The own username** shows the same read-only view with "This is how others see your profile." and
+  a link to `/profile`; it has no editor.
+- **Links** (`authorHref`, one encoded path segment): the "Users" results of the search, the author
+  name on the post page and on every post card. The name is a link by the username, not by the
+  display name. Comment authors and the `@username` in the search's post results are not linked yet.
+- **Gateway-backed check:** `e2e/tests/author-profile.spec.ts` covers a guest reaching an author from
+  the search by keyboard, from a post and from a card; the public fields against the API; 12 posts in
+  two pages without the draft; Back, direct URL and reload; a missing user; no posts; a failing
+  gateway; the own username; another member; and narrow screens in both themes. A banned or
+  deactivated account cannot be made through the API, so that case is covered by the component tests.
 
 ## Previous-period comparison (PWDRZ-181)
 

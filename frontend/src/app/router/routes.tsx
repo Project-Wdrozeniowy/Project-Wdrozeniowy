@@ -49,6 +49,12 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('@/pages/post')).PostPage }),
           },
           {
+            // Public: an author's profile and published posts need no session. Own editing stays
+            // on `/profile` and in the settings.
+            path: 'users/:username',
+            lazy: async () => ({ Component: (await import('@/pages/author')).AuthorPage }),
+          },
+          {
             path: 'search',
             lazy: async () => ({ Component: (await import('@/pages/search')).SearchPage }),
           },
