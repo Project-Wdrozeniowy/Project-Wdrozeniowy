@@ -412,6 +412,14 @@ describe('the privacy section', () => {
       await screen.findByRole('form', { name: 'Public analytics summary' })
     ).toBeInTheDocument();
     expect(await screen.findByText('Currently public')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My data and privacy' })).toHaveAttribute(
+      'href',
+      '/privacy'
+    );
+    expect(screen.getByRole('link', { name: 'View your public profile' })).toHaveAttribute(
+      'href',
+      '/users/alice'
+    );
     expect(screen.queryByRole('form', { name: 'Profile information' })).not.toBeInTheDocument();
     // The public summary is addressed by the signed-in account's username.
     expect(mock.history.get.some((r) => r.url === '/analytics/public/profiles/alice/summary')).toBe(

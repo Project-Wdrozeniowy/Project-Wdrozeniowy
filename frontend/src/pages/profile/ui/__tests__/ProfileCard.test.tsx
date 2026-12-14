@@ -40,6 +40,16 @@ describe('ProfileCard avatar', () => {
   });
 });
 
+describe('ProfileCard links', () => {
+  it('leads to the page about the own data', () => {
+    render(<ProfileCard profile={PROFILE} />);
+    expect(screen.getByRole('link', { name: 'My data and privacy' })).toHaveAttribute(
+      'href',
+      '/privacy'
+    );
+  });
+});
+
 describe('ProfileCard robustness', () => {
   it('does not crash on an invalid join date, it just leaves the date out', () => {
     render(<ProfileCard profile={{ ...PROFILE, createdAt: 'not-a-date' }} />);

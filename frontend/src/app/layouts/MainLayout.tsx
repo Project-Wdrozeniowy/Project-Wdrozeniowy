@@ -1,6 +1,7 @@
 import { Outlet, useMatches } from 'react-router';
 import { hasPageSidebar, isWideRoute } from '@/app/router/routeHandle';
 import { cn } from '@/shared/lib/cn';
+import DataPageLink from '@/shared/ui/DataPageLink';
 import Header from '@/widgets/header/Header';
 import MobileTabBar from '@/widgets/header/ui/MobileTabBar';
 import { StorageSettingsButton } from '@/widgets/consent-banner';
@@ -39,7 +40,8 @@ export default function MainLayout() {
       <MobileTabBar />
 
       <footer className="border-t border-line">
-        <div className="w-full max-w-282.5 mx-auto px-4 lg:px-6 py-4 flex justify-end">
+        <div className="w-full max-w-282.5 mx-auto px-4 lg:px-6 py-4 flex flex-wrap justify-end gap-x-4 gap-y-2">
+          <DataPageLink />
           <StorageSettingsButton />
         </div>
       </footer>

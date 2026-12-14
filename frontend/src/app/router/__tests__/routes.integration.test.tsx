@@ -325,3 +325,25 @@ it('renders a client not-found view with a way home', async () => {
   expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'Return home' })).toHaveAttribute('href', '/');
 });
+
+describe('the data and privacy page (PWDRZ-218)', () => {
+  it('opens for a guest and asks to sign in only for the own values', async () => {
+    const router = await open('/privacy');
+
+    expect(await screen.findByRole('heading', { name: 'My data and privacy' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/privacy');
+    expect(router.state.errors).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('is linked from the footer of the main pages', async () => {
+    await open('/forum');
+
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'How Orbita uses your data' })).toHaveAttribute(
+        'href',
+        '/privacy'
+      )
+    );
+  });
+});
