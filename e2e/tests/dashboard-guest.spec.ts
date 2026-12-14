@@ -448,7 +448,8 @@ test('comparison recovers independently and stays readable at 390px in both them
   const mobile = detail.getByRole('group', { name: 'Comparison values' });
   await expect(mobile.getByRole('heading', { name: 'Posts' })).toBeVisible();
   await expect(mobile.getByRole('heading', { name: 'Comments' })).toBeVisible();
-  await expect(mobile.getByText('Previous', { exact: true })).toHaveCount(2);
+  // Posts, comments and openings: one group each.
+  await expect(mobile.getByText('Previous', { exact: true })).toHaveCount(3);
   await expect(page.getByRole('complementary')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await save('PWDRZ-181-390-light');

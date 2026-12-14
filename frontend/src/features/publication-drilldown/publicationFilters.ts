@@ -65,10 +65,29 @@ export function parsePublicationFilters(params: URLSearchParams): PublicationFil
     filters.categoryId === undefined ? undefined : params.get('categoryName')?.trim();
   return { valid: true, filters, ...(categoryName && { categoryName }) };
 }
-export function dayPublicationsHref(date: string): string {
+/** The category a link is limited to: one with its name, or the posts without a category. */
+export interface PublicationScope {
+  categoryId?: number;
+  categoryName?: string;
+  uncategorized?: boolean;
+}
+
+/**
+ * The posts of one UTC day, and with `scope` those of one category (or without one): the same
+ * filters the forum reads, so the list matches the day and the category the figure was about.
+ */
+export function dayPublicationsHref(date: string, scope: PublicationScope = {}): string {
   const next = new Date(`${date}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
-  return `/forum?${new URLSearchParams({ createdFrom: `${date}T00:00:00Z`, createdTo: `${next.toISOString().slice(0, 10)}T00:00:00Z` })}`;
+  const params = new URLSearchParams({
+    createdFrom: `${date}T00:00:00Z`,
+    createdTo: `${next.toISOString().slice(0, 10)}T00:00:00Z`,
+  });
+  if (scope.categoryId !== undefined) {
+    params.set('categoryId', String(scope.categoryId));
+    if (scope.categoryName) params.set('categoryName', scope.categoryName);
+  } else if (scope.uncategorized) params.set('uncategorized', 'true');
+  return `/forum?${params}`;
 }
 export function categoryPublicationsHref(
   window: { windowStart: string; windowEnd: string },

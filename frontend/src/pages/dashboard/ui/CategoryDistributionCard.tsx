@@ -12,6 +12,7 @@ import {
 } from '@/shared/api/analytics/analytics.const';
 import { usePublicCategoryDistribution } from '@/shared/api/analytics/usePublicCategoryDistribution';
 import CsvDownloadButton from '@/shared/ui/CsvDownloadButton';
+import PlatformWideNote from './PlatformWideNote';
 import QueryState from '@/shared/ui/QueryState';
 import RefreshFailedNotice from './RefreshFailedNotice';
 import WindowMeta from './WindowMeta';
@@ -23,6 +24,8 @@ import { categoryPublicationsHref } from '@/features/publication-drilldown';
 
 interface CategoryDistributionCardProps {
   period: AnalyticsPeriod;
+  /** A category is selected on the page: this block still covers all of them, and says so. */
+  scopeFiltered?: boolean;
   tableOpen?: boolean;
   onTableOpenChange?: (open: boolean) => void;
 }
@@ -30,6 +33,7 @@ interface CategoryDistributionCardProps {
 /** The displayed response owns the count, identity and exact window of every destination. */
 export default function CategoryDistributionCard({
   period,
+  scopeFiltered = false,
   tableOpen: controlledTableOpen,
   onTableOpenChange,
 }: CategoryDistributionCardProps) {
@@ -55,6 +59,7 @@ export default function CategoryDistributionCard({
 
   return (
     <ChartCard title={CATEGORY_CHART_TITLE}>
+      {scopeFiltered && <PlatformWideNote />}
       <QueryState query={query} skeleton={<ChartSkeleton />}>
         {data && (
           <>

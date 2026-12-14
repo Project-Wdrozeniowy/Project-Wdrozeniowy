@@ -1,5 +1,9 @@
 import { useId, useRef, useState } from 'react';
-import { COMPARISON_LOAD_ERROR } from '@/pages/dashboard/config/dashboard.const';
+import {
+  COMPARISON_LOAD_ERROR,
+  NOT_COMPARABLE_TEXT,
+} from '@/pages/dashboard/config/dashboard.const';
+import { openingsComparison } from '@/pages/dashboard/lib/openingsView';
 import { exactUtcMoment } from '@/pages/dashboard/lib/utcTime';
 import type { PublicActivityComparisonQuery } from '@/shared/api/analytics/usePublicActivityComparison';
 import type { PublicActivityComparisonDto } from '@/shared/api/generated/models/publicActivityComparisonDto.dto';
@@ -7,6 +11,7 @@ import { cn } from '@/shared/lib/cn';
 import { getLoadPhase } from '@/shared/lib/loadPhase';
 import { ComparisonDifference, ComparisonPercentage } from './ComparisonChange';
 import ComparisonError from './ComparisonError';
+import OpeningsWindowValue from './OpeningsWindowValue';
 
 const TITLE = 'Compared with the previous period';
 const COLUMNS = ['Current', 'Previous', 'Change', 'Change %'];
@@ -20,15 +25,22 @@ interface PercentageInformationProps {
   data: PublicActivityComparisonDto;
 }
 
+interface OpeningsCoverageNoteProps {
+  data: PublicActivityComparisonDto;
+}
+
 interface UtcTimeProps {
   value: string;
 }
 
 interface ComparisonSectionProps {
   comparison: PublicActivityComparisonQuery;
+  /** What the figures cover: "All categories", "Category: Gaming" or "Uncategorized". */
+  scopeText: string;
 }
 
 function ComparisonValues({ data }: ComparisonValuesProps) {
+  const openings = openingsComparison(data);
   const rows = [
     { name: 'Posts', metric: data.posts },
     { name: 'Comments', metric: data.comments },
@@ -41,6 +53,33 @@ function ComparisonValues({ data }: ComparisonValuesProps) {
       <ComparisonPercentage key="percentage" value={metric.changePercent} />,
     ],
   }));
+  // The openings are compared only when both windows were fully covered; otherwise the counts that
+  // exist are shown as they are and nothing is made of them.
+  rows.push({
+    name: 'Openings',
+    values: [
+      <OpeningsWindowValue
+        key="current"
+        openings={openings.current}
+        collectedFromDay={openings.collectedFromDay}
+      />,
+      <OpeningsWindowValue
+        key="previous"
+        openings={openings.previous}
+        collectedFromDay={openings.collectedFromDay}
+      />,
+      openings.comparable ? (
+        <ComparisonDifference key="change" value={openings.change ?? 0} />
+      ) : (
+        NOT_COMPARABLE_TEXT
+      ),
+      openings.comparable ? (
+        <ComparisonPercentage key="percentage" value={openings.changePercent} />
+      ) : (
+        NOT_COMPARABLE_TEXT
+      ),
+    ],
+  });
 
   return (
     <>
@@ -138,11 +177,22 @@ function PercentageInformation({ data }: PercentageInformationProps) {
   );
 }
 
+function OpeningsCoverageNote({ data }: OpeningsCoverageNoteProps) {
+  const openings = openingsComparison(data);
+  if (openings.comparable) return null;
+  return (
+    <p className="rounded-lg bg-page p-3 text-sm text-fg-muted">
+      Openings are counted from {openings.collectedFromDay} UTC. A window that began before then is
+      only partly covered, and one that ended before then has no count, so they are not compared.
+    </p>
+  );
+}
+
 function UtcTime({ value }: UtcTimeProps) {
   return <time dateTime={value}>{exactUtcMoment(value)}</time>;
 }
 
-export default function ComparisonSection({ comparison }: ComparisonSectionProps) {
+export default function ComparisonSection({ comparison, scopeText }: ComparisonSectionProps) {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const phase = getLoadPhase(comparison);
@@ -162,6 +212,7 @@ export default function ComparisonSection({ comparison }: ComparisonSectionProps
         {TITLE}
       </h2>
       <div className="grid gap-4 p-5">
+        <p className="text-sm font-medium text-fg">{scopeText}</p>
         {(phase === 'failed' || phase === 'retrying') && (
           <ComparisonError
             comparison={comparison}
@@ -185,6 +236,7 @@ export default function ComparisonSection({ comparison }: ComparisonSectionProps
           <>
             <ComparisonValues data={data} />
             <PercentageInformation key={data.period} data={data} />
+            <OpeningsCoverageNote data={data} />
             <section
               aria-label="Comparison windows"
               className="grid gap-2 rounded-lg bg-page p-3 text-sm leading-relaxed wrap-anywhere"

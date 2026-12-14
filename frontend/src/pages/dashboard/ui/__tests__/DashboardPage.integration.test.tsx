@@ -57,6 +57,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mock = new MockAdapter(axiosInstance);
   apiClient.clearCsrf();
+  // The category selector reads the forum's categories: without them it would add its own alert.
+  mock.onGet('/forum/categories').reply(200, []);
   useStore.setState({ isAuthenticated: true });
 });
 
@@ -109,7 +111,8 @@ describe('previous-period comparison', () => {
     expect(comments.getByRole('cell', { name: '0' })).toBeInTheDocument();
     expect(comments.getByRole('cell', { name: /\+5/ })).toBeInTheDocument();
     const mobile = within(region.getByRole('group', { name: 'Comparison values' }));
-    expect(mobile.getAllByText('Previous')).toHaveLength(2);
+    // Posts, comments and openings: one group each.
+    expect(mobile.getAllByText('Previous')).toHaveLength(3);
     expect(mobile.getByText('24')).toBeInTheDocument();
     expect(mobile.getByText('+29.2%')).toBeInTheDocument();
 
@@ -346,13 +349,13 @@ describe('what each card says about its figures', () => {
     await within(chart).findByRole('group', { name: /^Posts per day/ });
 
     expect(chart.querySelectorAll('rect[data-point="measured"]')).toHaveLength(
-      DEFAULT_ANALYTICS.activity('7d').days.length
+      DEFAULT_ANALYTICS.activity('7d', {}).days.length
     );
     expect(chart.querySelectorAll('circle[data-point]')).toHaveLength(0);
     await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
     await waitFor(() =>
       expect(chart.querySelectorAll('rect[data-point="measured"]')).toHaveLength(
-        DEFAULT_ANALYTICS.activity('30d').days.length
+        DEFAULT_ANALYTICS.activity('30d', {}).days.length
       )
     );
   });
@@ -410,7 +413,7 @@ describe('what each card says about its figures', () => {
     for (const period of ['7d', '30d'] as const) {
       if (period === '30d')
         await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
-      const { posts, comments } = DEFAULT_ANALYTICS.comparison(period);
+      const { posts, comments } = DEFAULT_ANALYTICS.comparison(period, {});
       await within(chart).findByText(
         new RegExp(`^${posts.current} public posts and ${comments.current} comments`)
       );
@@ -592,8 +595,8 @@ describe('category distribution integration', () => {
         await userEvent.click(screen.getByRole('radio', { name: 'Last 30 days' }));
       const expected = DEFAULT_ANALYTICS.categories(period);
       await within(categories).findByText(`${expected.totalPosts} public posts`);
-      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.activity(period).totalPosts);
-      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.comparison(period).posts.current);
+      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.activity(period, {}).totalPosts);
+      expect(expected.totalPosts).toBe(DEFAULT_ANALYTICS.comparison(period, {}).posts.current);
       const toggle = within(categories).getByRole('button', { name: 'Category data table' });
       if (toggle.getAttribute('aria-expanded') === 'false') await userEvent.click(toggle);
       const table = within(categories).getByRole('table');
@@ -652,18 +655,18 @@ describe('CSV export of the displayed tables (PWDRZ-192)', () => {
     await userEvent.click(button);
 
     const { filename, cells, blob } = await lastFile();
-    const week = DEFAULT_ANALYTICS.activity('7d');
-    expect(filename).toBe('orbita-activity-7d-2026-11-18.csv');
+    const week = DEFAULT_ANALYTICS.activity('7d', {});
+    expect(filename).toBe('orbita-activity-7d-all-2026-11-18.csv');
     expect(blob.type).toBe('text/csv;charset=utf-8');
     const [, ...rows] = cells;
     expect(rows).toHaveLength(week.days.length);
-    expect(rows.map((row) => [row[4], row[5], row[6]])).toEqual(
+    expect(rows.map((row) => [row[5], row[6], row[7]])).toEqual(
       week.days.map((day) => [day.date, String(day.posts), String(day.comments)])
     );
     // The same days, in the same order, as the rows on the page.
     expect(
       rows.map((row) =>
-        new Date(`${row[4]}T00:00:00Z`).toLocaleDateString('en-US', {
+        new Date(`${row[5]}T00:00:00Z`).toLocaleDateString('en-US', {
           year: 'numeric',
           month: 'short',
           day: 'numeric',
@@ -672,8 +675,9 @@ describe('CSV export of the displayed tables (PWDRZ-192)', () => {
       )
     ).toEqual(shown.map((text) => text!.replace(/ \(.*\)$/, '')));
     for (const row of rows) {
-      expect(row.slice(0, 4)).toEqual([
+      expect([row[0], row[1], ...row.slice(2, 5)]).toEqual([
         'Last 7 days',
+        'All categories',
         week.windowStart,
         week.windowEnd,
         week.generatedAt,
@@ -691,11 +695,11 @@ describe('CSV export of the displayed tables (PWDRZ-192)', () => {
     await userEvent.click(await activityButton());
 
     const { filename, cells } = await lastFile();
-    const month = DEFAULT_ANALYTICS.activity('30d');
-    expect(filename).toBe('orbita-activity-30d-2026-11-18.csv');
+    const month = DEFAULT_ANALYTICS.activity('30d', {});
+    expect(filename).toBe('orbita-activity-30d-all-2026-11-18.csv');
     expect(cells.slice(1)).toHaveLength(month.days.length);
     expect(cells[1][0]).toBe('Last 30 days');
-    expect(cells[1][1]).toBe(month.windowStart);
+    expect(cells[1][2]).toBe(month.windowStart);
   });
 
   it('can be used from the keyboard alone', async () => {
@@ -763,7 +767,7 @@ describe('CSV export of the displayed tables (PWDRZ-192)', () => {
 
   it('offers nothing to download for a response with no days: the chart says so, and no table is made up', async () => {
     fakeAnalyticsServer(mock, {
-      activity: (period) => ({ ...DEFAULT_ANALYTICS.activity(period), days: [] }),
+      activity: (period) => ({ ...DEFAULT_ANALYTICS.activity(period, {}), days: [] }),
     });
     renderPage();
 

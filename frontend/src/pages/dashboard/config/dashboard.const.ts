@@ -29,6 +29,7 @@ export const COMPARISON_LOAD_ERROR = 'Comparison could not be loaded';
 export const CHART_COLORS = {
   posts: '#2563eb',
   comments: '#10b981',
+  openings: '#7c3aed',
 } as const;
 
 export const NO_CATEGORY_LABEL = 'No category';
@@ -51,13 +52,19 @@ export const CSV_WINDOW_HEADER = [
   'Window end (UTC, exclusive)',
   'Read at (UTC)',
 ] as const;
+const [CSV_PERIOD_HEADER, ...CSV_WINDOW_COLUMNS] = CSV_WINDOW_HEADER;
 export const CSV_ACTIVITY_HEADER = [
-  ...CSV_WINDOW_HEADER,
+  CSV_PERIOD_HEADER,
+  'Category selection',
+  ...CSV_WINDOW_COLUMNS,
   'Date (UTC)',
   'Posts',
   'Comments',
+  'Openings',
   'Day status',
 ] as const;
+/** Said for a day before the openings were collected: it is not 0, and the file does not say 0. */
+export const CSV_OPENINGS_NOT_MEASURED = 'Not measured';
 export const CSV_CATEGORY_HEADER = [
   ...CSV_WINDOW_HEADER,
   'Category',
@@ -74,3 +81,19 @@ export const CSV_REFRESHING_REASON =
   'Download is unavailable while the figures are being refreshed.';
 export const CSV_REFRESH_FAILED_REASON =
   'Download is unavailable because the figures could not be refreshed. Try again first.';
+
+/** The category selection and the openings of the dashboard (PWDRZ-208). */
+export const CATEGORY_SELECT_LABEL = 'Category';
+export const ALL_CATEGORIES_LABEL = 'All categories';
+export const UNCATEGORIZED_LABEL = 'Uncategorized';
+export const INVALID_SCOPE_NOTICE = 'That category selection is not valid. Showing all categories.';
+export const UNKNOWN_CATEGORY_NOTICE = 'That category is not available. Showing all categories.';
+export const CATEGORIES_LOAD_ERROR = 'The categories could not be loaded.';
+/** Said by a block whose contract covers every category while a category is selected. */
+export const PLATFORM_WIDE_NOTE = 'Not filtered by category: this block covers all categories.';
+/** What the figures count, and why a past figure can change. */
+export const VISIBILITY_NOTE =
+  'Figures count the records that are public now, by the current category of each post. Hiding or moving a post changes past figures.';
+export const NOT_COLLECTED_TEXT = 'Not collected';
+export const NOT_COMPARABLE_TEXT = 'Not comparable';
+export const OPENINGS_MEASURED_SUFFIX = 'on the days measured';

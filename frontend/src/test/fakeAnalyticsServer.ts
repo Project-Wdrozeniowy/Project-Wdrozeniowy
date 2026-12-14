@@ -8,9 +8,15 @@ import type { UserActivitySummaryDto } from '@/shared/api/generated/models/userA
 type Period = '7d' | '30d';
 
 /** The public analytics endpoints, behind the real ApiClient, answering as the contract documents. */
+/** The category selection the page asked for (the API's `categoryId` and `uncategorized`). */
+export interface Scope {
+  categoryId?: number;
+  uncategorized?: boolean;
+}
+
 export interface AnalyticsData {
-  comparison: (period: Period) => PublicActivityComparisonDto;
-  activity: (period: Period) => PublicActivityDto;
+  comparison: (period: Period, scope: Scope) => PublicActivityComparisonDto;
+  activity: (period: Period, scope: Scope) => PublicActivityDto;
   categories: (period: Period) => PublicCategoryDistributionDto;
   trending: (period: Period) => PostSummaryDto[];
   me: UserActivitySummaryDto;
@@ -82,6 +88,83 @@ export function makeActivity(days: Array<[string, number, number]>, period: Peri
       openings: date >= GENERATED_AT.slice(0, 10) ? 0 : null,
     })),
   } satisfies PublicActivityDto;
+}
+
+type Coverage = 'FULL' | 'PARTIAL' | 'NONE';
+
+/**
+ * Daily activity with openings: a day with `null` openings is a day before the collection began
+ * (`openingsMeasured` false); `0` is a measured quiet day.
+ */
+export function makeOpeningsActivity(
+  days: Array<[date: string, posts: number, comments: number, openings: number | null]>,
+  period: Period = '7d',
+  collectedFrom = GENERATED_AT,
+  scope: Scope = {}
+): PublicActivityDto {
+  return {
+    ...makeActivity(
+      days.map(([date, posts, comments]) => [date, posts, comments]),
+      period
+    ),
+    categoryId: scope.categoryId ?? null,
+    uncategorized: Boolean(scope.uncategorized),
+    openingsCollectedFrom: collectedFrom,
+    totalOpenings: days.reduce((sum, day) => sum + (day[3] ?? 0), 0),
+    days: days.map(([date, posts, comments, openings]) => ({
+      date,
+      posts,
+      comments,
+      openings,
+      openingsMeasured: openings !== null,
+    })),
+  };
+}
+
+interface WindowOpenings {
+  coverage: Coverage;
+  openings: number | null;
+}
+
+/** A comparison whose openings are what the test says: coverage and counts of both windows. */
+export function withOpenings(
+  comparison: PublicActivityComparisonDto,
+  {
+    current,
+    previous,
+    change = null,
+    changePercent = null,
+    collectedFrom = GENERATED_AT,
+  }: {
+    current: WindowOpenings;
+    previous: WindowOpenings;
+    change?: number | null;
+    changePercent?: number | null;
+    collectedFrom?: string;
+  }
+): PublicActivityComparisonDto {
+  const comparable = current.coverage === 'FULL' && previous.coverage === 'FULL';
+  return {
+    ...comparison,
+    openingsCollectedFrom: collectedFrom,
+    current: {
+      ...comparison.current,
+      openingsCoverage: current.coverage,
+      openings: current.openings,
+    },
+    previous: {
+      ...comparison.previous,
+      openingsCoverage: previous.coverage,
+      openings: previous.openings,
+    },
+    openings: {
+      comparable,
+      current: current.openings,
+      previous: previous.openings,
+      change: comparable ? change : null,
+      changePercent: comparable ? changePercent : null,
+    },
+  };
 }
 
 export function makeCategories(
@@ -184,12 +267,18 @@ export const DEFAULT_ANALYTICS: AnalyticsData = {
 
 const periodOf = (config: { params?: { period?: string } }): Period =>
   config.params?.period === '30d' ? '30d' : '7d';
+const scopeOf = (config: { params?: { categoryId?: number; uncategorized?: boolean } }): Scope => ({
+  ...(config.params?.categoryId !== undefined && { categoryId: config.params.categoryId }),
+  ...(config.params?.uncategorized && { uncategorized: true }),
+});
 
 /** Registers the endpoints; pass changes to answer differently (a test may also register its own first). */
 export function fakeAnalyticsServer(mock: MockAdapter, data: Partial<AnalyticsData> = {}) {
   const d = { ...DEFAULT_ANALYTICS, ...data };
-  mock.onGet('/analytics/public/comparison').reply((c) => [200, d.comparison(periodOf(c))]);
-  mock.onGet('/analytics/public/activity').reply((c) => [200, d.activity(periodOf(c))]);
+  mock
+    .onGet('/analytics/public/comparison')
+    .reply((c) => [200, d.comparison(periodOf(c), scopeOf(c))]);
+  mock.onGet('/analytics/public/activity').reply((c) => [200, d.activity(periodOf(c), scopeOf(c))]);
   mock.onGet('/analytics/public/categories').reply((c) => [200, d.categories(periodOf(c))]);
   mock.onGet('/analytics/trending-posts').reply((c) => [200, d.trending(periodOf(c))]);
   mock.onGet('/analytics/me').reply(200, d.me);

@@ -664,8 +664,9 @@ or matching returned post. For an unlisted/missing category, display the source 
 does not block the feed or toast server text. The active filter says the actual UTC bounds and
 current-visibility semantics; empty results do not claim the platform has no posts.
 
-Dashboard settings live in its URL: `period=7d|30d`, `metric=posts|comments`, `activityTable=1` and
-`categoryTable=1` (0/missing closes a table). Defaults are 7d/posts/closed. Setting changes replace
+Dashboard settings live in its URL: `period=7d|30d`, `metric=posts|comments|openings`, the category
+selection `categoryId=<id>` or `uncategorized=true` (PWDRZ-208), `activityTable=1` and `categoryTable=1`
+(0/missing closes a table). Defaults are 7d/posts/all categories/closed. Setting changes replace
 the history entry with `preventScrollReset`; publication links push a new entry. Reload, copied
 dashboard URLs and Back restore the settings. RootLayout still owns ordinary scroll restoration;
 `useDashboardScroll` completes a POP/reload restore when initial loading placeholders have cleared
@@ -905,14 +906,18 @@ like "Data table", beside it, and the design review confirms that as an approved
   is described by, and a press does nothing (`exportBlockedReason`). The file is built at the press,
   from what is on screen then, so it can never be older than the page. A press says "Download
   started: <file>" in a status. A change of window loads that window and exports it.
-- **The activity file** has one row per UTC day of the response, in its order, with Posts and Comments
-  (the page shows one at a time; the file has both from the same response) and a day status: the last
-  day is "Partial (counted up to the read time)". **The category file** has one row per table row,
+- **The activity file** has one row per UTC day of the response, in its order, with the posts the
+  figures cover ("Category selection": All categories, Category: <name> or Uncategorized, PWDRZ-208),
+  Posts, Comments and Openings (the page shows one at a time; the file has all three from the same
+  response; a day before openings were collected says "Not measured", never 0) and a day status: the
+  last day is "Partial (counted up to the read time)". **The category file** has one row per table row,
   "No category" last, with the slug and the share as a fraction (0 to 1); a share the API does not
   give stays "Not applicable", never 0. Every row repeats Period, Window start (UTC), Window end (UTC,
   exclusive) and Read at (UTC) as the response writes them, so a row stands alone and there are no
   comment lines for a parser to trip on. Dates are ISO days, which a spreadsheet reads as dates. The
-  file name is `orbita-activity-7d-2026-11-18.csv` / `orbita-categories-30d-...csv`.
+  file name is `orbita-activity-7d-all-2026-11-18.csv` (the posts it covers, from the response: `all`,
+  `category-<id>` or `uncategorized`, so two selections of one day never share a name) /
+  `orbita-categories-30d-...csv`.
 - **Format** (`shared/lib/csv.ts`): UTF-8 with a byte order mark (so a spreadsheet reads accents and
   scripts right), CRLF line ends, every text quoted with its quotes doubled, numbers as they are. A
   text that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe, so a
@@ -967,6 +972,60 @@ review confirms that as an approved deviation.
   member (also refused with 403 by the API) and a deleted comment (404); a guest; and narrow screens in
   both themes. A locked post cannot be made without a moderator account, so that rule is proved in the
   component tests.
+
+## Dashboard: category selection and openings (PWDRZ-208)
+
+The dashboard reads the public analytics for all categories, for one category, or for the posts
+without a category, and adds the intentional openings of public posts. It extends the existing
+dashboard and its URL (PWDRZ-173/174/179/181/185/192); there is no second analytics screen. The
+category selector and the openings metric have no Figma frame (PWDRZ-220 does not draw them): a
+native select beside the window choice and a third metric in the existing switch, as an approved
+deviation for the design review.
+
+- **Selection in the address** (`parseDashboardFilters`): `period`, `metric` and `categoryId` or
+  `uncategorized=true`, the names the API and the forum's publication filter use, so a reload, a
+  copied link and Back from a list the figures opened show the same view. A change **replaces** the
+  history entry (as the window and metric did before): Back leaves for where the reader came from
+  instead of stepping through every choice. An address that makes no sense (both a category and
+  uncategorized, a category that is not a positive whole number, two values) shows all categories and
+  says so; a category the list of categories does not have (`resolveScope`) does too. The category of
+  an address is checked against the list first: nothing is asked for it before the list has loaded, so
+  the API never answers 404 for a category the page then drops; if the list itself cannot be loaded,
+  the selection stays and the API decides.
+- **What follows the selection:** the daily chart and its table, the key figures, the comparison table
+  with its exact windows, and the dashboard's own "Community activity" summary (the same card on other
+  pages stays platform-wide). Each says what it covers ("All categories", "Category: Gaming",
+  "Uncategorized"), and the chart's name for assistive technology includes it. The category shares and
+  the most active posts have no category filter in their contract: they stay platform-wide and say
+  "Not filtered by category: this block covers all categories." whenever a category is selected.
+- **Openings and their coverage:** each day has `openings`, `null` (not collected yet, "Not measured")
+  or a count (a measured quiet day is `0`); the note says since when they are counted and that earlier
+  days are not zero. In the comparison a window is FULL, PARTIAL or NONE: only two fully covered windows
+  are compared (value, change, percentage; a real 0 baseline shows the change and no percentage, as for
+  posts and comments). Anything else shows the counts that exist ("counted from <day> UTC") and says
+  "Not comparable"; a window with no collection is "Not collected", never 0. `openingsComparison`
+  decides, from the coverage and the server's flag together, so no change is ever shown that the contract
+  does not give. Counts of openings are never links: they are not posts, and nobody is named.
+- **Drilldown (PWDRZ-185):** the day links of the Posts metric carry the selected category
+  (`dayPublicationsHref(date, scope)`), so the forum list matches the day and the category; their name
+  says so ("Open 10 posts in Science on Nov 17, 2026, UTC"). The chart states what the figures count: the
+  records that are public now, by each post's current category, so hiding or moving a post changes past
+  figures.
+- **Narrow screens and keyboard:** the select is a native control that follows the window choice in
+  the tab order and takes the phone's own picker; the comparison has its cards for narrow screens with
+  the same openings values; the complete numeric table of the chart can be opened at every width.
+- **Failures and transitions:** a failed block shows its fixed message and no figure; while another
+  selection loads, the figures of the previous one are not shown as if they were its own; a failure of
+  the category list is the selector's own message with a retry, and keeps a selection from a link.
+- **CSV (PWDRZ-192):** the activity file names the selection and has the Openings column.
+- **Gateway-backed check:** `e2e/tests/dashboard-category-openings.spec.ts` makes real posts in two
+  categories, comments and real openings through the API, then compares the page with the API's own
+  answers for the same selection: key figures, comparison, chart table, the openings and their coverage,
+  reload, the day link and Back, an unknown or invalid address, the posts without a category, the
+  keyboard and 320/390/1280 px in both themes, and the downloaded file. The managed stack collects
+  openings from its own start, so the windows there are PARTIAL or NONE: the "Not comparable" and "Not
+  collected" states are the real ones; fully covered comparisons and a real zero baseline are proved in
+  the component tests with the contract's own cases.
 
 ## Previous-period comparison (PWDRZ-181)
 
