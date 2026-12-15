@@ -58,13 +58,34 @@ Pre-upgrade HTTP errors use the existing ProblemDetail convention. Upgraded erro
 protocol errors return fixed wording. Raw frame/CSRF/cookie/exception logging is disabled or sanitized.
 
 This implementation is for one backend instance with the in-memory simple broker. Redis and Socket.IO
-remain reserved and unused; this does not implement clustering. JWT is retired from the notification path
-and is not required for startup. No database migration or new REST endpoint is introduced.
+remain reserved and unused. JWT is retired from the notification path and is not required for startup.
+
+## Discussion watching (PWDRZ-229)
+
+A new comment, reply or vote that changes to `UP` starts watching the owning discussion. The interaction
+and the watch commit together. Repeat votes in the same direction, downvotes and vote retractions
+leave the watch state as it was. Explicit mute survives later interactions. Existing manual subscriptions
+remain active through the migration.
+
+The signed-in caller reads `{ state }` from `GET /api/forum/posts/{slug}/subscription` with `Cache-Control: no-store`.
+The states are `NOT_WATCHING`, `WATCHING` and `MUTED`. `PUT` explicitly enables notifications and `DELETE`
+mutes them. Both actions are idempotent and require CSRF. The earlier post `subscribed` flag and own list
+reflect active watches. A muted preference can exist before a member's first interaction.
+
+New comments and replies notify eligible watchers other than the actor. A direct reply reaches its parent
+author once, including a legacy participant without a watch, unless the author muted the discussion. Votes
+start watching but produce no notification. The recipient query checks account status and thread visibility.
+Mute applies to recipient selection after it commits. Existing notifications remain in the recipient's history,
+and their discussion destinations are checked again on REST reads.
+
+Earlier unsubscribes removed the row, so the migration can preserve existing watches but cannot recover
+past opt-outs. Once the new backend has recorded a mute, keep older binaries out of the serving pool.
+They treat every stored row as an active subscription and delete the row on unsubscribe.
 
 ## Scope and design
 
-The existing comment/reply eligibility rules, notification center, All/Unread filter and accessible
-read/read-all/delete actions are reused. Incoming data does not move keyboard focus. Figma's notification
+The notification center, All/Unread filter and accessible read/read-all/delete actions are reused.
+Incoming data does not move keyboard focus. Figma's notification
 frames (`197:609`, `197:1470`, `197:1193` in Orbita `J2k3T1a2db6v51UckdUyEU`) provide light/dark unread
 and all-read reference states. Messages/System category filters, example like/trending/weekly producers
 and a full screen restyle are outside PWDRZ-104.
