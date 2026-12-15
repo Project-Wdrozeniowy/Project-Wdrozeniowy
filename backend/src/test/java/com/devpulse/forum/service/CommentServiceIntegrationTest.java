@@ -135,9 +135,44 @@ class CommentServiceIntegrationTest {
         User deactivated = saveUser("deactivated", UserStatus.DEACTIVATED);
         CommentDto theirs = commentAs(deactivated, "Before leaving", null);
 
-        commentAs(commenter, "To the deactivated", theirs.getId());
+        CommentDto reply = commentAs(commenter, "To the deactivated", theirs.getId());
 
-        assertThat(notifications()).isEmpty();
+        assertThat(notifications()).extracting(row -> row.get("entity_id"))
+                .doesNotContain(own.getId(), reply.getId());
+    }
+
+    @Test
+    void commentsAndRepliesStartWatchingOnceAndLaterActivityNotifiesTheNewWatcher() {
+        CommentDto root = commentAs(author, "Question", null);
+        CommentDto reply = commentAs(commenter, "Answer", root.getId());
+        commentAs(commenter, "More detail", root.getId());
+        CommentDto later = commentAs(author, "Follow-up", null);
+
+        assertThat(jdbc.queryForList("SELECT user_id FROM post_subscriptions WHERE post_id = ? AND NOT muted",
+                Long.class, post.getId())).containsExactlyInAnyOrder(author.getId(), commenter.getId());
+        assertThat(notifications()).extracting(row -> row.get("recipient_id"), row -> row.get("entity_id"))
+                .contains(tuple(commenter.getId(), later.getId()))
+                .doesNotContain(tuple(author.getId(), root.getId()), tuple(commenter.getId(), reply.getId()));
+    }
+
+    @Test
+    void aDirectReplyReachesALegacyParticipantUntilTheyMuteTheThread() {
+        CommentDto root = commentAs(author, "Legacy comment", null);
+        jdbc.update("DELETE FROM post_subscriptions WHERE user_id = ? AND post_id = ?", author.getId(), post.getId());
+        CommentDto first = commentAs(commenter, "Before mute", root.getId());
+
+        jdbc.update("INSERT INTO post_subscriptions (user_id, post_id, muted) VALUES (?, ?, true)",
+                author.getId(), post.getId());
+        CommentDto muted = commentAs(commenter, "While muted", root.getId());
+        commentAs(author, "Still participating", first.getId());
+
+        assertThat(notifications()).extracting(row -> row.get("recipient_id"), row -> row.get("type"),
+                        row -> row.get("entity_id"))
+                .contains(tuple(author.getId(), "REPLY_TO_COMMENT", first.getId()))
+                .doesNotContain(tuple(author.getId(), "REPLY_TO_COMMENT", muted.getId()),
+                        tuple(author.getId(), "COMMENT_ON_POST", muted.getId()));
+        assertThat(jdbc.queryForObject("SELECT muted FROM post_subscriptions WHERE user_id = ? AND post_id = ?",
+                Boolean.class, author.getId(), post.getId())).isTrue();
     }
 
     private CommentDto commentAs(User user, String content, Long parentId) {

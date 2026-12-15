@@ -235,7 +235,7 @@ public class AnalyticsRepository {
                   (SELECT count(*) FROM comments WHERE post_id = p.id AND status = 'VISIBLE') AS comments,
                   (SELECT count(*) FROM votes WHERE post_id = p.id AND vote_type = 'UP') AS upvotes,
                   (SELECT count(*) FROM votes WHERE post_id = p.id AND vote_type = 'DOWN') AS downvotes,
-                  (SELECT count(*) FROM post_subscriptions WHERE post_id = p.id) AS subscriptions
+                  (SELECT count(*) FROM post_subscriptions WHERE post_id = p.id AND NOT muted) AS subscriptions
                 FROM posts p WHERE p.id = ?
                 """, (rs, row) -> new PostEngagement(rs.getString("title"), rs.getLong("views"),
                         rs.getLong("unique_viewers"), rs.getLong("comments"), rs.getInt("vote_score"),

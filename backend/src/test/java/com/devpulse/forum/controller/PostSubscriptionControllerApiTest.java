@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -67,19 +68,35 @@ class PostSubscriptionControllerApiTest {
     void subscribingAndUnsubscribingAreIdempotent() throws Exception {
         Post post = savePost("idempotent", PostStatus.PUBLISHED);
 
+        mockMvc.perform(get(subscription(post)).with(as(reader)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.state").value("NOT_WATCHING"));
         mockMvc.perform(put(subscription(post)).with(as(reader))).andExpect(status().isNoContent());
         mockMvc.perform(put(subscription(post)).with(as(reader))).andExpect(status().isNoContent());
         assertThat(rows(post)).isOne();
+        mockMvc.perform(get(subscription(post)).with(as(reader)))
+                .andExpect(jsonPath("$.state").value("WATCHING"));
         mockMvc.perform(get("/forum/posts/{slug}", post.getSlug()).with(as(reader)))
                 .andExpect(jsonPath("$.subscribed").value(true));
 
         mockMvc.perform(delete(subscription(post)).with(as(reader))).andExpect(status().isNoContent());
         mockMvc.perform(delete(subscription(post)).with(as(reader))).andExpect(status().isNoContent());
-        assertThat(rows(post)).isZero();
+        assertThat(rows(post)).isOne();
+        mockMvc.perform(get(subscription(post)).with(as(reader)))
+                .andExpect(jsonPath("$.state").value("MUTED"));
+        mockMvc.perform(get(subscription(post)).with(as(author)))
+                .andExpect(jsonPath("$.state").value("NOT_WATCHING"));
+        mockMvc.perform(get("/users/me/subscriptions").with(as(reader)))
+                .andExpect(jsonPath("$.totalElements").value(0));
         mockMvc.perform(get("/forum/posts/{slug}", post.getSlug()).with(as(reader)))
                 .andExpect(jsonPath("$.subscribed").value(false));
         mockMvc.perform(get("/forum/posts/{slug}", post.getSlug()))
                 .andExpect(jsonPath("$.subscribed").value(false));
+        mockMvc.perform(put(subscription(post)).with(as(reader))).andExpect(status().isNoContent());
+        mockMvc.perform(get(subscription(post)).with(as(reader)))
+                .andExpect(jsonPath("$.state").value("WATCHING"));
+        assertThat(rows(post)).isOne();
     }
 
     @Test
@@ -112,6 +129,7 @@ class PostSubscriptionControllerApiTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
         mockMvc.perform(put(subscription(draft)).with(as(reader))).andExpect(status().isNotFound());
+        mockMvc.perform(get(subscription(draft)).with(as(reader))).andExpect(status().isNotFound());
         mockMvc.perform(put(subscription(savePost("deleted", PostStatus.DELETED))).with(as(reader)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(put(subscription(draft)).with(as(author))).andExpect(status().isNoContent());
@@ -123,6 +141,7 @@ class PostSubscriptionControllerApiTest {
     void anonymousCallersAreRejected() throws Exception {
         Post post = savePost("anonymous", PostStatus.PUBLISHED);
 
+        mockMvc.perform(get(subscription(post))).andExpect(status().isUnauthorized());
         mockMvc.perform(put(subscription(post))).andExpect(status().isUnauthorized());
         mockMvc.perform(delete(subscription(post))).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/users/me/subscriptions")).andExpect(status().isUnauthorized());
@@ -137,9 +156,12 @@ class PostSubscriptionControllerApiTest {
         subscribeAt(reader, post, "2026-01-01T00:00:00Z");
         subscribeAt(banned, post, "2026-01-01T00:00:00Z");
 
-        assertThat(subscriptionService.subscribersToNotify(post.getId(), reader.getId()))
+        assertThat(subscriptionService.discussionRecipients(post.getId(), reader.getId(), null))
                 .containsExactly(author.getId())
                 .doesNotContain(bystander.getId());
+
+        jdbc.update("UPDATE posts SET status = 'DRAFT' WHERE id = ?", post.getId());
+        assertThat(subscriptionService.discussionRecipients(post.getId(), reader.getId(), author.getId())).isEmpty();
     }
 
     private String subscription(Post post) {
@@ -147,8 +169,9 @@ class PostSubscriptionControllerApiTest {
     }
 
     private void subscribeAt(User user, Post post, String createdAt) {
-        jdbc.update("INSERT INTO post_subscriptions (user_id, post_id, created_at) VALUES (?, ?, ?)",
-                user.getId(), post.getId(), OffsetDateTime.parse(createdAt));
+        OffsetDateTime activatedAt = OffsetDateTime.parse(createdAt);
+        jdbc.update("INSERT INTO post_subscriptions (user_id, post_id, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                user.getId(), post.getId(), activatedAt, activatedAt);
     }
 
     private int rows(Post post) {

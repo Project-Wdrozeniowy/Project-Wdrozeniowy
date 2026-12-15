@@ -384,8 +384,8 @@ class MigrationSchemaTest {
                 .content("content")
                 .build()).getId();
 
-        assertThat(subscriptionRepository.subscribe(owner.getId(), postId)).isOne();
-        assertThat(subscriptionRepository.subscribe(owner.getId(), postId)).isZero();
+        assertThat(subscriptionRepository.watchIfAbsent(owner.getId(), postId)).isOne();
+        assertThat(subscriptionRepository.watchIfAbsent(owner.getId(), postId)).isZero();
 
         assertThat(subscriptionRepository.findReadableOf(owner.getId(), List.of(PostStatus.PUBLISHED), List.of(),
                         PageRequest.of(0, 10)).getContent())
@@ -395,8 +395,41 @@ class MigrationSchemaTest {
                     assertThat(subscription.getPost().getSlug()).isEqualTo("schema-subscriptions");
                     assertThat(subscription.getCreatedAt()).isNotNull();
                     assertThat(subscription.getUpdatedAt()).isNotNull();
+                    assertThat(subscription.isMuted()).isFalse();
                 });
-        assertThat(subscriptionRepository.unsubscribe(owner.getId(), postId)).isOne();
+        assertThat(subscriptionRepository.setMuted(owner.getId(), postId, true)).isOne();
+        assertThat(subscriptionRepository.watchIfAbsent(owner.getId(), postId)).isZero();
+        assertThat(subscriptionRepository.findMuted(owner.getId(), postId)).contains(true);
+        assertThat(subscriptionRepository.setMuted(owner.getId(), postId, true)).isZero();
+        assertThat(subscriptionRepository.setMuted(owner.getId(), postId, false)).isOne();
+        assertThat(subscriptionRepository.findMuted(owner.getId(), postId)).contains(false);
+    }
+
+    @Test
+    void discussionMuteMigrationKeepsAnExistingSubscriptionActive() throws Exception {
+        String schema = "discussion_upgrade_" + UUID.randomUUID().toString().replace("-", "");
+        var config = Flyway.configure().dataSource(jdbc.getDataSource()).schemas(schema).cleanDisabled(false);
+        Flyway upgrade = config.load();
+        try {
+            config.target("13").load().migrate();
+            try (var connection = jdbc.getDataSource().getConnection(); var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO " + schema + ".users (username, email, password_hash) "
+                        + "VALUES ('legacy', 'legacy@example.test', 'hash')");
+                statement.executeUpdate("INSERT INTO " + schema + ".posts (user_id, title, slug, content) "
+                        + "SELECT id, 'Legacy thread', 'legacy-thread', 'Body' FROM " + schema + ".users");
+                statement.executeUpdate("INSERT INTO " + schema + ".post_subscriptions (user_id, post_id) "
+                        + "SELECT user_id, id FROM " + schema + ".posts");
+            }
+            upgrade.migrate();
+            try (var connection = jdbc.getDataSource().getConnection(); var statement = connection.createStatement();
+                 var row = statement.executeQuery("SELECT muted FROM " + schema + ".post_subscriptions")) {
+                assertThat(row.next()).isTrue();
+                assertThat(row.getBoolean("muted")).isFalse();
+                assertThat(row.next()).isFalse();
+            }
+        } finally {
+            upgrade.clean();
+        }
     }
 
 

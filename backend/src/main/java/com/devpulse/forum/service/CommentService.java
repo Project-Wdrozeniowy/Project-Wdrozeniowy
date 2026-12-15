@@ -1,7 +1,6 @@
 package com.devpulse.forum.service;
 
 import com.devpulse.auth.entity.User;
-import com.devpulse.auth.entity.UserStatus;
 import com.devpulse.auth.repository.UserRepository;
 import com.devpulse.auth.util.AuthenticatedUserResolver;
 import com.devpulse.common.dto.PagedResponse;
@@ -64,10 +63,10 @@ import static com.devpulse.forum.security.ForumAuthorities.isStaff;
  *       visible comments, newest first. A comment leads to its discussion
  *       while the caller may read the post and the thread shows the comment;
  *       otherwise it stays listed and names nothing of the post.</li>
- *   <li>A new comment notifies the post's subscribers
- *       ({@link PostSubscriptionService#subscribersToNotify}) with
- *       {@code COMMENT_ON_POST}, and the author of the comment it replies to,
- *       if their account is active, with {@code REPLY_TO_COMMENT} instead.
+ *   <li>A new comment or reply starts watching for its author and notifies the
+ *       eligible recipients ({@link PostSubscriptionService#discussionRecipients}).
+ *       The parent author receives {@code REPLY_TO_COMMENT} instead of
+ *       {@code COMMENT_ON_POST} when eligible.
  *       Nobody is notified about their own comment. Both notifications relate
  *       to the new comment ({@code COMMENT} and its id).</li>
  * </ul>
@@ -178,6 +177,7 @@ public class CommentService {
                 .build());
         postRepository.commentAdded(post.getId(), OffsetDateTime.now());
         userRepository.adjustCommentCount(author.getId(), 1);
+        subscriptionService.watchAfterInteraction(author.getId(), post.getId());
         notifyAbout(comment, post, parent, author);
         return CommentDto.from(comment, List.of());
     }
@@ -249,16 +249,14 @@ public class CommentService {
 
     private void notifyAbout(Comment comment, Post post, Comment parent, User author) {
         String title = "\"" + post.getTitle() + "\"";
-        List<Long> subscribers = new ArrayList<>(subscriptionService.subscribersToNotify(post.getId(), author.getId()));
-        if (parent != null) {
-            User parentAuthor = parent.getAuthor();
-            subscribers.remove(parentAuthor.getId());
-            if (!parentAuthor.getId().equals(author.getId()) && parentAuthor.getStatus() == UserStatus.ACTIVE) {
-                notificationService.send(List.of(parentAuthor.getId()), author, NotificationType.REPLY_TO_COMMENT,
-                        COMMENT_ENTITY, comment.getId(), author.getUsername() + " replied to your comment on " + title);
-            }
+        Long parentAuthorId = parent == null ? null : parent.getAuthor().getId();
+        List<Long> recipients = new ArrayList<>(subscriptionService.discussionRecipients(
+                post.getId(), author.getId(), parentAuthorId));
+        if (parentAuthorId != null && recipients.remove(parentAuthorId)) {
+            notificationService.send(List.of(parentAuthorId), author, NotificationType.REPLY_TO_COMMENT,
+                    COMMENT_ENTITY, comment.getId(), author.getUsername() + " replied to your comment on " + title);
         }
-        notificationService.send(subscribers, author, NotificationType.COMMENT_ON_POST,
+        notificationService.send(recipients, author, NotificationType.COMMENT_ON_POST,
                 COMMENT_ENTITY, comment.getId(), author.getUsername() + " commented on " + title);
     }
 

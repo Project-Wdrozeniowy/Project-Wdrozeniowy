@@ -3,6 +3,7 @@ package com.devpulse.forum.service;
 import com.devpulse.auth.entity.Role;
 import com.devpulse.auth.entity.User;
 import com.devpulse.auth.repository.UserRepository;
+import com.devpulse.forum.dto.CreateCommentRequest;
 import com.devpulse.forum.entity.Post;
 import com.devpulse.forum.entity.PostStatus;
 import com.devpulse.forum.repository.PostRepository;
@@ -15,6 +16,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -38,9 +41,11 @@ class PostSubscriptionConcurrencyTest {
     private static final int THREADS = 8;
 
     @Autowired private PostSubscriptionService subscriptionService;
+    @Autowired private CommentService commentService;
     @Autowired private UserRepository userRepository;
     @Autowired private PostRepository postRepository;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private TransactionTemplate transactions;
 
     private final String run = UUID.randomUUID().toString().substring(0, 8);
     private User user;
@@ -99,5 +104,85 @@ class PostSubscriptionConcurrencyTest {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM post_subscriptions WHERE post_id = ?",
                 Integer.class, post.getId())).isOne();
+    }
+
+    @Test
+    void automaticWatchingRacesWithMuteInEitherOrderAndLeavesOneMutedRow() throws Exception {
+        raceWrites(this::watch, this::mute);
+        assertMutedRow();
+
+        jdbc.update("DELETE FROM post_subscriptions WHERE post_id = ?", post.getId());
+
+        raceWrites(this::mute, this::watch);
+        assertMutedRow();
+    }
+
+    @Test
+    void rollingBackACommentAlsoRollsBackItsNewWatch() {
+        CreateCommentRequest request = new CreateCommentRequest();
+        ReflectionTestUtils.setField(request, "content", "This transaction will roll back");
+        asMember(() -> transactions.executeWithoutResult(status -> {
+            commentService.create(post.getSlug(), request);
+            status.setRollbackOnly();
+        }));
+
+        assertThat(jdbc.queryForObject("SELECT comment_count FROM posts WHERE id = ?", Integer.class,
+                post.getId())).isZero();
+        assertThat(jdbc.queryForList("SELECT muted FROM post_subscriptions WHERE post_id = ?",
+                Boolean.class, post.getId())).isEmpty();
+    }
+
+    private void raceWrites(Runnable first, Runnable second) throws Exception {
+        CountDownLatch firstWrote = new CountDownLatch(1);
+        CountDownLatch secondStarted = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> firstWrite = executor.submit(() -> transactions.executeWithoutResult(status -> {
+                first.run();
+                firstWrote.countDown();
+                await(secondStarted);
+            }));
+            Future<?> secondWrite = executor.submit(() -> transactions.executeWithoutResult(status -> {
+                await(firstWrote);
+                secondStarted.countDown();
+                second.run();
+            }));
+            firstWrite.get(10, TimeUnit.SECONDS);
+            secondWrite.get(10, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(interrupted);
+        }
+    }
+
+    private void watch() {
+        subscriptionService.watchAfterInteraction(user.getId(), post.getId());
+    }
+
+    private void mute() {
+        asMember(() -> subscriptionService.unsubscribe(post.getSlug()));
+    }
+
+    private void asMember(Runnable action) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                user.getUsername(), null, List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+        try {
+            action.run();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void assertMutedRow() {
+        assertThat(jdbc.queryForList("SELECT muted FROM post_subscriptions WHERE post_id = ?",
+                Boolean.class, post.getId())).containsExactly(true);
     }
 }

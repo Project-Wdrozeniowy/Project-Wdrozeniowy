@@ -47,6 +47,7 @@ public class VoteService {
     private final VoteRepository voteRepository;
     private final PostService postService;
     private final AuthenticatedUserResolver currentUser;
+    private final PostSubscriptionService subscriptionService;
 
     /** The caller's vote after {@link #cast} and whether this request created it. */
     public record CastResult(VoteDto vote, boolean created) {
@@ -69,7 +70,7 @@ public class VoteService {
             Optional<Vote> existing = target.voteOf(voter);
             if (existing.isEmpty()) {
                 if (target.insert(voter, direction) == 1) {
-                    target.adjustScore(value(direction));
+                    target.applyVoteChange(voter, direction, value(direction));
                     return new CastResult(target.dto(target.voteOf(voter).orElseThrow()), true);
                 }
                 continue;
@@ -79,7 +80,7 @@ public class VoteService {
                 return new CastResult(target.dto(vote), false);
             }
             if (voteRepository.switchDirection(vote.getId(), vote.getVoteType().name(), direction.name()) == 1) {
-                target.adjustScore(2 * value(direction));
+                target.applyVoteChange(voter, direction, 2 * value(direction));
                 return new CastResult(target.dto(target.voteOf(voter).orElseThrow()), false);
             }
         }
@@ -116,8 +117,7 @@ public class VoteService {
         VoteRepository.CommentTarget comment = voteRepository.findCommentTarget(id)
                 .filter(found -> "VISIBLE".equals(found.getStatus()))
                 .orElseThrow(() -> new AppException("Comment not found", HttpStatus.NOT_FOUND));
-        postService.loadVotable(comment.getPostId());
-        return new Target(null, id);
+        return new Target(postService.loadVotable(comment.getPostId()).getId(), id);
     }
 
     private Target targetOf(Vote vote) {
@@ -132,7 +132,7 @@ public class VoteService {
         return new AppException("The vote is being changed by another request; try again", HttpStatus.CONFLICT);
     }
 
-    /** A post or a comment: exactly one of the ids is set. */
+    /** A post or comment target, with its thread ID resolved when casting. */
     private final class Target {
 
         private final Long postId;
@@ -144,19 +144,26 @@ public class VoteService {
         }
 
         Optional<Vote> voteOf(User voter) {
-            return postId != null
+            return commentId == null
                     ? voteRepository.findByUserIdAndPostId(voter.getId(), postId)
                     : voteRepository.findByUserIdAndCommentId(voter.getId(), commentId);
         }
 
         int insert(User voter, VoteType direction) {
-            return postId != null
+            return commentId == null
                     ? voteRepository.insertPostVote(voter.getId(), postId, direction.name())
                     : voteRepository.insertCommentVote(voter.getId(), commentId, direction.name());
         }
 
+        void applyVoteChange(User voter, VoteType direction, int delta) {
+            adjustScore(delta);
+            if (direction == VoteType.UP) {
+                subscriptionService.watchAfterInteraction(voter.getId(), postId);
+            }
+        }
+
         void adjustScore(int delta) {
-            if (postId != null) {
+            if (commentId == null) {
                 voteRepository.adjustPostScore(postId, delta);
             } else {
                 voteRepository.adjustCommentScore(commentId, delta);
@@ -164,7 +171,7 @@ public class VoteService {
         }
 
         VoteDto dto(Vote vote) {
-            int score = postId != null ? voteRepository.postScore(postId) : voteRepository.commentScore(commentId);
+            int score = commentId == null ? voteRepository.postScore(postId) : voteRepository.commentScore(commentId);
             return VoteDto.from(vote, score);
         }
     }

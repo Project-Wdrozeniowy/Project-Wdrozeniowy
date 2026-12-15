@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -46,6 +47,7 @@ class VoteServiceConflictTest {
     @Mock private VoteRepository voteRepository;
     @Mock private PostService postService;
     @Mock private AuthenticatedUserResolver currentUser;
+    @Mock private PostSubscriptionService subscriptionService;
 
     @InjectMocks private VoteService voteService;
 
@@ -66,6 +68,7 @@ class VoteServiceConflictTest {
 
         verify(voteRepository, times(VoteService.MAX_ATTEMPTS)).insertPostVote(voter.getId(), POST_ID, "UP");
         verifyScoreUntouched();
+        verifyNoInteractions(subscriptionService);
     }
 
     @Test
@@ -107,6 +110,31 @@ class VoteServiceConflictTest {
         assertThat(result.vote().getId()).isEqualTo(VOTE_ID);
         assertThat(result.vote().getNewScore()).isEqualTo(1);
         verifyScoreUntouched();
+        verifyNoInteractions(subscriptionService);
+    }
+
+    @Test
+    void aFirstUpvoteStartsWatchingTheThread() {
+        votablePost();
+        when(voteRepository.findByUserIdAndPostId(voter.getId(), POST_ID))
+                .thenReturn(Optional.empty(), Optional.of(vote(VoteType.UP)));
+        when(voteRepository.insertPostVote(voter.getId(), POST_ID, "UP")).thenReturn(1);
+
+        assertThat(voteService.cast(request(VoteType.UP)).created()).isTrue();
+
+        verify(subscriptionService).watchAfterInteraction(voter.getId(), POST_ID);
+    }
+
+    @Test
+    void switchingFromDownToUpStartsWatchingTheThread() {
+        votablePost();
+        when(voteRepository.findByUserIdAndPostId(voter.getId(), POST_ID))
+                .thenReturn(Optional.of(vote(VoteType.DOWN)), Optional.of(vote(VoteType.UP)));
+        when(voteRepository.switchDirection(VOTE_ID, "DOWN", "UP")).thenReturn(1);
+
+        assertThat(voteService.cast(request(VoteType.UP)).vote().getVoteType()).isEqualTo(VoteType.UP);
+
+        verify(subscriptionService).watchAfterInteraction(voter.getId(), POST_ID);
     }
 
     @Test
@@ -124,6 +152,7 @@ class VoteServiceConflictTest {
         verify(voteRepository, times(VoteService.MAX_ATTEMPTS)).switchDirection(VOTE_ID, "UP", "DOWN");
         verify(voteRepository, times(1)).adjustPostScore(POST_ID, -2);
         verify(voteRepository, never()).adjustCommentScore(anyLong(), anyInt());
+        verifyNoInteractions(subscriptionService);
     }
 
     @Test

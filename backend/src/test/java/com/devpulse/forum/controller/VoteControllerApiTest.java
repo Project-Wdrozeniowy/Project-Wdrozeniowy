@@ -141,11 +141,15 @@ class VoteControllerApiTest {
                 .andExpect(jsonPath("$.entityId").value(commentId))
                 .andExpect(jsonPath("$.newScore").value(1))
                 .andReturn().getResponse().getContentAsString();
+        mockMvc.perform(get("/forum/posts/{slug}/subscription", post.getSlug()).with(as(voter)))
+                .andExpect(jsonPath("$.state").value("WATCHING"));
         vote(voter, "COMMENT", commentId, "DOWN")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.newScore").value(-1));
         mockMvc.perform(delete("/forum/votes/{id}", (int) JsonPath.read(json, "$.id")).with(as(voter)))
                 .andExpect(status().isNoContent());
+        mockMvc.perform(get("/forum/posts/{slug}/subscription", post.getSlug()).with(as(voter)))
+                .andExpect(jsonPath("$.state").value("WATCHING"));
 
         assertThat(commentScore(commentId)).isZero();
         assertThat(postScore(post)).isZero();
@@ -168,9 +172,12 @@ class VoteControllerApiTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Post is locked"));
         vote(voter, "COMMENT", saveComment(locked, "VISIBLE"), "UP").andExpect(status().isForbidden());
-        vote(voter, "COMMENT", saveComment(savePost("hidden", PostStatus.PUBLISHED), "HIDDEN"), "UP")
+        Post hiddenCommentPost = savePost("hidden", PostStatus.PUBLISHED);
+        vote(voter, "COMMENT", saveComment(hiddenCommentPost, "HIDDEN"), "UP")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Comment not found"));
+        mockMvc.perform(get("/forum/posts/{slug}/subscription", hiddenCommentPost.getSlug()).with(as(voter)))
+                .andExpect(jsonPath("$.state").value("NOT_WATCHING"));
     }
 
     @Test

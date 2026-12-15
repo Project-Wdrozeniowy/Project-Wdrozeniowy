@@ -46,6 +46,8 @@ import type { CsrfResponse } from './models/csrfResponse.dto';
 
 import type { DataProcessingOverviewDto } from './models/dataProcessingOverviewDto.dto';
 
+import type { DiscussionNotificationStateDto } from './models/discussionNotificationStateDto.dto';
+
 import type { GetActivityTrendParams } from './models/getActivityTrendParams.dto';
 
 import type { GetMyActivityTrendParams } from './models/getMyActivityTrendParams.dto';
@@ -3987,7 +3989,7 @@ export const useTogglePin = <TError = ErrorType<ProblemDetail>, TContext = unkno
 };
 
 /**
- * Idempotent: unsubscribing without a subscription changes nothing.
+ * Explicitly mutes the thread until the caller enables it, including before their first interaction.
  * @summary Unsubscribe from a post
  */
 export const unsubscribe = (
@@ -4072,7 +4074,160 @@ export const useUnsubscribe = <TError = ErrorType<ProblemDetail>, TContext = unk
 };
 
 /**
- * Idempotent: subscribing again changes nothing.
+ * The caller's current state for this thread: not watching, watching, or muted.
+ * @summary Get my discussion notification state
+ */
+export const getDiscussionNotificationState = (
+  slug: string,
+  options?: SecondParameter<typeof orvalTransport>,
+  signal?: AbortSignal
+) => {
+  return orvalTransport<DiscussionNotificationStateDto>(
+    { url: `/forum/posts/${encodeURIComponent(String(slug))}/subscription`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetDiscussionNotificationStateQueryKey = (slug: string) => {
+  return [`/forum/posts/${slug}/subscription`] as const;
+};
+
+export const getGetDiscussionNotificationStateQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscussionNotificationState>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDiscussionNotificationStateQueryKey(slug);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDiscussionNotificationState>>> = ({
+    signal,
+  }) => getDiscussionNotificationState(slug, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: slug !== null && slug !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDiscussionNotificationStateQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDiscussionNotificationState>>
+>;
+export type GetDiscussionNotificationStateQueryError = ErrorType<ProblemDetail>;
+
+export function useGetDiscussionNotificationState<
+  TData = Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  slug: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscussionNotificationState>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+          TError,
+          Awaited<ReturnType<typeof getDiscussionNotificationState>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDiscussionNotificationState<
+  TData = Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscussionNotificationState>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+          TError,
+          Awaited<ReturnType<typeof getDiscussionNotificationState>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDiscussionNotificationState<
+  TData = Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscussionNotificationState>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get my discussion notification state
+ */
+
+export function useGetDiscussionNotificationState<
+  TData = Awaited<ReturnType<typeof getDiscussionNotificationState>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDiscussionNotificationState>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof orvalTransport>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDiscussionNotificationStateQueryOptions(slug, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetDiscussionNotificationState} query
+ */
+export const invalidateGetDiscussionNotificationState = async (
+  queryClient: QueryClient,
+  slug: string,
+  options?: InvalidateOptions
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries(
+    { queryKey: getGetDiscussionNotificationStateQueryKey(slug) },
+    options
+  );
+
+  return queryClient;
+};
+
+/**
+ * Explicitly enables notifications for the thread, including after a mute. Repeating it is safe.
  * @summary Subscribe to a post
  */
 export const subscribe = (
@@ -5857,7 +6012,7 @@ export const useChangePassword = <TError = ErrorType<ProblemDetail>, TContext = 
 };
 
 /**
- * Posts the caller is subscribed to and can still read, most recent subscription first.
+ * Readable threads the caller is watching, most recently activated first.
  * @summary List my post subscriptions
  */
 export const mySubscriptions = (
