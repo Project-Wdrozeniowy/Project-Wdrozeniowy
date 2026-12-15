@@ -198,6 +198,8 @@ class AnalyticsControllerApiTest {
         vote(reader, post.getId(), null, "UP");
         jdbc.update("UPDATE posts SET vote_score = 1 WHERE id = ?", post.getId());
         jdbc.update("INSERT INTO post_subscriptions (user_id, post_id) VALUES (?, ?)", reader.getId(), post.getId());
+        jdbc.update("INSERT INTO post_subscriptions (user_id, post_id, muted) VALUES (?, ?, true)",
+                moderator.getId(), post.getId());
 
         OffsetDateTime cutoff = OffsetDateTime.now(ZoneOffset.UTC).minusDays(30);
         String body = mockMvc.perform(get("/analytics/posts/{id}", post.getId()).with(as(moderator)))

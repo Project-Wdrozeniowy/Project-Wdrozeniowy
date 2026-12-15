@@ -1,6 +1,7 @@
 package com.devpulse.forum.controller;
 
 import com.devpulse.common.dto.PagedResponse;
+import com.devpulse.forum.dto.DiscussionNotificationStateDto;
 import com.devpulse.forum.dto.PostSummaryDto;
 import com.devpulse.forum.service.PostSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,7 +11,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,13 +37,30 @@ public class PostSubscriptionController {
 
     private final PostSubscriptionService subscriptionService;
 
+    @Operation(summary = "Get my discussion notification state",
+            description = "The caller's current state for this thread: not watching, watching, or muted.",
+            security = @SecurityRequirement(name = "sessionAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Current notification state"),
+        @ApiResponse(responseCode = "401", description = "Not authenticated"),
+        @ApiResponse(responseCode = "404", description = "Not found, deleted, or a draft the caller may not see")
+    })
+    @GetMapping("/forum/posts/{slug}/subscription")
+    public ResponseEntity<DiscussionNotificationStateDto> getDiscussionNotificationState(
+            @Parameter(description = "Post slug", example = "how-to-use-spring-boot-with-postgresql")
+            @PathVariable String slug) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new DiscussionNotificationStateDto(subscriptionService.notificationState(slug)));
+    }
+
     /** Subscribes the caller to the post. */
     @Operation(summary = "Subscribe to a post",
-            description = "Idempotent: subscribing again changes nothing.",
+            description = "Explicitly enables notifications for the thread, including after a mute. Repeating it is safe.",
             security = @SecurityRequirement(name = "sessionAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Subscribed"),
         @ApiResponse(responseCode = "401", description = "Not authenticated"),
+        @ApiResponse(responseCode = "403", description = "Invalid CSRF token"),
         @ApiResponse(responseCode = "404", description = "Not found, deleted, or a draft the caller may not see")
     })
     @PutMapping("/forum/posts/{slug}/subscription")
@@ -51,13 +71,14 @@ public class PostSubscriptionController {
         subscriptionService.subscribe(slug);
     }
 
-    /** Unsubscribes the caller from the post. */
+    /** Mutes the caller's notifications for the discussion. */
     @Operation(summary = "Unsubscribe from a post",
-            description = "Idempotent: unsubscribing without a subscription changes nothing.",
+            description = "Explicitly mutes the thread until the caller enables it, including before their first interaction.",
             security = @SecurityRequirement(name = "sessionAuth"))
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Not subscribed any more"),
+        @ApiResponse(responseCode = "204", description = "Notifications muted"),
         @ApiResponse(responseCode = "401", description = "Not authenticated"),
+        @ApiResponse(responseCode = "403", description = "Invalid CSRF token"),
         @ApiResponse(responseCode = "404", description = "Not found, deleted, or a draft the caller may not see")
     })
     @DeleteMapping("/forum/posts/{slug}/subscription")
@@ -70,7 +91,7 @@ public class PostSubscriptionController {
 
     /** Lists the posts the caller is subscribed to. */
     @Operation(summary = "List my post subscriptions",
-            description = "Posts the caller is subscribed to and can still read, most recent subscription first.",
+            description = "Readable threads the caller is watching, most recently activated first.",
             security = @SecurityRequirement(name = "sessionAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Subscriptions returned"),

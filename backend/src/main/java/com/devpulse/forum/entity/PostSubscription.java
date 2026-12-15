@@ -49,6 +49,9 @@ public class PostSubscription {
     @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(name = "muted", nullable = false, insertable = false, updatable = false)
+    private boolean muted;
+
     /** Composite primary key of {@link PostSubscription}. */
     @NoArgsConstructor
     @EqualsAndHashCode
