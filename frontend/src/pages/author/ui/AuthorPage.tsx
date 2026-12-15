@@ -18,14 +18,16 @@ import ErrorCard from '@/shared/ui/ErrorCard';
 import ProfileHeaderCard from '@/shared/ui/ProfileHeaderCard';
 import SkeletonStatus from '@/shared/ui/SkeletonStatus';
 import { AuthorPostList } from '@/widgets/post-feed';
+import ActivitySummary from './ActivitySummary';
 import AuthorSkeleton from './AuthorSkeleton';
 import AuthorUnavailable from './AuthorUnavailable';
 
 /**
- * The public page of an author, `/users/:username`: the public profile (`GET /users/{username}`)
- * and the author's published posts. Read-only for everyone, the author included: editing lives on
- * the own profile and in the settings. A missing user and an account that is banned or
- * deactivated look the same, and their posts are not even asked for.
+ * The public page of an author, `/users/:username`: the public profile (`GET /users/{username}`),
+ * the author's published activity summary (only if the owner turned it on) and the published posts.
+ * Read-only for everyone, the author included: editing lives on the own profile and in the
+ * settings. A missing user and an account that is banned or deactivated look the same, and their
+ * posts are not even asked for.
  */
 export default function AuthorPage() {
   const { username = '' } = useParams();
@@ -66,6 +68,8 @@ export default function AuthorPage() {
           </div>
         )}
       </ProfileHeaderCard>
+      {/* Keyed by the profile: nothing of one author's summary state outlives the navigation. */}
+      <ActivitySummary key={profile.username} username={profile.username} isOwn={isOwn} />
       <AuthorPostList
         username={profile.username}
         label={authorPostsLabel(name)}

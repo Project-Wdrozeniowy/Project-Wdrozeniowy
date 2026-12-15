@@ -898,7 +898,7 @@ is the card and the Posts section of the own profile; the reviewer confirms that
   name, @username, role, joined month, the two counts and the bio, and nothing else: the contract
   carries no email, and the account status is never shown. The tabs of the own profile (comments,
   saved, activity, subscriptions) are not here: there is no API for another user's comments, and
-  the rest is private. The public analytics summary is PWDRZ-212's.
+  the rest is private. The owner's published analytics summary is the card below (PWDRZ-212).
 - **Posts:** `AuthorPostList` (`widgets/post-feed`, shared with the own profile) lists the published
   posts, newest first, 10 at a time with "Load more", each post once, with loading, empty, failed and
   refresh-failed states in the words of the screen. It asks for posts by the username the API
@@ -917,6 +917,50 @@ is the card and the Posts section of the own profile; the reviewer confirms that
   two pages without the draft; Back, direct URL and reload; a missing user; no posts; a failing
   gateway; the own username; another member; and narrow screens in both themes. A banned or
   deactivated account cannot be made through the API, so that case is covered by the component tests.
+
+### The owner's published activity summary (PWDRZ-212)
+
+Between the profile card and the posts, `ActivitySummary` shows two numbers the owner chose to publish
+(`GET /analytics/public/profiles/{username}/summary`, `usePublicProfileSummary`): public posts and
+visible comments of the last 7 or 30 UTC days. The design is the Figma page "Profile analytics
+visibility", Screen B (desktop, mobile, compact, dark; default, 30 days, loading, zero, unavailable,
+error). The owner's switch is PWDRZ-211.
+
+- **A visitor cannot tell private from missing.** The API answers a private, a missing and an
+  inactive profile with the same 404, so the page asks the PUBLIC endpoint (also on the owner's own
+  page) and every 404 is one neutral message, "Activity summary is not available for this profile."
+  Nothing is inferred from the owner-only endpoints. A 404 that follows a successful read (the owner
+  revoked) replaces the figures: revocation shows when the page next asks (opening, a period change,
+  the tab coming back, Try again).
+- **No stale data.** The entry is keyed by profile, period and viewer, with `staleTime: 0` and
+  `gcTime: 0`: a new session or account reads its own answer, a profile never shows another's
+  figures, and nothing is kept once the card is gone. While the other period of the same profile loads,
+  the figures stay on screen (so the period control does not vanish under the keyboard). The card is
+  keyed by the profile on the page, so its state (a running Try again) never reaches the next author.
+- **States.** Loading is a stable skeleton with one polite status. A measured zero shows 0 and 0 with
+  "No public posts or comments in this period." (one zero beside a count is just a count). A failed
+  read is an alert with an icon, a title and Try again, in fixed words; after a successful retry
+  focus moves to the loaded period control. A failed refresh with figures on screen keeps them and says
+  they may be out of date. The ordinary posts stay whatever the summary says.
+- **Text representation.** Posts and Comments are a real term/value list (`dt`/`dd`), the window is
+  said in words (first and last UTC day, "Today is partial, counted up to 14:30 UTC", or "The end,
+  00:00 UTC, is not included" for a window that ends at midnight), the period is a radio group named
+  "Period" and the period is in the address (`?period=30d`, replacing the history entry like the
+  dashboard filters; the default leaves no parameter).
+- **Approved deviations from the frames (reviewer to confirm):** the badge "Public" is shown only for
+  an answer the API gave (the frames also show it on the unavailable, loading and error cards, which
+  would say "Public" beside "not available"); one extra sentence says the counts follow what is public
+  now (the ticket asks for it; the frame's note does not); on the owner's own page a private summary
+  has a link to Settings > Privacy (the frames have none); the window ends "to the minute", as the
+  frames do, though the API's instant is exact.
+- **Checks.** Component tests through the real router and ApiClient
+  (`ActivitySummary.integration.test.tsx`, `usePublicProfileSummary.test.tsx`,
+  `summaryView.test.ts`) and `e2e/tests/author-public-summary.spec.ts` on the real stack: owner A,
+  another user B and a guest see 404, then 200, then 404 again (before opt-in, after it, after
+  revocation) with the figures and the window compared with the API's own answers; the thirty-day
+  period by keyboard, in the address and after a reload; the owner's page with the Settings link; a
+  session change in the same tab; a measured zero; a failing gateway and Try again; 1280/390/320 px in
+  both themes.
 
 ## CSV export of the dashboard tables (PWDRZ-192)
 
