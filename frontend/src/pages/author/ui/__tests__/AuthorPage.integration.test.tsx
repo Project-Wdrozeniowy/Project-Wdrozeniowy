@@ -106,8 +106,9 @@ describe('the public page of an author, for a guest', () => {
       size: 10,
       sort: 'createdAt',
     });
-    // A guest has no session: nothing but the two public reads is asked.
+    // A guest has no session: nothing but the public reads is asked (the summary is public too).
     expect(mock.history.get.map((call) => call.url).sort()).toEqual([
+      '/analytics/public/profiles/alice/summary',
       '/forum/posts',
       '/users/alice',
     ]);
