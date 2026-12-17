@@ -11,7 +11,7 @@ export const UTC_NOTE = 'Days are UTC days.';
 export const CHART_LOADING_LABEL = 'Loading chart';
 export const NOTHING_MEASURED_TEXT = 'Nothing was measured in this period.';
 
-export const DEFAULT_CHART_COLOR = '#2563eb';
+export const DEFAULT_CHART_COLOR = '#3b82f6';
 
 /** The most day labels drawn under the chart; the last day always has one. */
 export const MAX_AXIS_LABELS = 7;

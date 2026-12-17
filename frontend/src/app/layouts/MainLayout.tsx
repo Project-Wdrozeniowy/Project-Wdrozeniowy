@@ -1,6 +1,8 @@
 import { Outlet, useMatches } from 'react-router';
 import { hasPageSidebar, isWideRoute } from '@/app/router/routeHandle';
 import { cn } from '@/shared/lib/cn';
+import { MAIN_CONTENT_ID } from '@/shared/constants/landmarks.const';
+import SkipLink from '@/shared/ui/SkipLink';
 import DataPageLink from '@/shared/ui/DataPageLink';
 import Header from '@/widgets/header/Header';
 import MobileTabBar from '@/widgets/header/ui/MobileTabBar';
@@ -14,6 +16,7 @@ export default function MainLayout() {
 
   return (
     <div className="min-h-screen bg-page flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+      <SkipLink />
       <Header />
 
       <div
@@ -24,7 +27,11 @@ export default function MainLayout() {
       >
         <div className="flex gap-6 items-start">
           {/* Main content */}
-          <main className={cn('flex-1 min-w-0', wide && 'mx-auto max-w-5xl')}>
+          <main
+            id={MAIN_CONTENT_ID}
+            tabIndex={-1}
+            className={cn('flex-1 min-w-0 focus:outline-none', wide && 'mx-auto max-w-5xl')}
+          >
             <Outlet />
           </main>
 

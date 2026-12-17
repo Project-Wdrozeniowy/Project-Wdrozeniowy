@@ -138,7 +138,11 @@ export default function RegisterForm() {
             I agree to the Terms of Service and Privacy Policy
           </span>
         </label>
-        {errors.terms && <p className="text-red-500 text-xs">{errors.terms.message}</p>}
+        {errors.terms && (
+          <p role="alert" className="text-danger text-xs">
+            {errors.terms.message}
+          </p>
+        )}
         {/* A new tab, so what was typed in the form is not lost. */}
         <Link
           to={DATA_PAGE_PATH}

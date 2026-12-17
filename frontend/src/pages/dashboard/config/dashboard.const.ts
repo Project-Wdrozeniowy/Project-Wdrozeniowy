@@ -27,9 +27,9 @@ export const COMPARISON_LOAD_ERROR = 'Comparison could not be loaded';
 
 /** Colours of the line and bar charts (the chart text and grid follow the theme). */
 export const CHART_COLORS = {
-  posts: '#2563eb',
+  posts: '#3b82f6',
   comments: '#10b981',
-  openings: '#7c3aed',
+  openings: '#8b5cf6',
 } as const;
 
 export const NO_CATEGORY_LABEL = 'No category';

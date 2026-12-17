@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Link } from 'react-router';
 import { EditPostButton } from '@/features/edit-post/EditPostButton';
 import OwnPostVisibility from '@/features/publication-visibility/OwnPostVisibility';
@@ -16,6 +16,7 @@ import { topicHref } from '@/shared/lib/topicUrl';
 import CategoryChip from '@/shared/ui/CategoryChip';
 import { CommentIcon, SaveIcon } from '@/shared/ui/icons';
 import Markdown from '@/shared/ui/Markdown';
+import { pageTitle } from '@/shared/lib/pageTitle';
 import { formatTimeAgo } from '@/utils/format';
 import { ACTION_UNAVAILABLE_HINT, PostTagLinks, commentsLabel } from '@/widgets/post-feed';
 import AnalyticsButton from './AnalyticsButton';
@@ -30,6 +31,9 @@ interface PostArticleProps {
  * by `Markdown`, which allows no raw HTML, no script and no remote images.
  */
 export default function PostArticle({ post, analytics }: PostArticleProps) {
+  useEffect(() => {
+    document.title = pageTitle(post.title);
+  }, [post.title]);
   const titleId = useId();
   const name = authorName(post.author);
   const badges = postBadges(post);

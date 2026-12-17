@@ -27,7 +27,10 @@ export default function LoginForm() {
       className="bg-surface rounded-xl p-8 flex flex-col gap-5 border border-line"
     >
       {serverError && (
-        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-sm px-4 py-3 rounded">
+        <div
+          role="alert"
+          className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-sm px-4 py-3 rounded"
+        >
           {serverError}
         </div>
       )}

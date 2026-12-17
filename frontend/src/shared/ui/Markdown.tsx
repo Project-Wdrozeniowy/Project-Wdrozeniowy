@@ -34,7 +34,8 @@ export function safeMarkdownUrl(url: string): string {
 }
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-blue-500';
-const LINK = `text-accent hover:underline break-all ${FOCUS}`;
+// Underlined: colour alone does not tell a link from the words around it.
+const LINK = `text-accent underline break-all ${FOCUS}`;
 
 /** What react-markdown gives a custom element: the attributes of the tag, and its parsing node. */
 interface StyledElementProps extends ExtraProps, HTMLAttributes<HTMLElement> {}
