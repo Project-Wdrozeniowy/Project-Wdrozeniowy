@@ -85,10 +85,29 @@ it.each([
 it('has no Home page: `/` is only the way to the forum', () => {
   const root = routes[0].children?.find((route) => route.children?.some((child) => child.index));
   const index = root?.children?.find((child) => child.index);
+  // The loader does the work, before anything is drawn.
   expect(index?.loader).toBeTypeOf('function');
-  expect(index?.Component).toBeUndefined();
   expect(index?.lazy).toBeUndefined();
+  // The route still has a leaf for the router to match, and it draws nothing: not a page.
+  expect(index?.Component).toBeTypeOf('function');
+  const Leaf = index!.Component!;
+  const { container } = render(<Leaf />);
+  expect(container).toBeEmptyDOMElement();
 });
+
+it.each(['/', '/?sort=top', '/?topic=Gaming&sort=top&page=2'])(
+  'does not warn that the route for %s has no element: its leaf exists although it redirects',
+  async (path) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const router = await open(path);
+    await waitFor(() => expect(router.state.navigation.state).toBe('idle'));
+    expect(router.state.location.pathname).toBe('/forum');
+    const missingLeaf = warn.mock.calls.filter(([message]) =>
+      /does not have an element or Component/.test(String(message))
+    );
+    expect(missingLeaf).toEqual([]);
+  }
+);
 
 it.each(['/login', '/register'])(
   'every link on %s leads to a page that exists (no dead ends)',

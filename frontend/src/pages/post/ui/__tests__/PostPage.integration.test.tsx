@@ -973,3 +973,125 @@ describe('arriving to read the analytics (PWDRZ-206)', () => {
     expect(mock.history.get.some((request) => request.url?.startsWith('/analytics'))).toBe(false);
   });
 });
+
+describe('withdrawing and restoring an own publication (PWDRZ-215)', () => {
+  /** A server that keeps the status: what a change returns is what the next read returns. */
+  let stored: PostDto['status'] = 'PUBLISHED';
+  function serveStateful(initial: PostDto['status'] = 'PUBLISHED') {
+    stored = initial;
+    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, status: stored }]);
+    mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
+    mock.onPost('/forum/posts/hello/openings').reply(204);
+    mock.onPatch('/forum/posts/hello').reply((config) => {
+      stored = JSON.parse(config.data).status;
+      return [200, { ...POST, status: stored }];
+    });
+  }
+  const other = { id: 2, username: 'bob', displayName: 'Bob', avatarUrl: null, role: 'USER' };
+
+  it('offers the owner Withdraw post beside Edit post, and nobody else', async () => {
+    serveStateful();
+    const view = renderPage(true);
+    const article = (await screen.findByRole('article')) as HTMLElement;
+    expect(within(article).getByRole('button', { name: 'Withdraw post' })).toBeVisible();
+    expect(within(article).getByRole('button', { name: 'Edit post' })).toBeVisible();
+    view.unmount();
+
+    // Another signed-in user: no control, no matter what the post says.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    signInUser(client, { ...other, status: 'ACTIVE' });
+    render(
+      <QueryClientProvider client={client}>
+        <PostPage />
+      </QueryClientProvider>
+    );
+    await screen.findByRole('article');
+    expect(screen.queryByRole('button', { name: /withdraw post|restore publication/i })).toBeNull();
+  });
+
+  it('offers a guest nothing to change', async () => {
+    serveStateful();
+    renderPage(false);
+    await screen.findByRole('article');
+    expect(screen.queryByRole('button', { name: /withdraw post|restore publication/i })).toBeNull();
+  });
+
+  it('offers nothing on a locked post, to its author', async () => {
+    serveStateful('LOCKED');
+    renderPage(true);
+    await screen.findByText('locked');
+    expect(screen.queryByRole('button', { name: /withdraw post|restore publication/i })).toBeNull();
+  });
+
+  it('withdraws after confirmation: the post says it is a draft, says what that means, and offers to restore', async () => {
+    serveStateful();
+    renderPage(true);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Withdraw post' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Withdraw' })
+    );
+
+    expect(await screen.findByRole('button', { name: 'Restore publication' })).toHaveFocus();
+    expect(screen.getByText('draft')).toBeVisible();
+    const notice = screen.getByRole('note', { name: 'This post is withdrawn' });
+    expect(notice).toHaveTextContent(/only you can see it/i);
+    expect(notice).toHaveTextContent(/comments and votes are closed/i);
+    expect(JSON.parse(mock.history.patch[0].data)).toEqual({ status: 'DRAFT' });
+    // The Share control already says a draft cannot be shared.
+    expect(screen.getByText('A draft cannot be shared until it is published.')).toBeVisible();
+  });
+
+  it('restores it: the notice and the draft badge go, and Withdraw post is back', async () => {
+    serveStateful('DRAFT');
+    renderPage(true);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('note', { name: 'This post is withdrawn' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Restore publication' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Publish again' })
+    );
+
+    expect(await screen.findByRole('button', { name: 'Withdraw post' })).toHaveFocus();
+    expect(screen.queryByRole('note', { name: 'This post is withdrawn' })).toBeNull();
+    expect(screen.queryByText('draft')).toBeNull();
+    expect(JSON.parse(mock.history.patch[0].data)).toEqual({ status: 'PUBLISHED' });
+  });
+
+  it('shows the withdrawn notice to the author only', async () => {
+    serveStateful('DRAFT');
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // An admin may read a draft (the API says so): the notice is for its author.
+    signInUser(client, { ...other, role: 'ADMIN', status: 'ACTIVE' });
+    render(
+      <QueryClientProvider client={client}>
+        <PostPage />
+      </QueryClientProvider>
+    );
+    await screen.findByText('draft');
+    expect(screen.queryByRole('note', { name: 'This post is withdrawn' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /withdraw post|restore publication/i })).toBeNull();
+  });
+
+  it('a visitor who holds the old page gets "not found" when the page next asks, not the old text, even within the minute the app keeps reads fresh', async () => {
+    serveStateful();
+    // The app's own setting: a read is fresh for 60 seconds, which a focus alone would respect.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <PostPage />
+      </QueryClientProvider>
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Hello thread' });
+    // The owner withdrew it meanwhile: to everyone else the post is now a 404.
+    mock.onGet('/forum/posts/hello').reply(404, { status: 404 });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Post not found' })).toBeVisible();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Hello thread' })).toBeNull();
+  });
+});

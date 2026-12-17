@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import PublicationVisibilityControl from '@/features/publication-visibility/PublicationVisibilityControl';
 import {
   FOCUS_CLASS,
   INSIGHTS_LINK_TEXT,
@@ -49,13 +50,17 @@ export default function PublicationDetails({
           </div>
         ))}
       </dl>
-      <Link
-        to={`${href}${POST_INSIGHTS_HASH}`}
-        aria-label={`${INSIGHTS_LINK_TEXT} of ${post.title}`}
-        className={cn('rounded text-sm font-semibold text-accent', FOCUS_CLASS)}
-      >
-        {INSIGHTS_LINK_TEXT}
-      </Link>
+      {/* The own list holds the author's posts, drafts included: withdrawing and restoring live here. */}
+      <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
+        <Link
+          to={`${href}${POST_INSIGHTS_HASH}`}
+          aria-label={`${INSIGHTS_LINK_TEXT} of ${post.title}`}
+          className={cn('rounded text-sm font-semibold text-accent', FOCUS_CLASS)}
+        >
+          {INSIGHTS_LINK_TEXT}
+        </Link>
+        <PublicationVisibilityControl slug={post.slug} status={post.status} />
+      </div>
     </div>
   );
 }
