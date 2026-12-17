@@ -6,6 +6,7 @@ import MainLayout from '@/app/layouts/MainLayout';
 import AuthGuard from './guards/AuthGuard';
 import RoleGuard from './guards/RoleGuard';
 import SessionLoader from './guards/SessionLoader';
+import RootIndex from './RootIndex';
 import RouteErrorBoundary from './RouteErrorBoundary';
 import type { RouteHandle } from './routeHandle';
 
@@ -38,6 +39,8 @@ export const routes: RouteObject[] = [
             // drawn. It replaces the entry: with a pushed one, Back
             // from the forum would land on `/` and be sent forward again.
             index: true,
+            // A leaf that draws nothing (see `RootIndex`); the loader does the redirect.
+            Component: RootIndex,
             loader: ({ request }) => replace(`/forum${new URL(request.url).search}`),
           },
           {
