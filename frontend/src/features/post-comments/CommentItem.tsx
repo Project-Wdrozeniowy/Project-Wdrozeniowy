@@ -13,6 +13,7 @@ import { CommentEditForm } from './CommentEditForm';
 import { CommentForm } from './CommentForm';
 import { commentAnchorId } from '@/shared/lib/commentAnchor';
 import { cn } from '@/shared/lib/cn';
+import Markdown from '@/shared/ui/Markdown';
 
 interface CommentItemProps {
   comment: Comment;
@@ -119,9 +120,9 @@ export function CommentItem({
               />
             ) : (
               <>
-                <p className="whitespace-pre-wrap break-words text-sm text-fg-soft">
-                  {comment.content}
-                </p>
+                <Markdown className="gap-2 text-sm text-fg-soft" keepTypedText>
+                  {comment.content ?? ''}
+                </Markdown>
                 <div className="mt-1 flex items-center gap-3">
                   {canReplyToComment(comment, user) && (
                     <button

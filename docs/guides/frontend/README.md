@@ -220,9 +220,10 @@ open the same page and the same persisted body. The author sees their own draft,
   renderer makes (`#user-content-…`, so text cannot point at other elements of the page). A web
   link opens in a new tab with `rel="noopener noreferrer nofollow ugc"`; a mail or footnote link
   stays in the tab. A `javascript:`, `data:`, relative or other fragment link is plain text.
-  **Images are not loaded** (that would tell a third-party host who reads the post), so an image is
-  a link named by its alt text ("Image: alt"), or plain text inside another link (no link in a
-  link). Headings start at h2, so the page keeps one h1 (HTML has no level below h6, so h5 and h6
+  **HTTPS images are shown** (PWDRZ-231), loaded by the browser from their host with no referrer;
+  the host still sees the reader's address. One that fails says "Image unavailable: alt" and offers
+  the address. Any other image is a link named by its alt text ("Image: alt"), or plain text inside
+  another link. Nothing is uploaded: the text holds only the address and the description. Headings start at h2, so the page keeps one h1 (HTML has no level below h6, so h5 and h6
   are both h6). A single line break stays a line break, as these posts were shown before Markdown.
   Code and tables scroll inside their own box, which is named ("Code", "Table") and focusable, so
   a long line never widens the page.
@@ -230,8 +231,15 @@ open the same page and the same persisted body. The author sees their own draft,
   come out inert; `post-detail.spec.ts` runs a hostile and rich post on the real stack (nothing
   executes, nothing reaches a tracker, no sideways scroll at 390 and 320 px), a member commenting,
   search to post, and the draft and missing states.
-- **Not covered:** comments are Markdown by contract but are still shown as plain text. The same
-  component can serve them later.
+- **Comments** (PWDRZ-231) use the same component. They were plain text before, so anything written
+  like HTML, and definition lines, are shown as typed (`keepTypedText`) instead of being dropped. Other Markdown signs in
+  old comments (`#`, `*`, `1.`) now format. "My comments" excerpts still show the source text.
+- **Toolbar** (PWDRZ-231): `shared/ui/MarkdownToolbar` above the post body and both comment boxes
+  (bold, italic, strikethrough, heading, list, link, image link). It changes the selected text of
+  the textarea as typing would. One Tab stop; arrows, Home and End move between the buttons.
+- **Preview** (PWDRZ-231): `shared/ui/MarkdownEditor` adds Write and Preview above each of these
+  boxes. The preview uses the same renderer (loaded on first use); the textarea stays mounted, and
+  sending the form returns to it.
 - **New dependencies:** `react-markdown` and `remark-gfm` (and their unified/remark packages), only
   in the lazy post-page chunk.
 
