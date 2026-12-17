@@ -60,11 +60,40 @@ test('the Forum page asks the server for New and Top, Hot is not available, and 
 
   // `/` is not a page of its own: it leads to the forum, replacing its own history entry, and an
   // old link with an order keeps it.
+  // React Router warns in the console when the matched leaf has nothing to draw; the root route
+  // redirects before anything is drawn, so it must still be a valid leaf and say nothing.
+  const routerWarnings: string[] = [];
+  page.on('console', (message) => {
+    if (/does not have an element or Component/.test(message.text())) {
+      routerWarnings.push(message.text());
+    }
+  });
   await page.goto('/');
   await expect(page).toHaveURL('/forum');
   expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(2);
+  expect(routerWarnings).toEqual([]);
   await page.goto('/?sort=top');
   await expect(page).toHaveURL('/forum?sort=top');
+  await expect(
+    page.getByRole('navigation', { name: 'Sort posts' }).getByRole('link', { name: 'Top' })
+  ).toHaveAttribute('aria-current', 'page');
+  expect(routerWarnings).toEqual([]);
+
+  // Back and Forward meet the address the redirect left, never `/` again: the root entry was
+  // replaced, so walking the history does not bounce through it.
+  await page.goto('about:blank');
+  await page.goto('/?sort=top&topic=Gaming');
+  await expect(page).toHaveURL('/forum?sort=top&topic=Gaming');
+  await page.goto('/dashboard');
+  await page.goBack();
+  await expect(page).toHaveURL('/forum?sort=top&topic=Gaming');
+  await page.goBack();
+  await expect(page).toHaveURL('about:blank');
+  await page.goForward();
+  await expect(page).toHaveURL('/forum?sort=top&topic=Gaming');
+  await page.goForward();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(routerWarnings).toEqual([]);
   await page.goto('/forum');
 
   // The forum opens on New: the bare address, the newest first, the tabs under the title.

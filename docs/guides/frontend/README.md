@@ -102,7 +102,9 @@ been removed from source. Components use the project's PascalCase filenames.
 
 The root `/` route composes RootLayout. Pathless AuthLayout/MainLayout routes
 select the frame without adding URL segments. The index route `/` has no page: its loader redirects to `/forum`, the main page,
-keeping the query. `forum/:slug` is a dynamic segment. Pathless AuthGuard and ADMIN RoleGuard
+keeping the query and replacing the history entry (`RootIndex`, a leaf that draws nothing, only gives
+React Router the leaf it matches first: without it the router warns in the console that the matched
+leaf "does not have an element or Component", although the redirect happens before it is rendered). `forum/:slug` is a dynamic segment. Pathless AuthGuard and ADMIN RoleGuard
 routes use Outlet directly, replacing two redundant wrapper-only layouts.
 All ten existing URLs and their redirect/initialization semantics are retained.
 
