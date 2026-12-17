@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { DATA_PAGE_PATH, DATA_PAGE_TITLE } from '@/shared/constants/dataPage.const';
+import ProfileCompareLink from './ProfileCompareLink';
 import ProfileHeaderCard from '@/shared/ui/ProfileHeaderCard';
 import type { MyProfileDto as MyProfile } from '@/shared/api/generated/models/myProfileDto.dto';
 
@@ -16,6 +17,8 @@ export default function ProfileCard({ profile, votes }: ProfileCardProps) {
     <ProfileHeaderCard profile={profile}>
       {votes}
 
+      {/* Owner-only: this card is the own profile; the public author page has no such action. */}
+      <ProfileCompareLink />
       <Link
         to="/settings/profile"
         className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
