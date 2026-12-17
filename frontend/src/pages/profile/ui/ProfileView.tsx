@@ -1,6 +1,7 @@
 import { useMyProfile } from '@/shared/api/profile/currentUser';
 import { getLoadPhase } from '@/shared/lib/loadPhase';
 import ProfileCard from './ProfileCard';
+import ProfileCompareLink from './ProfileCompareLink';
 import ProfileLoadError from '@/shared/ui/ProfileLoadError';
 import ProfileVotes from './ProfileVotes';
 import ProfileSkeleton from './ProfileSkeleton';
@@ -21,7 +22,12 @@ export default function ProfileView({ showVotes = true }: ProfileViewProps) {
 
   // A failed refresh keeps the profile on screen, so only "never loaded" is a full error.
   if (phase === 'failed' || phase === 'retrying') {
-    return <ProfileLoadError onRetry={() => refetch()} retrying={phase === 'retrying'} />;
+    return (
+      <>
+        <ProfileLoadError onRetry={() => refetch()} retrying={phase === 'retrying'} />
+        <ProfileCompareLink />
+      </>
+    );
   }
   if (phase === 'loading' || !data) {
     return <ProfileSkeleton />;

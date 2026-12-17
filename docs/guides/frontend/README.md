@@ -243,6 +243,16 @@ open the same page and the same persisted body. The author sees their own draft,
 - **New dependencies:** `react-markdown` and `remark-gfm` (and their unified/remark packages), only
   in the lazy post-page chunk.
 
+## Own profile: comparison entry (PWDRZ-233)
+
+"Compare my posts" (`/profile/publications`) is the first action of the own profile card, in every
+section (Posts, Comments, Activity, Subscriptions), as a primary button (full width on a phone). It
+is owner-only by place: the card exists only on `/profile` (a guest is sent to sign in), and the public
+author page has no such action. It needs no profile data, so it is also offered under the error
+card while the profile fails to load. The earlier small entry below the tabs on Posts is gone. The tabs,
+including Activity, are unchanged. The layout is the assignee's own, as no frame for it was supplied;
+the reviewer confirms it against the agreed Figma variant.
+
 ## Imports and public entries
 
 Production dependencies flow `app → pages → widgets → features → shared`;
