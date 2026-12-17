@@ -435,6 +435,56 @@ The adjacent comment header wraps author/date on narrow screens and breaks
 long unbroken names without truncation. The real-stack regression includes a
 100-character display name in root and nested comments at 320px.
 
+## Withdrawing and restoring an own publication (PWDRZ-215, QA-02)
+
+The author can take a published post out of public view and put it back, from the post page and from
+the own list of publications. It uses only what the backend allows (`PATCH /forum/posts/{slug}` with
+`{status}`, `PostService.update`): PUBLISHED -> DRAFT (withdraw) and DRAFT -> PUBLISHED (restore).
+LOCKED is the moderators' (a locked post refuses its author everything) and DELETED is gone, so those
+offer nothing, and **deleting** is another operation (content-deletion policy) that is not offered.
+There is no Figma frame for any of this (the frames only have the Draft/Published/Locked labels in
+Compare my posts): it is built from the existing components and tokens, and the reviewer confirms it.
+
+- **Where.** `features/publication-visibility`: `PublicationVisibilityControl` (the button and the
+  question; `visibilityAction(status)` decides what is offered), `OwnPostVisibility` (the post page's
+  version, shown to the post's own author only, beside "Edit post") and `WithdrawnNotice` (to the
+  author of a draft: "This post is withdrawn ..."). `PublicationDetails` in Compare my posts holds the
+  same control in a row's details: that list has the author's drafts, and a withdrawn post is not in
+  the profile's Posts tab (which lists public posts only), so this is where it is restored.
+- **The question comes first**, for both directions: an inline `alertdialog` that says what the change
+  does, from the verified behaviour. Withdraw: only you can see it, everyone else gets "not found";
+  it leaves the feed, search, tags and recommendations; public statistics and the public profile
+  summary stop counting it and its comments; its comments, votes and openings are kept and your own
+  analytics still show them; comments and votes are closed meanwhile; restore any time. Restore:
+  readable again at the same link with its comments and votes, back in the lists, counted again by its
+  original date. "Keep ..." has the focus, Escape keeps the post and returns focus to the button.
+  Nothing is sent before the confirmation.
+- **Outcome.** Server-confirmed (`useSetPublicationStatus`): nothing changes until the server says so.
+  One request however often the button is activated (`aria-disabled`, focus kept), and the question
+  cannot be closed while it runs, so a failure is said where the user is looking. Success: a toast
+  ("Post withdrawn. Only you can see it now." / "Post published again. Everyone can read it."), the
+  button now offers the opposite change and has the focus. It is announced even if the user left the
+  page meanwhile (the post really changed), and never to another account if the session changed.
+  Failure: fixed words in the question (a refusal, a post that is gone, or "Nothing was changed. Please
+  try again."), focus on the message, Try again from the same place; a 403/404 also reads the post
+  again. The server's text is never shown.
+- **Caches** (`publicationCache.const.ts`): the post on screen takes the server's status (its newer
+  engagement is kept), the own list shows the new status, and every query that depends on what is
+  public is marked out of date and read again where it is shown: all post lists and the feed, the
+  author lists, search, tags, categories, recommendations, all public and own analytics, the public
+  profile summary, the public profile and the signed-in user's own counts, and the subscriptions. An
+  answer for a session that ended or was replaced is dropped without touching the next account's reads.
+- **Another viewer with the old URL.** A fresh visit is a 404 (the API's rule), shown as "Post not
+  found". A page that was left open asks again when the tab comes back (`usePost` refetches on focus
+  even within the minute reads are kept fresh) and then shows "Post not found" instead of the old text.
+- **Checks.** Component tests through the real ApiClient (`PublicationVisibilityControl`, the post
+  page, the list), the cache hook and the rules; and `e2e/tests/publication-visibility.spec.ts` on the
+  real stack: owner A, a separate member B and a guest compared with the API before the withdrawal,
+  while withdrawn (404 for B and the guest, the feed, tags, public totals -1 post and -2 comments, the
+  public summary 0 and 0, B's open page "not found", the owner keeps access and the list says Draft)
+  and after the restoration from the list (everything back); a refused change; and 1280/390/320 px in
+  both themes with the text at 4.5:1 or more and a visible focus ring.
+
 ## Settings page (PWDRZ-108)
 
 `/settings` is its own screen, separate from `/profile` (which only shows the profile). It uses the

@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { EditPostButton } from '@/features/edit-post/EditPostButton';
+import OwnPostVisibility from '@/features/publication-visibility/OwnPostVisibility';
+import WithdrawnNotice from '@/features/publication-visibility/WithdrawnNotice';
 import { fullDate, postBadges } from '@/pages/post/lib/postView';
 import ShareButton from '@/features/post-interactions/ShareButton';
 import SubscribeButton from '@/features/post-subscription/SubscribeButton';
@@ -70,6 +72,8 @@ export default function PostArticle({ post, analytics }: PostArticleProps) {
           ))}
         </div>
 
+        <WithdrawnNotice post={post} />
+
         <h1 id={titleId} className="text-fg font-bold text-2xl leading-snug break-words">
           {post.title}
         </h1>
@@ -99,6 +103,7 @@ export default function PostArticle({ post, analytics }: PostArticleProps) {
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
           <SubscribeButton slug={post.slug} subscribed={post.subscribed} />
           <EditPostButton post={post} />
+          <OwnPostVisibility post={post} />
           {analytics && <AnalyticsButton {...analytics} />}
         </div>
       </div>
