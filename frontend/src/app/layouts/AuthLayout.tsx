@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import SiteCredit from '@/shared/ui/SiteCredit';
 import { StorageSettingsButton } from '@/widgets/consent-banner';
 export default function AuthLayout() {
   return (
@@ -6,7 +7,8 @@ export default function AuthLayout() {
       <main className="flex w-full justify-center">
         <Outlet />
       </main>
-      <footer className="mt-8">
+      <footer className="mt-8 flex flex-col items-center gap-2 text-center">
+        <SiteCredit />
         <StorageSettingsButton />
       </footer>
     </div>
