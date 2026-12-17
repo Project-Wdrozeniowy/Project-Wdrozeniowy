@@ -26,7 +26,7 @@ export default function ActivityLegend({
 }: ActivityLegendProps) {
   return (
     <p aria-hidden="true" className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
-      <span className="inline-flex items-center gap-1.5" style={{ color }}>
+      <span className="inline-flex items-center gap-1.5 text-fg-soft">
         <span className="inline-block size-3 rounded-sm" style={{ backgroundColor: color }} />
         {metric.name.toLowerCase()}
       </span>

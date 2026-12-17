@@ -21,7 +21,7 @@ export default function FieldLabel({ htmlFor, label, required, counter }: FieldL
       <label htmlFor={htmlFor} className="text-sm font-semibold text-fg">
         {label}
         {required && (
-          <span aria-hidden="true" className="ml-0.5 text-red-500">
+          <span aria-hidden="true" className="ml-0.5 text-danger">
             *
           </span>
         )}
@@ -29,7 +29,7 @@ export default function FieldLabel({ htmlFor, label, required, counter }: FieldL
       {counter && (
         <span
           aria-hidden="true"
-          className={cn('text-xs text-fg-subtle', counter.used > counter.max && 'text-red-500')}
+          className={cn('text-xs text-fg-subtle', counter.used > counter.max && 'text-danger')}
         >
           {counter.used}/{counter.max}
         </span>

@@ -194,7 +194,8 @@ test('a guest and another user see no summary, then only the permitted one, then
   );
   await expect(card(page).getByText(NOT_AVAILABLE)).toBeVisible();
   await expect(card(page).locator('dl')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(String(month.commentCount) + 'Comments');
+  // Not the whole page: the sidebar's totals ("Posts 23", "Comments") can spell the same text.
+  await expect(page.getByRole('main')).not.toContainText(String(month.commentCount) + 'Comments');
   await other.reload();
   await expect(card(other).getByText(NOT_AVAILABLE)).toBeVisible();
   await expect(card(other).locator('dl')).toHaveCount(0);

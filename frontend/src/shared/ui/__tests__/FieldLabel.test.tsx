@@ -34,8 +34,8 @@ describe('FieldLabel', () => {
     const { rerender } = render(
       <FieldLabel htmlFor="title" label="Title" counter={{ used: 120, max: 120 }} />
     );
-    expect(screen.getByText('120/120')).not.toHaveClass('text-red-500');
+    expect(screen.getByText('120/120')).not.toHaveClass('text-danger');
     rerender(<FieldLabel htmlFor="title" label="Title" counter={{ used: 121, max: 120 }} />);
-    expect(screen.getByText('121/120')).toHaveClass('text-red-500');
+    expect(screen.getByText('121/120')).toHaveClass('text-danger');
   });
 });

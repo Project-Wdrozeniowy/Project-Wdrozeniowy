@@ -25,7 +25,8 @@ export default function CategoryDistributionChart({
           <Link
             key={row.key}
             to={destinations[row.key].href}
-            aria-label={destinations[row.key].label}
+            // Voice control finds a link by its visible words, so the name starts with them.
+            aria-label={`${row.label} ${row.posts.toLocaleString('en-US')}: ${destinations[row.key].label}`}
             className="block min-w-0 rounded-md hover:underline focus-visible:outline-2 focus-visible:outline-blue-500"
           >
             <div className="flex items-start justify-between gap-3 text-sm mb-1.5">

@@ -22,10 +22,12 @@ export const routes: RouteObject[] = [
         children: [
           {
             path: 'login',
+            handle: { title: 'Sign in' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/login')).LoginPage }),
           },
           {
             path: 'register',
+            handle: { title: 'Sign up' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/register')).RegisterPage }),
           },
         ],
@@ -45,33 +47,37 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'forum',
+            handle: { title: 'Forum' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/forum')).ForumPage }),
           },
           {
             path: 'forum/:slug',
+            handle: { title: 'Post' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/post')).PostPage }),
           },
           {
             // Public: an author's profile and published posts need no session. Own editing stays
             // on `/profile` and in the settings.
             path: 'users/:username',
+            handle: { title: 'Author' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/author')).AuthorPage }),
           },
           {
             path: 'search',
+            handle: { title: 'Search' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/search')).SearchPage }),
           },
           {
             // Public: the general description is for everyone; own values appear with a session.
             path: 'privacy',
-            handle: { wide: true } satisfies RouteHandle,
+            handle: { wide: true, title: 'My data and privacy' } satisfies RouteHandle,
             lazy: async () => ({ Component: (await import('@/pages/privacy')).PrivacyPage }),
           },
           {
             // Public: the figures come from the public analytics endpoints; only the user's own
             // totals need a session, and the page shows them only when there is one.
             path: 'dashboard',
-            handle: { sidebar: 'page' } satisfies RouteHandle,
+            handle: { sidebar: 'page', title: 'Analytics' } satisfies RouteHandle,
             lazy: async () => ({
               Component: (await import('@/pages/dashboard')).DashboardPage,
             }),
@@ -85,22 +91,26 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: 'profile',
+                handle: { title: 'Profile' } satisfies RouteHandle,
                 lazy: async () => ({ Component: (await import('@/pages/profile')).ProfilePage }),
               },
               {
                 path: 'profile/publications',
+                handle: { title: 'My posts' } satisfies RouteHandle,
                 lazy: async () => ({
                   Component: (await import('@/pages/publications')).PublicationsPage,
                 }),
               },
               {
                 path: 'subscriptions',
+                handle: { title: 'Subscriptions' } satisfies RouteHandle,
                 lazy: async () => ({
                   Component: (await import('@/pages/subscriptions')).SubscriptionsPage,
                 }),
               },
               {
                 path: 'notifications',
+                handle: { title: 'Notifications' } satisfies RouteHandle,
                 lazy: async () => ({
                   Component: (await import('@/pages/notifications')).NotificationsPage,
                 }),
@@ -109,7 +119,7 @@ export const routes: RouteObject[] = [
                 // `/settings` has no section: the page sends it to the default one.
                 path: 'settings/:section?',
                 // As in the design, the settings use the whole width and have no sidebar.
-                handle: { wide: true } satisfies RouteHandle,
+                handle: { wide: true, title: 'Settings' } satisfies RouteHandle,
                 lazy: async () => ({ Component: (await import('@/pages/settings')).SettingsPage }),
               },
               {
@@ -121,6 +131,7 @@ export const routes: RouteObject[] = [
                 children: [
                   {
                     path: 'admin',
+                    handle: { title: 'Admin' } satisfies RouteHandle,
                     lazy: async () => ({ Component: (await import('@/pages/admin')).AdminPage }),
                   },
                 ],

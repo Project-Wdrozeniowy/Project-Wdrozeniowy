@@ -63,9 +63,9 @@
   --danger: #dc2626;
   --warning: #b45309;
   --success: #059669;
-  /* Category text must stay readable on white: the 700 shades; the dark theme uses the 400 ones. */
+  /* Category text must stay readable on white: the 700 shades (800 for green); the dark theme uses the 300 ones. */
   --cat-ai: var(--color-blue-700);
-  --cat-gaming: var(--color-green-700);
+  --cat-gaming: var(--color-green-800);
   --cat-politics: var(--color-red-700);
   --cat-science: var(--color-violet-700);
   --cat-business: var(--color-amber-700);
@@ -91,12 +91,12 @@
   --danger: #f87171;
   --warning: #fcd34d;
   --success: #34d399;
-  --cat-ai: var(--color-blue-400);
-  --cat-gaming: var(--color-green-400);
-  --cat-politics: var(--color-red-400);
-  --cat-science: var(--color-violet-400);
-  --cat-business: var(--color-amber-400);
-  --cat-education: var(--color-teal-400);
+  --cat-ai: var(--color-blue-300);
+  --cat-gaming: var(--color-green-300);
+  --cat-politics: var(--color-red-300);
+  --cat-science: var(--color-violet-300);
+  --cat-business: var(--color-amber-300);
+  --cat-education: var(--color-teal-300);
   --cat-news: var(--color-gray-400);
 }
 
@@ -121,7 +121,8 @@ body {
   color: var(--fg-subtle);
 }
 
-.input:focus {
+.input:focus,
+.input:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 0px;
 }

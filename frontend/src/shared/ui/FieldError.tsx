@@ -16,7 +16,7 @@ export default function FieldError({ id, children }: FieldErrorProps) {
   if (!children) return null;
 
   return (
-    <p id={id} role="alert" className="text-xs text-red-500">
+    <p id={id} role="alert" className="text-xs text-danger">
       {children}
     </p>
   );

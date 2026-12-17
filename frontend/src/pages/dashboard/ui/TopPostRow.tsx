@@ -52,7 +52,7 @@ export default function TopPostRow({ rank, post }: TopPostRowProps) {
           </Link>
           {post.category && <CategoryChip name={post.category.name} slug={post.category.slug} />}
         </div>
-        <p className="text-fg-subtle text-xs flex items-center gap-3 flex-wrap">
+        <p className="text-fg-muted text-xs flex items-center gap-3 flex-wrap">
           <span className="sr-only">Totals over all time: </span>
           <Total icon={<EyeIcon />} count={post.viewCount} label="views" />
           <Total icon={<ChevronUpVoteIcon />} count={post.voteScore} label="vote score" />

@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
+import { routeTitle } from '@/app/router/routeHandle';
+import { pageTitle } from '@/shared/lib/pageTitle';
 import AuthProvider from '@/app/providers/AuthProvider';
 import NotificationProvider from '@/app/providers/NotificationProvider';
 import QueryProvider from '@/app/providers/QueryProvider';
@@ -10,6 +12,11 @@ import StorageConsentProvider from '@/app/providers/StorageConsentProvider';
 export default function RootLayout() {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
+  const title = routeTitle(useMatches());
+  // A layout effect runs before the page's own effects, so a page can name itself more exactly.
+  useLayoutEffect(() => {
+    document.title = pageTitle(title);
+  }, [pathname, title]);
   useEffect(() => {
     // Route changes move keyboard/screen-reader focus to the new content.
     // Query-only changes retain filter/pagination focus, as in the original UI.
