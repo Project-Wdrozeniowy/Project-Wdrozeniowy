@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/cn';
 import { MAIN_CONTENT_ID } from '@/shared/constants/landmarks.const';
 import SkipLink from '@/shared/ui/SkipLink';
 import DataPageLink from '@/shared/ui/DataPageLink';
+import SiteCredit from '@/shared/ui/SiteCredit';
 import Header from '@/widgets/header/Header';
 import MobileTabBar from '@/widgets/header/ui/MobileTabBar';
 import { StorageSettingsButton } from '@/widgets/consent-banner';
@@ -47,9 +48,12 @@ export default function MainLayout() {
       <MobileTabBar />
 
       <footer className="border-t border-line">
-        <div className="w-full max-w-282.5 mx-auto px-4 lg:px-6 py-4 flex flex-wrap justify-end gap-x-4 gap-y-2">
-          <DataPageLink />
-          <StorageSettingsButton />
+        <div className="w-full max-w-282.5 mx-auto px-4 lg:px-6 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <SiteCredit />
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <DataPageLink />
+            <StorageSettingsButton />
+          </div>
         </div>
       </footer>
     </div>
