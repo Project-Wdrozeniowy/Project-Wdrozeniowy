@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import Markdown, { safeMarkdownUrl } from '@/shared/ui/Markdown';
 
 /**
@@ -162,11 +162,10 @@ describe('links', () => {
     const view = html('A claim[^1].\n\n[^1]: The note.');
 
     const reference = view.querySelector('a[data-footnote-ref]');
-    expect(reference).toHaveAttribute('href', '#user-content-fn-1');
+    expect(reference?.getAttribute('href')).toMatch(/^#user-content-\w+-fn-1$/);
     expect(reference).not.toHaveAttribute('target');
-    expect(view.querySelector('a[data-footnote-backref]')).toHaveAttribute(
-      'href',
-      '#user-content-fnref-1'
+    expect(view.querySelector('a[data-footnote-backref]')?.getAttribute('href')).toMatch(
+      /^#user-content-\w+-fnref-1$/
     );
     expect(view).toHaveTextContent('The note.');
   });
@@ -270,26 +269,84 @@ describe('images', () => {
 
     expect(view.querySelectorAll('a a')).toHaveLength(0);
     expect(view.querySelectorAll('a')).toHaveLength(1);
-    expect(view.querySelector('img')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Image: build status' });
+    const link = screen.getByRole('link', { name: 'build status' });
     expect(link).toHaveAttribute('href', 'https://site.example/ci');
   });
 
-  it('does not load a remote image (that would tell its host who reads the post): it is a link', () => {
-    const view = html('![a cat](https://tracker.example/pixel.png)');
+  it('shows an HTTPS image with its description, without sending a referrer', () => {
+    html('![a cat](https://img.example/cat.png)');
 
-    expect(view.querySelector('img')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Image: a cat' });
-    expect(link).toHaveAttribute('href', 'https://tracker.example/pixel.png');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow ugc');
+    const image = screen.getByRole('img', { name: 'a cat' });
+    expect(image).toHaveAttribute('src', 'https://img.example/cat.png');
+    expect(image).toHaveAttribute('referrerpolicy', 'no-referrer');
   });
 
-  it('names an image without alt text, and does not follow an unsafe image address', () => {
-    html('![](https://a.example/p.png)');
-    expect(screen.getByRole('link', { name: 'Image' })).toBeInTheDocument();
+  it('says that an image is unavailable, keeping its description and address', () => {
+    const view = html('![a cat](https://img.example/gone.png)');
+    fireEvent.error(screen.getByRole('img'));
 
+    expect(view.querySelector('img')).toBeNull();
+    expect(view).toHaveTextContent('Image unavailable: a cat');
+    expect(screen.getByRole('link', { name: 'Open image address' })).toHaveAttribute(
+      'href',
+      'https://img.example/gone.png'
+    );
+  });
+
+  it('does not load an image over plain HTTP: it stays a link', () => {
+    const view = html('![](http://a.example/p.png)');
+
+    expect(view.querySelector('img')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Image' })).toBeInTheDocument();
+  });
+
+  it('does not follow an unsafe image address', () => {
     const view = html('![x](javascript:window.__xss=1)');
+
     expect(view.querySelector('img')).toBeNull();
     expect(view.innerHTML).not.toMatch(/javascript:/i);
+  });
+});
+
+describe('text written before Markdown', () => {
+  it('keeps what looks like HTML as typed, without creating elements', () => {
+    const text = 'List<String> names\n\n<img src=x onerror=alert(1)>';
+    const { container } = render(<Markdown keepTypedText>{text}</Markdown>);
+
+    expect(container).toHaveTextContent('List<String> names');
+    expect(container).toHaveTextContent('<img src=x onerror=alert(1)>');
+    expect(container.querySelector('img, string')).toBeNull();
+  });
+});
+
+describe('comment text and several texts on one page', () => {
+  it.each(['[Update]: solved', '[^1]: nobody refers to this'])(
+    'does not hide the typed line %s',
+    (text) => {
+      const { container } = render(<Markdown keepTypedText>{text}</Markdown>);
+
+      expect(container).toHaveTextContent(text);
+    }
+  );
+
+  it('names a linked image that has no description', () => {
+    html('[![](https://img.example/a.png)](https://site.example)');
+
+    expect(screen.getByRole('link', { name: 'Image' })).toBeInTheDocument();
+  });
+
+  it('gives each text its own footnote label', () => {
+    const { container } = render(
+      <>
+        <Markdown>{'A[^1]\n\n[^1]: one'}</Markdown>
+        <Markdown>{'B[^1]\n\n[^1]: two'}</Markdown>
+      </>
+    );
+
+    const ids = [...container.querySelectorAll('[id]')].map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const reference of container.querySelectorAll('[aria-describedby]')) {
+      expect(ids).toContain(reference.getAttribute('aria-describedby'));
+    }
   });
 });

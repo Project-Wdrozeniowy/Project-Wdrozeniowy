@@ -519,7 +519,7 @@ describe('showing the post', () => {
     expect(within(article).getByRole('heading', { level: 2, name: 'Big heading' })).toBeVisible();
   });
 
-  it('shows a hostile body as inert text: no script, no handler, no image, no javascript link', async () => {
+  it('shows a hostile body as inert text: no script, no handler, no javascript link', async () => {
     servePost({
       content: [
         '<img src=x onerror=alert(1)> <b>bold</b>',
@@ -532,11 +532,14 @@ describe('showing the post', () => {
 
     await screen.findByRole('article');
     expect(container.querySelector('script')).toBeNull();
-    expect(container.querySelector('article img')).toBeNull();
+    // Only the Markdown HTTPS image is an element; the raw HTML one is dropped.
+    expect(container.querySelectorAll('article img')).toHaveLength(1);
     expect(container.querySelector('article b')).toBeNull();
     expect(container.innerHTML).not.toMatch(/onerror|javascript:/i);
-    // The image is offered as a link, not loaded.
-    expect(screen.getByRole('link', { name: 'Image: pixel' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'pixel' })).toHaveAttribute(
+      'referrerpolicy',
+      'no-referrer'
+    );
   });
 
   it('shows a category that is not a known topic as plain text, and a post without one', async () => {

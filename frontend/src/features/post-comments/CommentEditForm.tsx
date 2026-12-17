@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { COMMENT_MAX_LENGTH } from '@/features/post-comments/comment.const';
 import { cn } from '@/shared/lib/cn';
+import MarkdownEditor from '@/shared/ui/MarkdownEditor';
 
 interface CommentEditFormProps {
   /** The text of the comment when the editor opened. */
@@ -65,17 +66,24 @@ export function CommentEditForm({
       <label htmlFor={textareaId} className="sr-only">
         {label}
       </label>
-      <textarea
-        ref={textarea}
-        id={textareaId}
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        rows={3}
-        maxLength={COMMENT_MAX_LENGTH}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        className="w-full resize-none rounded-lg bg-raised px-3 py-2 text-sm text-fg focus:outline-2 focus:outline-blue-500"
-      />
+      <MarkdownEditor
+        textareaId={textareaId}
+        disabled={saving}
+        keepTypedText
+        previewClassName="gap-2 text-sm text-fg-soft"
+      >
+        <textarea
+          ref={textarea}
+          id={textareaId}
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+          rows={3}
+          maxLength={COMMENT_MAX_LENGTH}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className="w-full resize-none rounded-lg bg-raised px-3 py-2 text-sm text-fg focus:outline-2 focus:outline-blue-500"
+        />
+      </MarkdownEditor>
       {error && (
         <p id={errorId} role="alert" className="text-xs text-danger">
           {error}

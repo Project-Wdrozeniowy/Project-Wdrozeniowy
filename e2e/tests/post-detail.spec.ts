@@ -1,7 +1,8 @@
 import { test, expect, apiSignIn, signIn } from '../support/fixtures.js';
 
 // PWDRZ-164: the readable post page on the real stack. The posts are made through the API; the rest
-// is the real browser against the real backend. Hostile text must run nothing and load nothing.
+// is the real browser against the real backend. Hostile text must run nothing; only its HTTPS
+// Markdown image is loaded, without a referrer.
 
 const TRACKER = 'tracker.example';
 const WIDE = 'x'.repeat(400);
@@ -32,7 +33,8 @@ test('a Markdown post is shown formatted, hostile text does nothing, and a phone
   expect(created.status()).toBe(201);
   const { slug } = await created.json();
 
-  // Anything that runs, pops up or reaches the tracker is a failure.
+  // Anything that runs or pops up is a failure, and so is any call to the tracker but the image.
+  await page.route(`https://${TRACKER}/**`, (route) => route.abort());
   const dialogs: string[] = [];
   const tracked: string[] = [];
   page.on('dialog', (dialog) => {
@@ -40,7 +42,9 @@ test('a Markdown post is shown formatted, hostile text does nothing, and a phone
     void dialog.dismiss();
   });
   page.on('request', (call) => {
-    if (new URL(call.url()).hostname === TRACKER) tracked.push(call.url());
+    const url = new URL(call.url());
+    if (url.hostname !== TRACKER) return;
+    if (url.pathname !== '/pixel.png' || call.headers().referer) tracked.push(call.url());
   });
 
   // A guest reads it.
@@ -57,11 +61,12 @@ test('a Markdown post is shown formatted, hostile text does nothing, and a phone
   await expect(safe).toHaveAttribute('rel', 'noopener noreferrer nofollow ugc');
   await expect(safe).toHaveAttribute('target', '_blank');
 
-  // Inert: no script, frame or image in the post, the javascript link is text, the image is a link.
+  // Inert: no script or frame in the post, the javascript link is text. The image's host does not
+  // answer, so it says it is unavailable.
   await expect(article.locator('script, iframe, img, [onerror], [onclick]')).toHaveCount(0);
   await expect(article.getByRole('link', { name: 'click me' })).toHaveCount(0);
   await expect(article.getByText('click me')).toBeVisible();
-  await expect(article.getByRole('link', { name: 'Image: pixel' })).toBeVisible();
+  await expect(article.getByText('Image unavailable: pixel')).toBeVisible();
   expect(
     await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)
   ).toBeUndefined();
