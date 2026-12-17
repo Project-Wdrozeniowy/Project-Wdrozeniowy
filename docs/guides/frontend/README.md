@@ -292,6 +292,14 @@ named "Orbita", and no horizontal scroll). Decisions:
   activity shows the platform's posts and comments of the last 7 days with an icon each; Trending
   Topics shows the categories with the most posts (no per-topic trend arrows: there is no trend per
   topic).
+- **Guest card (PWDRZ-236).** A guest sees "Join the community" with Sign in and Sign up and one
+  sentence, `GUEST_CARD_TEXT` (`sidebar.const.ts`): sign in to publish posts, comment, vote and subscribe
+  to discussions. It names only what a member can do today (each leads a guest to sign in). It no
+  longer promises saving posts (the member's Save is disabled, "Not available yet") or a personalized
+  feed (the sign-up page says there is none); add an action to the sentence only when it works. There
+  is no Figma frame for the guest card (the frames only have the member's), so the wording is an
+  approved deviation. The sidebar is shown from 1024px; below that, Sign in and Sign up are in the
+  header and its account menu.
 
 PWDRZ-55 re-checked the shell on every route, not only three. `e2e/tests/shell-routes.spec.ts`
 visits each public route as a guest and each member route as a member with a 100-character name, at

@@ -1,12 +1,11 @@
 import { Link } from 'react-router';
+import { GUEST_CARD_TEXT, GUEST_CARD_TITLE } from './sidebar.const';
 
 export default function GuestCard() {
   return (
     <div className="bg-surface rounded-xl p-4 flex flex-col gap-3 border border-line">
-      <p className="text-fg font-semibold text-sm">Join the community</p>
-      <p className="text-fg-subtle text-xs">
-        Sign in to save posts, vote, and personalize your feed.
-      </p>
+      <p className="text-fg font-semibold text-sm">{GUEST_CARD_TITLE}</p>
+      <p className="text-fg-subtle text-xs">{GUEST_CARD_TEXT}</p>
       <div className="flex gap-2">
         <Link
           to="/login"
