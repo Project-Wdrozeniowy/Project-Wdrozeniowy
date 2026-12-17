@@ -1,12 +1,17 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useId } from 'react';
 import type { ComponentPropsWithoutRef, ElementType, HTMLAttributes } from 'react';
 import ReactMarkdown from 'react-markdown';
 import type { Components, ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { cn } from '@/shared/lib/cn';
+import { rehypeScopeFootnoteLabel } from '@/shared/lib/rehypeScopeFootnoteLabel';
+import { remarkKeepTypedText } from '@/shared/lib/remarkKeepTypedText';
+import MarkdownImage from '@/shared/ui/MarkdownImage';
 import {
   MARKDOWN_CODE_LABEL,
   MARKDOWN_FOOTNOTE_ANCHOR,
   MARKDOWN_IMAGE_LABEL,
+  MARKDOWN_IMAGE_PROTOCOL,
   MARKDOWN_LINK_PROTOCOLS,
   MARKDOWN_LINK_REL,
   MARKDOWN_TABLE_LABEL,
@@ -42,7 +47,7 @@ function styled(Tag: ElementType, className: string) {
   };
 }
 
-type MarkdownImageProps = ComponentPropsWithoutRef<'img'> & ExtraProps;
+type ImageElementProps = ComponentPropsWithoutRef<'img'> & ExtraProps;
 
 /** True inside a link, where an image must not become a second, nested link. */
 const InsideLink = createContext(false);
@@ -54,8 +59,8 @@ const isWeb = (href: string) => /^https?:/i.test(href);
  * - no raw HTML (`skipHtml`), and the renderer builds React elements, never an HTML string;
  * - links: only http(s) and mailto, and the footnote anchors. A web link opens in a new tab without
  *   opener or referrer; a mail link and a footnote link stay in this tab;
- * - images are not loaded (that would tell a third-party host who reads the post): an image is a
- *   link to its address, named by its alt text, or plain text inside another link;
+ * - an HTTPS image is shown, loaded from its host without a referrer (the host still sees the
+ *   reader's address); any other image is a link named by its alt text, or plain text inside a link;
  * - headings start at h2, so the page keeps its one h1 (the title). HTML has no level below h6, so
  *   the author's h5 and h6 are both h6;
  * - a single line break stays a line break (`whitespace-pre-line`), as in the plain text these posts
@@ -79,9 +84,14 @@ const COMPONENTS: Components = {
       </a>
     );
   },
-  img: function MarkdownImage({ node, src, alt }: MarkdownImageProps) {
+  img: function ImageElement({ node, src, alt }: ImageElementProps) {
     void node;
     const insideLink = useContext(InsideLink);
+    if (typeof src === 'string' && MARKDOWN_IMAGE_PROTOCOL.test(src)) {
+      // Inside a link the image is what names the link, so it needs a name of its own.
+      const name = alt?.trim() || (insideLink ? MARKDOWN_IMAGE_LABEL : '');
+      return <MarkdownImage key={src} src={src} alt={name} insideLink={insideLink} />;
+    }
     const text = alt?.trim() ? `${MARKDOWN_IMAGE_LABEL}: ${alt.trim()}` : MARKDOWN_IMAGE_LABEL;
     if (insideLink || typeof src !== 'string' || !src) return <span>{text}</span>;
     return (
@@ -151,14 +161,27 @@ const COMPONENTS: Components = {
 interface MarkdownProps {
   /** Untrusted text written in Markdown. */
   children: string;
+  /** Overrides the size and colour of the text. */
+  className?: string;
+  /** Show as typed what Markdown would drop: HTML-like text and definition lines. */
+  keepTypedText?: boolean;
 }
 
 /** Markdown from a user, shown safely. See `COMPONENTS` for what is and is not allowed. */
-export default function Markdown({ children }: MarkdownProps) {
+export default function Markdown({ children, className, keepTypedText }: MarkdownProps) {
+  // Several texts share a page: each needs its own footnote ids.
+  const prefix = `user-content-${useId().replace(/\W/g, '')}-`;
   return (
-    <div className="flex flex-col gap-3 text-fg-muted text-base leading-relaxed break-words min-w-0">
+    <div
+      className={cn(
+        'flex flex-col gap-3 text-fg-muted text-base leading-relaxed break-words min-w-0',
+        className
+      )}
+    >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={keepTypedText ? [remarkGfm, remarkKeepTypedText] : [remarkGfm]}
+        remarkRehypeOptions={{ clobberPrefix: prefix }}
+        rehypePlugins={[[rehypeScopeFootnoteLabel, { prefix }]]}
         skipHtml
         urlTransform={safeMarkdownUrl}
         components={COMPONENTS}

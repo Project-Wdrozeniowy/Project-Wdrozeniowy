@@ -2,6 +2,7 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { TITLE_MAX_LENGTH, CONTENT_MAX_LENGTH } from '@/shared/constants/postText.const';
 import { cn } from '@/shared/lib/cn';
 import FormField from '@/shared/ui/FormField';
+import MarkdownEditor from '@/shared/ui/MarkdownEditor';
 import { getFieldControlProps } from '@/shared/ui/fieldA11y';
 
 interface PostTextFieldProps {
@@ -38,7 +39,13 @@ export default function PostTextField({
       counter={{ used, max: title ? TITLE_MAX_LENGTH : CONTENT_MAX_LENGTH }}
       error={error}
     >
-      {title ? <input {...props} type="text" /> : <textarea {...props} rows={8} />}
+      {title ? (
+        <input {...props} type="text" />
+      ) : (
+        <MarkdownEditor textareaId={id} disabled={readOnly}>
+          <textarea {...props} rows={8} />
+        </MarkdownEditor>
+      )}
     </FormField>
   );
 }

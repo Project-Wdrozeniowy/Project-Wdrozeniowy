@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { COMMENT_MAX_LENGTH } from '@/features/post-comments/comment.const';
 import { cn } from '@/shared/lib/cn';
+import MarkdownEditor from '@/shared/ui/MarkdownEditor';
 
 interface CommentFormProps {
   /** Resolves on success; a rejection keeps the text and shows the error. */
@@ -50,15 +51,23 @@ export function CommentForm({
       <label htmlFor={textareaId} className="sr-only">
         {label}
       </label>
-      <textarea
-        id={textareaId}
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        placeholder={placeholder}
-        rows={3}
-        maxLength={COMMENT_MAX_LENGTH}
-        className="w-full resize-none rounded-lg bg-raised px-3 py-2 text-sm text-fg placeholder-fg-subtle focus:outline-2 focus:outline-blue-500"
-      />
+      <MarkdownEditor
+        textareaId={textareaId}
+        disabled={submitting}
+        keepTypedText
+        previewClassName="gap-2 text-sm text-fg-soft"
+      >
+        <textarea
+          id={textareaId}
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+          readOnly={submitting}
+          placeholder={placeholder}
+          rows={3}
+          maxLength={COMMENT_MAX_LENGTH}
+          className="w-full resize-none rounded-lg bg-raised px-3 py-2 text-sm text-fg placeholder-fg-subtle focus:outline-2 focus:outline-blue-500"
+        />
+      </MarkdownEditor>
       {error && (
         <p role="alert" className="text-xs text-danger">
           {error}
