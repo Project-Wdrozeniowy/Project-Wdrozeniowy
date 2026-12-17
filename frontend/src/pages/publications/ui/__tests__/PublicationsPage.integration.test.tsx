@@ -381,3 +381,89 @@ describe('empty and failures', () => {
     );
   });
 });
+
+describe('withdrawing and restoring from the list (PWDRZ-215)', () => {
+  /** The server keeps each status: the list reads what the last change left. */
+  let statuses: Record<string, string>;
+  function serveStateful() {
+    statuses = { 'post-1': 'PUBLISHED', 'post-2': 'LOCKED', 'post-3': 'DRAFT' };
+    mock
+      .onGet('/analytics/me/posts')
+      .reply(() => [200, page(ROWS.map((item) => ({ ...item, status: statuses[item.slug] })))]);
+    mock.onGet('/analytics/public/comparison').reply(200, COMPARISON);
+    mock.onGet('/auth/csrf').reply(200, { token: 'csrf', headerName: 'X-CSRF-TOKEN' });
+    mock.onPatch(/\/forum\/posts\/post-\d$/).reply((config) => {
+      const slug = config.url!.split('/').pop()!;
+      statuses[slug] = JSON.parse(config.data).status;
+      return [
+        200,
+        {
+          slug,
+          status: statuses[slug],
+          updatedAt: '2026-12-12T10:00:00Z',
+          lastActivityAt: '2026-12-12T10:00:00Z',
+        },
+      ];
+    });
+  }
+  const open = async (title: string) => {
+    const item = await rowOf(title);
+    await userEvent.click(within(item).getByRole('button', { name: `Details for ${title}` }));
+    return item;
+  };
+
+  it('offers the right change on each row, and nothing on a locked post', async () => {
+    serveStateful();
+    renderPage();
+
+    const published = await open('Spring Boot');
+    expect(within(published).getByRole('button', { name: 'Withdraw post' })).toBeVisible();
+    const locked = await open('Databases');
+    expect(
+      within(locked).queryByRole('button', { name: /withdraw post|restore publication/i })
+    ).toBeNull();
+    const draft = await open('Charts');
+    expect(within(draft).getByRole('button', { name: 'Restore publication' })).toBeVisible();
+  });
+
+  it('puts the change in the details, not on a closed row', async () => {
+    serveStateful();
+    renderPage();
+    const item = await rowOf('Spring Boot');
+    expect(within(item).queryByRole('button', { name: 'Withdraw post' })).toBeNull();
+  });
+
+  it('withdraws after confirmation: the row says Draft, the list is read again, and Restore is offered', async () => {
+    serveStateful();
+    renderPage();
+    const user = userEvent.setup();
+    const item = await open('Spring Boot');
+    expect(within(item).getByText(/^Published ·/)).toBeVisible();
+    const before = asked().length;
+
+    await user.click(within(item).getByRole('button', { name: 'Withdraw post' }));
+    await user.click(
+      within(within(item).getByRole('alertdialog')).getByRole('button', { name: 'Withdraw' })
+    );
+
+    expect(await within(item).findByRole('button', { name: 'Restore publication' })).toHaveFocus();
+    expect(within(item).getByText(/^Draft ·/)).toBeVisible();
+    expect(JSON.parse(mock.history.patch[0].data)).toEqual({ status: 'DRAFT' });
+    await waitFor(() => expect(asked().length).toBeGreaterThan(before));
+    expect(toast.success).toHaveBeenCalledWith('Post withdrawn. Only you can see it now.');
+  });
+
+  it('restores a withdrawn post from the list', async () => {
+    serveStateful();
+    renderPage();
+    const user = userEvent.setup();
+    const item = await open('Charts');
+    await user.click(within(item).getByRole('button', { name: 'Restore publication' }));
+    await user.click(
+      within(within(item).getByRole('alertdialog')).getByRole('button', { name: 'Publish again' })
+    );
+
+    expect(await within(item).findByRole('button', { name: 'Withdraw post' })).toBeVisible();
+    expect(within(item).getByText(/^Published ·/)).toBeVisible();
+  });
+});

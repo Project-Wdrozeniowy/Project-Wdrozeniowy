@@ -7,7 +7,9 @@ import { useGetPost } from '@/shared/api/generated/orbita.api';
  */
 export function usePost(slug: string) {
   return useGetPost(slug, {
-    query: { enabled: slug !== '', retry: false },
+    // A page left open can show a post its author has since withdrawn (the API then answers 404):
+    // coming back to the tab asks again, even within the minute reads are otherwise kept fresh.
+    query: { enabled: slug !== '', retry: false, refetchOnWindowFocus: 'always' },
     request: { skipErrorToast: true },
   });
 }
