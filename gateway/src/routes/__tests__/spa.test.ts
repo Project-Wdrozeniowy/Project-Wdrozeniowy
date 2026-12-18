@@ -130,6 +130,7 @@ it('does not consume the API quota while loading static files', async () => {
       cors: { origins: [] },
       rateLimit: { windowMs: 60_000, max: 100, loginMax: 10, csrfMax: 30 },
       http: { maxBodyBytes: 1_048_576, upstreamTimeoutMs: 25_000, bodyTimeoutMs: 10_000 },
+      gifs: { timeoutMs: 5_000, searchMax: 30 },
     };
 
     await jest.isolateModulesAsync(async () => {
