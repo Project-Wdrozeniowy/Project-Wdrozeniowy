@@ -73,24 +73,24 @@ beforeEach(() => {
 });
 afterEach(() => mock.restore());
 
-describe('the page of all subscriptions', () => {
+describe('the page of all watched discussions (PWDRZ-188, PWDRZ-230)', () => {
   it('has the page heading, a way back to the profile section, and the list', async () => {
     mock.onGet('/users/me/subscriptions').reply(200, page([1, 2], 0, 2));
     renderPage();
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'My subscriptions' })
+      await screen.findByRole('heading', { level: 1, name: 'Discussions you’re watching' })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to your profile' })).toHaveAttribute(
       'href',
       '/profile?tab=subscriptions'
     );
-    const region = await screen.findByRole('region', { name: 'All subscriptions' });
+    const region = await screen.findByRole('region', { name: 'All watched discussions' });
     expect(await within(region).findByRole('link', { name: 'Followed 1' })).toHaveAttribute(
       'href',
       '/forum/post-1'
     );
-    expect(within(region).queryByRole('link', { name: 'View all subscriptions' })).toBeNull();
+    expect(within(region).queryByRole('link', { name: 'View all watched discussions' })).toBeNull();
   });
 
   it('asks for 20 at a time, and loads the next page on request without repeating a post', async () => {
@@ -101,9 +101,8 @@ describe('the page of all subscriptions', () => {
       .onGet('/users/me/subscriptions', { params: { page: 1, size: 20 } })
       .reply(200, page(range(20, 24), 1, 25));
     renderPage();
-    const region = await screen.findByRole('region', { name: 'All subscriptions' });
+    const region = await screen.findByRole('region', { name: 'All watched discussions' });
     await within(region).findByRole('link', { name: 'Followed 1' });
-    expect(within(region).getByText('25 subscriptions')).toBeInTheDocument();
 
     await userEvent.setup().click(within(region).getByRole('button', { name: 'Load more' }));
 
@@ -120,11 +119,13 @@ describe('the page of all subscriptions', () => {
     mock.onGet('/users/me').reply(() => new Promise(() => {}));
     renderPage();
 
-    expect(await screen.findByRole('status', { name: 'Loading your subscriptions' })).toBeVisible();
+    expect(
+      await screen.findByRole('status', { name: 'Loading the discussions you’re watching' })
+    ).toBeVisible();
     expect(requests()).toHaveLength(0);
   });
 
-  it('removes a post and updates the count when it is unsubscribed', async () => {
+  it('takes a discussion out when it is muted, and offers Undo', async () => {
     let ids = [1, 2];
     mock.onGet('/users/me/subscriptions').reply(() => [200, page(ids, 0, ids.length)]);
     mock.onDelete('/forum/posts/post-2/subscription').reply(() => {
@@ -132,15 +133,18 @@ describe('the page of all subscriptions', () => {
       return [204];
     });
     renderPage();
-    const region = await screen.findByRole('region', { name: 'All subscriptions' });
-    await within(region).findByText('2 subscriptions');
+    const region = await screen.findByRole('region', { name: 'All watched discussions' });
+    await within(region).findByRole('link', { name: 'Followed 2' });
 
     await userEvent
       .setup()
-      .click(within(region).getByRole('button', { name: 'Unsubscribe from Followed 2' }));
+      .click(within(region).getByRole('button', { name: 'Mute notifications for Followed 2' }));
 
-    await waitFor(() => expect(within(region).getByText('1 subscription')).toBeVisible());
-    expect(within(region).queryByRole('link', { name: 'Followed 2' })).toBeNull();
+    await waitFor(() =>
+      expect(within(region).queryByRole('link', { name: 'Followed 2' })).toBeNull()
+    );
+    expect(within(region).getByText('Muted Followed 2.')).toBeVisible();
+    expect(within(region).getByRole('button', { name: 'Undo' })).toBeVisible();
     expect(mock.history.delete).toHaveLength(1);
   });
 
@@ -149,12 +153,18 @@ describe('the page of all subscriptions', () => {
     renderPage();
 
     expect(
-      await screen.findByText('We could not load your subscriptions. Please try again.')
+      await screen.findByText(
+        'We could not load the discussions you’re watching. Please try again.'
+      )
     ).toBeVisible();
     expect(screen.queryByText(/PSQLException/)).toBeNull();
     mock.onGet('/users/me/subscriptions').reply(200, page([], 0, 0));
     await userEvent.setup().click(screen.getByRole('button', { name: /try again|retry/i }));
-    expect(await screen.findByText('You are not subscribed to any discussion yet.')).toBeVisible();
+    expect(
+      await screen.findByText(
+        'You are not watching any discussions yet. Comment, reply or upvote to start watching.'
+      )
+    ).toBeVisible();
   });
 
   it('says so, with a retry, when the account cannot be loaded, instead of a skeleton that never ends', async () => {
@@ -167,7 +177,9 @@ describe('the page of all subscriptions', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load/i);
     expect(screen.queryByText(/PSQLException|secret-host/)).toBeNull();
-    expect(screen.queryByRole('status', { name: 'Loading your subscriptions' })).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading the discussions you’re watching' })
+    ).toBeNull();
     expect(requests()).toHaveLength(0);
 
     await userEvent.setup().click(screen.getByRole('button', { name: /try again|retry/i }));
@@ -185,6 +197,8 @@ describe('the page of all subscriptions', () => {
 
     expect(await screen.findByRole('button', { name: /trying again/i })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: 'Loading your subscriptions' })).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading the discussions you’re watching' })
+    ).toBeNull();
   });
 });

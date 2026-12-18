@@ -196,68 +196,132 @@ describe('the author of the post (PWDRZ-189)', () => {
   });
 });
 
-describe('following the discussion (PWDRZ-188)', () => {
-  it('offers Subscribe to a member, subscribes with one PUT, and keeps it after a reload', async () => {
-    useStore.setState({ isAuthenticated: true, isInitialized: true });
-    let subscribed = false;
-    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, subscribed }]);
+describe('watching the discussion on the post page (PWDRZ-230)', () => {
+  /** A signed-in reader who is not the author: a session and the profile that belongs to it. */
+  function renderMember() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    signInUser(client, { id: 7, username: 'reader', displayName: 'Reader', status: 'ACTIVE' });
+    return {
+      client,
+      ...render(
+        <QueryClientProvider client={client}>
+          <PostPage />
+        </QueryClientProvider>
+      ),
+    };
+  }
+
+  /** The server keeps the state: a PUT or DELETE is what the next read returns, as in life. */
+  let held: 'NOT_WATCHING' | 'WATCHING' | 'MUTED';
+  function serveState(initial: typeof held) {
+    held = initial;
+    mock
+      .onGet('/forum/posts/hello')
+      .reply(() => [200, { ...POST, subscribed: held === 'WATCHING' }]);
     mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
     mock.onPost('/forum/posts/hello/openings').reply(204);
-    mock.onPut('/forum/posts/hello/subscription').reply(() => {
-      subscribed = true;
-      return [204];
-    });
-    const first = renderPage();
+    mock.onGet('/forum/posts/hello/subscription').reply(() => [200, { state: held }]);
+    mock.onPut('/forum/posts/hello/subscription').reply(() => ((held = 'WATCHING'), [204]));
+    mock.onDelete('/forum/posts/hello/subscription').reply(() => ((held = 'MUTED'), [204]));
+  }
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribe' }));
+  it('offers Watch discussion to a member, watches with one PUT, and keeps it after a reload', async () => {
+    serveState('NOT_WATCHING');
+    const first = renderMember();
 
-    expect(await screen.findByRole('button', { name: 'Subscribed' })).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Watch discussion' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Watching, press to mute' })
+    ).toBeInTheDocument();
     expect(mock.history.put).toHaveLength(1);
     first.unmount();
 
     // A reload reads what the server has: the state is the server's, not the page's memory.
-    renderPage();
-    expect(await screen.findByRole('button', { name: 'Subscribed' })).toBeInTheDocument();
+    renderMember();
+    expect(
+      await screen.findByRole('button', { name: 'Watching, press to mute' })
+    ).toBeInTheDocument();
     expect(mock.history.put).toHaveLength(1);
   });
 
-  it('unsubscribes with one DELETE from the subscribed state', async () => {
-    useStore.setState({ isAuthenticated: true, isInitialized: true });
-    let subscribed = true;
-    mock.onGet('/forum/posts/hello').reply(() => [200, { ...POST, subscribed }]);
-    mock.onGet('/forum/posts/hello/comments').reply(200, EMPTY_COMMENTS);
-    mock.onPost('/forum/posts/hello/openings').reply(204);
-    mock.onDelete('/forum/posts/hello/subscription').reply(() => {
-      subscribed = false;
-      return [204];
-    });
-    renderPage();
+  it('mutes with one DELETE from the watching state, and the mute survives a reload', async () => {
+    serveState('WATCHING');
+    const first = renderMember();
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribed' }));
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Watching, press to mute' }));
 
-    expect(await screen.findByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Muted, press to turn notifications on' })
+    ).toBeInTheDocument();
     expect(mock.history.delete).toHaveLength(1);
+    first.unmount();
+
+    renderMember();
+    expect(
+      await screen.findByRole('button', { name: 'Muted, press to turn notifications on' })
+    ).toBeInTheDocument();
   });
 
-  it('sends a guest to sign in from the Subscribe button, with no request', async () => {
+  it('shows a guest the control and a sign-in prompt when pressed, with no request', async () => {
     servePost();
     renderPage();
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Subscribe' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Watch discussion' }));
 
-    expect(navigate).toHaveBeenCalledWith('/login');
+    const prompt = screen.getByRole('group', { name: 'Sign in to watch discussions' });
+    expect(within(prompt).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(mock.history.put).toHaveLength(0);
+    expect(mock.history.get.some((request) => request.url?.endsWith('/subscription'))).toBe(false);
   });
 
   it('sits in the action row of the post, among its other actions', async () => {
-    useStore.setState({ isAuthenticated: true, isInitialized: true });
-    servePost();
-    renderPage();
+    serveState('NOT_WATCHING');
+    renderMember();
 
-    const subscribe = await screen.findByRole('button', { name: 'Subscribe' });
-    expect(subscribe.closest('article')).toContainElement(
+    const watch = await screen.findByRole('button', { name: 'Watch discussion' });
+    expect(watch.closest('article')).toContainElement(
       screen.getByRole('button', { name: /^Share/ })
     );
+  });
+
+  it('says "You are now watching" after the user comments, and not after anything else', async () => {
+    serveState('NOT_WATCHING');
+    mock.onPost('/forum/posts/hello/comments').reply(() => ((held = 'WATCHING'), [201, { id: 1 }]));
+    renderMember();
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: 'Watch discussion' });
+
+    await user.type(await screen.findByLabelText('Add a comment'), 'My first words');
+    await user.click(screen.getByRole('button', { name: 'Post comment' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Watching, press to mute' })
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('You are now watching this discussion. Press Watching to mute.')
+    ).toBeVisible();
+  });
+
+  it('keeps a muted discussion muted when the user comments, and says nothing about watching', async () => {
+    serveState('MUTED');
+    mock.onPost('/forum/posts/hello/comments').reply(201, { id: 1 });
+    renderMember();
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: 'Muted, press to turn notifications on' });
+
+    await user.type(await screen.findByLabelText('Add a comment'), 'Still here');
+    await user.click(screen.getByRole('button', { name: 'Post comment' }));
+    await waitFor(() =>
+      expect(mock.history.post.some((r) => r.url?.endsWith('/comments'))).toBe(true)
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Muted, press to turn notifications on' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/you are now watching/i)).toBeNull();
   });
 });
 

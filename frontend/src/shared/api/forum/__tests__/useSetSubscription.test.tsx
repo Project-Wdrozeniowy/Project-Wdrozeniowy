@@ -12,10 +12,21 @@ import {
   SUBSCRIPTION_GONE_MESSAGE,
   subscriptionMutationKey,
 } from '@/shared/api/forum/subscription.const';
-import { useSetSubscription } from '@/shared/api/forum/useSetSubscription';
+import {
+  StaleAnswerError,
+  isStaleAnswer,
+  useSetSubscription,
+} from '@/shared/api/forum/useSetSubscription';
 import type { PostDto } from '@/shared/api/generated/models/postDto.dto';
 import type { PostSummaryDto } from '@/shared/api/generated/models/postSummaryDto.dto';
-import { getGetPostQueryKey, getMySubscriptionsQueryKey } from '@/shared/api/generated/orbita.api';
+import {
+  getGetDiscussionNotificationStateQueryKey,
+  getGetPostQueryKey,
+  getMySubscriptionsQueryKey,
+} from '@/shared/api/generated/orbita.api';
+import { sessionEvents } from '@/shared/auth/sessionEvents';
+import { useStore } from '@/store';
+import { signInUser } from '@/test/session';
 import { toast } from '@/shared/lib/toast';
 import { makePost } from '@/test/fakeAnalyticsServer';
 
@@ -54,6 +65,8 @@ beforeEach(() => {
   apiClient.clearCsrf();
   mock.onGet('/auth/csrf').reply(200, { token: 'csrf', headerName: 'X-CSRF-TOKEN' });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Watching and muting are for a signed-in user: an answer for nobody is dropped.
+  signInUser(client, { id: 1, username: 'alice' });
 });
 afterEach(() => {
   client.clear();
@@ -204,5 +217,178 @@ describe('pending changes', () => {
     await waitFor(() =>
       expect(client.isMutating({ mutationKey: subscriptionMutationKey('hello') })).toBe(0)
     );
+  });
+});
+
+describe('the notification state of the discussion (PWDRZ-230)', () => {
+  const stateKey = [...getGetDiscussionNotificationStateQueryKey('hello'), { viewer: 'alice' }];
+
+  it('shows WATCHING at once after a PUT and WATCHING or MUTED as the server says on the next read', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(204);
+    client.setQueryData(stateKey, { state: 'MUTED' });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(true);
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'WATCHING' });
+    // The answer has no body: what the server holds is read again, and it is what stays.
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(true);
+  });
+
+  it('shows MUTED after a DELETE, which is a mute, not a removal', async () => {
+    mock.onDelete('/forum/posts/hello/subscription').reply(204);
+    client.setQueryData(stateKey, { state: 'WATCHING' });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(false);
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'MUTED' });
+  });
+
+  it('leaves the state of another discussion alone', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(204);
+    const other = [...getGetDiscussionNotificationStateQueryKey('other'), { viewer: 'alice' }];
+    client.setQueryData(other, { state: 'MUTED' });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(true);
+    });
+
+    expect(client.getQueryData(other)).toEqual({ state: 'MUTED' });
+  });
+
+  it('leaves the state as it was when the server did not accept the change', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(500, {});
+    client.setQueryData(stateKey, { state: 'MUTED' });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(true)).rejects.toBeDefined();
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'MUTED' });
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(false);
+  });
+
+  it('prints nothing when the screen words the failure itself', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(500, {});
+    const { result } = renderHook(() => useSetSubscription('hello', { toastOnError: false }), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(true)).rejects.toBeDefined();
+    });
+
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('drops the answer when another account took the session over meanwhile', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      // Same session generation, a different user: the cached profile is another account's now.
+      signInUser(client, { id: 2, username: 'bob' });
+      return [204];
+    });
+    client.setQueryData(stateKey, { state: 'MUTED' });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(true).catch(() => undefined);
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'MUTED' });
+  });
+
+  it('keeps the answer when the account was not known yet at the press and is known when it arrives', async () => {
+    client.removeQueries({ queryKey: ['/users/me'] });
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      // The profile has resolved meanwhile: the same session, an account that was unknown at the press.
+      signInUser(client, { id: 1, username: 'alice' });
+      return [204];
+    });
+    client.setQueryData(stateKey, { state: 'MUTED' });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(true);
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'WATCHING' });
+  });
+
+  it('says the answer was dropped, instead of resolving as a success, when another account took over', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      // The answer is in, but the cached profile is another account's now.
+      signInUser(client, { id: 2, username: 'bob' });
+      return [204];
+    });
+    client.setQueryData(stateKey, { state: 'MUTED' });
+    client.setQueryData(getGetPostQueryKey('hello'), POST);
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(true)).rejects.toBeInstanceOf(StaleAnswerError);
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'MUTED' });
+    expect(client.getQueryData<PostDto>(getGetPostQueryKey('hello'))?.subscribed).toBe(false);
+    // Not a failure of the change either: the next account is not told "we could not update".
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says it too when nobody is signed in any more when the answer arrives', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      useStore.setState({ isAuthenticated: false });
+      return [204];
+    });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(true)).rejects.toBeInstanceOf(StaleAnswerError);
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says nothing for a request that the end of the session cancelled', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      sessionEvents.advance();
+      return [204];
+    });
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    let failure: unknown;
+    await act(async () => {
+      failure = await result.current.mutateAsync(true).catch((error: unknown) => error);
+    });
+
+    expect(isStaleAnswer(failure)).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('still words a real failure', async () => {
+    expect(isStaleAnswer(new Error('boom'))).toBe(false);
+    expect(isStaleAnswer({ isAxiosError: true, response: { status: 500 } })).toBe(false);
+  });
+
+  it('drops the answer for a session that ended meanwhile: the next account never gets it', async () => {
+    mock.onPut('/forum/posts/hello/subscription').reply(() => {
+      sessionEvents.advance();
+      return [204];
+    });
+    client.setQueryData(stateKey, { state: 'MUTED' });
+    client.setQueryData(getGetPostQueryKey('hello'), POST);
+    const { result } = renderHook(() => useSetSubscription('hello'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(true).catch(() => undefined);
+    });
+
+    expect(client.getQueryData(stateKey)).toEqual({ state: 'MUTED' });
+    expect(client.getQueryData<PostDto>(getGetPostQueryKey('hello'))?.subscribed).toBe(false);
   });
 });

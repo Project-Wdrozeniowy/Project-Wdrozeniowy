@@ -103,7 +103,7 @@ export const routes: RouteObject[] = [
               },
               {
                 path: 'subscriptions',
-                handle: { title: 'Subscriptions' } satisfies RouteHandle,
+                handle: { title: 'Watched discussions' } satisfies RouteHandle,
                 lazy: async () => ({
                   Component: (await import('@/pages/subscriptions')).SubscriptionsPage,
                 }),

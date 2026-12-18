@@ -17,6 +17,7 @@ import { COMMENT_EDIT_GONE } from '@/shared/api/forum/commentQuery.const';
 import { toast } from '@/shared/lib/toast';
 import { currentUserQueryKey } from '@/shared/api/profile/currentUser';
 import { invalidatePostEngagement } from '@/shared/api/analytics/postEngagement';
+import { invalidateDiscussionState } from '@/shared/api/forum/discussionState';
 
 export function useComments(slug: string, postId: number) {
   const queryClient = useQueryClient();
@@ -32,6 +33,8 @@ export function useComments(slug: string, postId: number) {
       queryClient.invalidateQueries({ queryKey: getListMyCommentsQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getGetMyActivitySummaryQueryKey() }),
       queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
+      // A new comment or reply starts watching the discussion (unless it is muted).
+      invalidateDiscussionState(queryClient),
     ]);
 
   const query = useInfiniteQuery({

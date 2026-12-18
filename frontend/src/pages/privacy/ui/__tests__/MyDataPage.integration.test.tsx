@@ -251,14 +251,19 @@ describe('a signed-in user', () => {
     expect(await screen.findByText('No activity yet')).toBeInTheDocument();
   });
 
-  it('sees the most recent posts they follow and the way to all of them', async () => {
+  it('sees the most recent discussions they watch, how one gets there, and the way to all of them', async () => {
     renderPage();
 
-    const section = await region('Posts you follow');
+    const section = await region('Discussions you’re watching');
     const first = await within(section).findByRole('link', { name: 'Followed 1' });
+    expect(
+      within(section).getByText(
+        'You start watching a discussion when you comment, reply or upvote in it. A muted discussion is not listed here; earlier notifications stay in your notification history.'
+      )
+    ).toBeVisible();
     expect(first).toHaveAttribute('href', `/forum/${makePost(1, 'x').slug}`);
     expect(
-      within(section).getByRole('link', { name: 'Manage your subscriptions' })
+      within(section).getByRole('link', { name: 'Manage watched discussions' })
     ).toHaveAttribute('href', '/subscriptions');
     const request = mock.history.get.find((r) => r.url === '/users/me/subscriptions');
     expect(request?.params).toEqual({ page: 0, size: 10 });
@@ -302,14 +307,16 @@ describe('a signed-in user', () => {
     mock.onGet('/users/me/subscriptions').reply(200, pageOf([]));
     renderPage();
 
-    expect(await screen.findByText('You do not follow any post.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('You are not watching any discussions yet.')
+    ).toBeInTheDocument();
   });
 
   it.each([
     ['Your account details', '/users/me', 'alice@example.test'],
     ['Your activity', '/analytics/me', '290'],
     ['Your choices', '/users/me/analytics-visibility', 'Private'],
-    ['Posts you follow', '/users/me/subscriptions', 'Followed 1'],
+    ['Discussions you’re watching', '/users/me/subscriptions', 'Followed 1'],
     ['How your data is processed', '/privacy/data-processing', 'Purpose of account.'],
   ])('says "%s" may be out of date when a refresh fails', async (name, url, kept) => {
     renderPage();
@@ -328,14 +335,14 @@ describe('a signed-in user', () => {
   it('does not state that nothing is followed when the refresh of an empty list failed', async () => {
     mock.onGet('/users/me/subscriptions').reply(200, pageOf([]));
     renderPage();
-    await screen.findByText('You do not follow any post.');
+    await screen.findByText('You are not watching any discussions yet.');
 
     mock.onGet('/users/me/subscriptions').reply(500, {});
     void client.invalidateQueries();
 
-    const section = await region('Posts you follow');
+    const section = await region('Discussions you’re watching');
     expect(await within(section).findByRole('alert')).toHaveTextContent('may be out of date');
-    expect(screen.queryByText('You do not follow any post.')).toBeNull();
+    expect(screen.queryByText('You are not watching any discussions yet.')).toBeNull();
   });
 
   it('says what is loading', async () => {
@@ -360,7 +367,7 @@ describe('a signed-in user', () => {
       'Loading your account details',
       'Loading your activity',
       'Loading your choices',
-      'Loading the posts you follow',
+      'Loading the discussions you’re watching',
     ]) {
       expect(await screen.findByRole('status', { name })).toBeInTheDocument();
     }

@@ -119,7 +119,7 @@ test('each account sees its own values and choices, and none of another', async 
     await expect(section(page, 'Your account details')).toContainText(account.email);
     await expect(section(page, 'Your choices')).toContainText('Public');
     await expect(
-      section(page, 'Posts you follow').getByRole('link', { name: title })
+      section(page, 'Discussions you’re watching').getByRole('link', { name: title })
     ).toHaveAttribute('href', `/forum/${slug}`);
     await fitsNarrowScreens(page);
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -143,7 +143,7 @@ test('each account sees its own values and choices, and none of another', async 
     await page.goto('/privacy');
     await expect(section(page, 'Your account details')).toContainText(stranger.email);
     await expect(section(page, 'Your choices')).toContainText('Private');
-    await expect(section(page, 'Posts you follow')).not.toContainText(title);
+    await expect(section(page, 'Discussions you’re watching')).not.toContainText(title);
     await expect(page.locator('main')).not.toContainText(account.email);
   } finally {
     await other.dispose();
@@ -162,7 +162,9 @@ test('a section that cannot be read says so and leaves the others alone', async 
   const activity = section(page, 'Your activity');
   await expect(activity.getByRole('alert')).toContainText('We could not load your activity.');
   await expect(section(page, 'Your account details')).toContainText(account.email);
-  await expect(section(page, 'Posts you follow')).toContainText('You do not follow any post.');
+  await expect(section(page, 'Discussions you’re watching')).toContainText(
+    'You are not watching any discussions yet.'
+  );
   await activity.getByRole('button', { name: 'Try again' }).click();
   await expect(activity).toContainText('Upvotes received');
   await expect(activity.getByRole('alert')).toHaveCount(0);

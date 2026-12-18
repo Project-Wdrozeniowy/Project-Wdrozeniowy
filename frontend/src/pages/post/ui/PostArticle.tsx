@@ -5,7 +5,7 @@ import OwnPostVisibility from '@/features/publication-visibility/OwnPostVisibili
 import WithdrawnNotice from '@/features/publication-visibility/WithdrawnNotice';
 import { fullDate, postBadges } from '@/pages/post/lib/postView';
 import ShareButton from '@/features/post-interactions/ShareButton';
-import SubscribeButton from '@/features/post-subscription/SubscribeButton';
+import WatchButton from '@/features/post-subscription/WatchButton';
 import ActionButton from '@/features/post-interactions/ActionButton';
 import ActionLink from '@/features/post-interactions/ActionLink';
 import { PostVoteColumn } from '@/features/post-interactions/PostVoteColumn';
@@ -105,7 +105,7 @@ export default function PostArticle({ post, analytics }: PostArticleProps) {
           />
           <ShareButton key={post.slug} slug={post.slug} draft={post.status === 'DRAFT'} />
           <ActionButton icon={<SaveIcon />} label="Save" disabled title={ACTION_UNAVAILABLE_HINT} />
-          <SubscribeButton slug={post.slug} subscribed={post.subscribed} />
+          <WatchButton slug={post.slug} />
           <EditPostButton post={post} />
           <OwnPostVisibility post={post} />
           {analytics && <AnalyticsButton {...analytics} />}

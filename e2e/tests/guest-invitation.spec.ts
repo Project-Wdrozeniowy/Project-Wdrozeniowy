@@ -196,7 +196,11 @@ test('every action the invitation names leads a guest to sign in, so the sentenc
   await expect(page).toHaveURL(/\/login$/);
   // "subscribe to discussions"
   await page.goto(post);
-  await article.getByRole('button', { name: 'Subscribe', exact: true }).click();
+  await article.getByRole('button', { name: 'Watch discussion' }).click();
+  await page
+    .getByRole('group', { name: 'Sign in to watch discussions' })
+    .getByRole('link', { name: 'Sign in' })
+    .click();
   await expect(page).toHaveURL(/\/login$/);
   // "comment"
   await page.goto(post);

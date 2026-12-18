@@ -79,10 +79,11 @@ test('the post page shows the real post, and the feed leads to it', async ({
     body: [...new Set(calls)].join('\n'),
     contentType: 'text/plain',
   });
-  // Only the post this test opens is opened (PWDRZ-166).
+  // Only the post this test opens is opened (PWDRZ-166). A signed-in reader also asks for their
+  // notification state of it (`GET .../subscription`, PWDRZ-230); a guest asks for nothing about it.
   for (const entry of calls.filter((call) => call !== `POST /api/forum/posts/${slug}/openings`)) {
     expect(entry).toMatch(
-      /^(GET \/api\/forum\/(posts|categories)(\/[\w-]+(\/comments)?)?|POST \/api\/forum\/votes|DELETE \/api\/forum\/votes\/\d+)$/
+      /^(GET \/api\/forum\/(posts|categories)(\/[\w-]+(\/comments|\/subscription)?)?|POST \/api\/forum\/votes|DELETE \/api\/forum\/votes\/\d+)$/
     );
   }
   // The post that does not exist is not an opening (PWDRZ-166).

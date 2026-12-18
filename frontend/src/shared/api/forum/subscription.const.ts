@@ -8,6 +8,6 @@ export const subscriptionMutationKey = (slug: string) => ['subscription', slug] 
 
 /** Said when a change failed. Server texts are never shown to the user. */
 export const SUBSCRIPTION_ERROR_MESSAGE =
-  'We could not update your subscription. Please try again.';
+  'We could not update your notifications. Please try again.';
 export const SUBSCRIPTION_GONE_MESSAGE =
   'This discussion is no longer available. The lists were refreshed.';

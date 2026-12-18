@@ -929,40 +929,64 @@ own.
   window loads only for the same account. Their labels follow the window of the data, not the switch.
 - `/forum/<slug>#insights` opens the post with its analytics shown.
 
-## Discussion subscriptions (PWDRZ-188)
+## Discussion notifications: watching and muting (PWDRZ-188, reworked by PWDRZ-230)
 
-A member follows a discussion to be told about new comments (the API is PWDRZ-109: `PUT` and
-`DELETE /forum/posts/{slug}/subscription`, both 204 and idempotent, and `GET /users/me/subscriptions`).
-There is no Figma frame for it: the controls reuse the action-row button, the post card and the
-profile tabs, and the reviewer confirms that as an approved deviation.
+The user controls the notifications of a discussion from the thread. The model is the backend's
+(PWDRZ-229): a discussion is `NOT_WATCHING`, `WATCHING` or `MUTED` (`GET /forum/posts/{slug}/subscription`,
+signed-in only). The first **comment, reply or upvote** starts watching (a downvote does not); a
+**mute** (`DELETE`, 204) stays until the user turns notifications on (`PUT`, 204, also after a mute),
+whatever they later comment or vote; a direct reply to someone's comment notifies them unless they muted
+it. There is no way back to "not watching". The design is the Figma page "Discussion watching" (555:51253:
+1280 light and dark, 390 and 320, every state, with a keyboard and API handoff). Wording: **Watch /
+Watching / Muted** for discussions, Follow / Following only for authors.
 
-- **Post page:** "Subscribe" / "Subscribed" in the action row (`features/post-subscription`,
-  `SubscribeButton`). The state is in the visible name, so no pressed state is spoken twice, and a
-  persistent status says what the server accepted. A guest is sent to `/login` and nothing is sent.
-  The button is disabled until the session is restored. While a request runs it looks busy but keeps
-  the keyboard focus, and a second click sends nothing (`subscriptionMutationKey(slug)`, asked of the
-  cache at the click, as voting does).
-- **Server-confirmed:** `useSetSubscription` writes `subscribed` into the cached post, and for an
-  unsubscribe removes the row (and lowers the total) from every cached list, only after the server
-  accepted it. A 404 says "no longer available" and reloads the post and the lists; a 401 says nothing
-  (the API client is sending the user to sign in); anything else is a fixed message, never the
-  server's text. The state after a reload is whatever the server answers.
-- **Own list:** the profile tab "Subscriptions" (`?tab=subscriptions`) shows the 10 most recent, with the
-  count and "View all subscriptions", which leads to `/subscriptions` (a signed-in route): 20 at a
-  time with "Load more", and a way back. Both use `widgets/post-feed` `SubscriptionList`: post cards
-  with an "Unsubscribe from {title}" action, loading, empty ("Browse discussions"), failed and
-  refresh-failed states, each post once, and the focus goes to the list when a row leaves.
-- **Private by construction:** the list key carries the account and the page size
-  (`useMySubscriptions`), nothing is asked before the account is known, the list is read again when
-  it is opened (a post can become unavailable: the API leaves such posts out), and the cache is
-  cleared at sign-out with the rest.
-- **Notifications:** a real comment on a followed post is stored by the backend as `COMMENT_ON_POST`
-  for each subscriber except its author; the notification center already shows it and leads to the
-  post. No WebSocket is needed: the REST list has it.
-- **Gateway-backed check:** `e2e/tests/post-subscriptions.spec.ts` covers the guest, keyboard
-  subscribe, reload, repeats, the profile section (10) and the page (22 in two pages), unsubscribe,
-  another account, a real comment reaching the follower's REST notifications (and nobody else's),
-  an unavailable post, a failing gateway and narrow screens. The payloads are attached.
+- **The thread** (`features/post-subscription`, `WatchButton`, between Share and Analytics): one
+  button, one Tab stop, named by its state ("Watch discussion", "Watching, press to mute", "Muted, press
+  to turn notifications on"), with a line under it that says what the state means and what pressing
+  does. Enter or Space moves Not watching to Watching and toggles Watching and Muted; the focus stays on
+  the button. While a request runs the button keeps its label and focus (`aria-disabled`, `aria-busy`, a
+  spinner that turns only for people who accept motion) and a second press sends nothing. The change is
+  the server's: the PUT or DELETE answer has no body (the handoff says it "returns the new state"; it
+  does not), so the new state is shown at once and read again, and what the server holds has the last
+  word. A persistent live region says "Notifications are on / off for this discussion"; a failure is an
+  alert in fixed words with Retry and the state untouched; a 401 says to sign in again; a discussion the
+  state cannot be read for (404) shows "Notifications are not available for this discussion." and no
+  control; a state that cannot be read says so with Retry. A guest sees "Watch discussion" and why it needs
+  a sign-in; pressing it shows "Sign in to watch discussions" with a Sign in link; nothing is requested.
+- **Automatic watching:** `useComments` (a comment or reply) and `useVotePost` (an upvote, not a downvote or a taken-back vote) read the state again
+  (`invalidateDiscussionState`) and the server decides. When it moved from Not watching to Watching and
+  the user had not pressed the control, the thread says "You are now watching this discussion. Press
+  Watching to mute." (the design's open question, answered yes for a comment, a reply and an upvote,
+  once, and only for that move). A muted discussion stays muted and says nothing.
+- **Reload, account changes, sessions:** the state entry belongs to the discussion and the viewer, is never
+  kept as fresh (`staleTime` and `gcTime` 0), and is not asked for a guest or before the session is
+  restored. Another account reads its own; the control is one instance per discussion and account, so
+  the last account's status line never survives. An answer to a PUT or DELETE for a session that ended or
+  was replaced meanwhile is dropped (`useSetSubscription`) and the caller is told so (`StaleAnswerError`, or
+  the request's own cancellation), not given a success: nothing is announced and no failure is worded.
+- **Own list:** the profile tab is **Watching** ("Discussions you're watching", `?tab=subscriptions`): the 10
+  most recent, with "View all watched discussions" to `/subscriptions` (20 at a time, "Load more"). A row
+  has the title, the category, the comments and a **Mute** button (`Mute notifications for {title}`); after
+  a mute the row leaves, "Muted {title}. Undo" says so (Undo turns notifications on again; one banner
+  for each of the last three mutes) and the focus goes to the list. A note says what a mute does ("A muted discussion is not in the Watching list.
+  Earlier notifications stay in the notification history", with a link to the notifications). The list
+  has only watched discussions (the API leaves muted ones out), so a muted one is found in its thread.
+  The count line and the post cards of PWDRZ-188 are gone (the design has rows and no count).
+- **Explanations (with PWDRZ-218's My data):** the My data section is "Discussions you're watching" with the
+  same note, "Manage watched discussions" and "You are not watching any discussions yet."; the page of all
+  says how a discussion gets there. The reviewer of PWDRZ-218 should confirm the wording.
+- **Notifications:** the backend creates `COMMENT_ON_POST` and `REPLY_TO_COMMENT` for the watchers and the
+  parent author (never the actor, never a muted user), each with a destination (`postSlug`, `commentId`)
+  that opens the discussion at the comment; the notification center already leads there.
+- **Checks:** component and integration tests through the real ApiClient (`WatchButton`, the post page, the
+  hooks, `SubscriptionList`, the profile, the page, My data), and on the real stack
+  `e2e/tests/discussion-watching.spec.ts`: reader B and author A watch (an upvote does it, the page says
+  so), mute from the list with Undo, receive a real comment and open it from the notifications, mute by
+  keyboard, stay muted through a reload, a comment and a direct reply (no notification), turn it on again
+  (a real reply reaches B and opens), a guest, an account change in one tab, a failing gateway with Retry,
+  and 1280/390/320 px in both themes with every word at 4.5:1 or more and a visible focus ring;
+  `post-subscriptions.spec.ts` covers the list (10 and 22) and the notifications. Not covered on the real
+  stack: a real 401 (the API client ends the session at once); the unit tests cover the message.
 
 ## Public author profile (PWDRZ-189)
 
