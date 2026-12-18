@@ -12148,10 +12148,10 @@
       },
       "webUrl": "https://project-wdrz.atlassian.net/browse/PWDRZ-74",
       "localTracking": {
-        "status": "pending",
-        "updatedAt": null,
-        "owner": null,
-        "notes": ""
+        "status": "done",
+        "updatedAt": "2026-12-18T02:17:35.152Z",
+        "owner": "Codex, working with Ruslan 82179",
+        "notes": "Added docs/user-guide.md and verified both entry points, setup/troubleshooting anchors and Prettier in clean checkout 1239338. On application revision 0189b84, npm run bootstrap and npm run dev succeeded, both readiness URLs returned HTTP 200, Chromium rendered Forum and confirmed Delete account disabled after synthetic registration. Ten selected managed scenarios passed (run 1797559873595-e5964414), plus the focused Settings integration test. Temporary Docker resources were removed. Four TODO(PWDRZ-139) passages remain for the submitted build. The targeted PWDRZ-74 reference check found historical context and no additional in-scope transition."
       }
     },
     {

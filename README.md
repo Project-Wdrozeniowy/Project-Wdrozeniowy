@@ -35,6 +35,9 @@ PostgreSQL 16               port 5432
 
 ## Getting Started
 
+Running Orbita for the first time? See the [Orbita user guide](docs/user-guide.md)
+for local readiness checks and an explanation of key features.
+
 ### Prerequisites
 
 - Node.js 24 and npm 11
