@@ -25,6 +25,7 @@ import type { MyVoteDto as MyVote } from '@/shared/api/generated/models/myVoteDt
 import type { VoteRequestVoteType as VoteType } from '@/shared/api/generated/models/voteRequestVoteType.dto';
 import { toast } from '@/shared/lib/toast';
 import { invalidatePostEngagement } from '@/shared/api/analytics/postEngagement';
+import { invalidateDiscussionState } from '@/shared/api/forum/discussionState';
 
 /** Identifies the votes on one post, whichever screen started them. */
 export const votePostMutationKey = (postId: number) => ['vote-post', postId] as const;
@@ -87,6 +88,9 @@ export function useVotePost(postId: number) {
     },
     onSuccess: (outcome, { myVote, clicked }) => {
       void invalidatePostEngagement(queryClient, postId);
+      // An upvote starts watching the discussion (unless it is muted): the server decides, so ask.
+      // A downvote, and taking a vote back, never do.
+      if (outcome.myVote?.voteType === 'UP') void invalidateDiscussionState(queryClient);
       queryClient.setQueriesData<PagedResponse<PostSummary>>(
         { queryKey: FEED_QUERY_KEY },
         (page) => (page ? applyVoteOutcome(page, postId, outcome) : page)

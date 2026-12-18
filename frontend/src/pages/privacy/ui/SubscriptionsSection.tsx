@@ -4,6 +4,7 @@ import {
   SUBSCRIPTIONS_ERROR_TEXT,
   SUBSCRIPTIONS_LINK,
   SUBSCRIPTIONS_LOADING_LABEL,
+  SUBSCRIPTIONS_NOTE,
   SUBSCRIPTIONS_TITLE,
 } from '@/pages/privacy/config/myData.const';
 import { PROFILE_SUBSCRIPTIONS_SIZE } from '@/shared/api/forum/subscription.const';
@@ -19,13 +20,14 @@ interface SubscriptionsSectionProps {
   userId: number;
 }
 
-/** The most recent followed posts; all of them, and unsubscribing, are on their own page. */
+/** The most recent watched discussions; all of them, and muting, are on their own page. */
 export default function SubscriptionsSection({ userId }: SubscriptionsSectionProps) {
   const query = useMySubscriptions(userId, PROFILE_SUBSCRIPTIONS_SIZE);
   const posts = query.data?.pages[0]?.content ?? [];
 
   return (
     <DataSection title={SUBSCRIPTIONS_TITLE}>
+      <p className="text-fg-muted text-sm">{SUBSCRIPTIONS_NOTE}</p>
       <StaleNotice
         stale={query.isRefetchError}
         retrying={query.isFetching}

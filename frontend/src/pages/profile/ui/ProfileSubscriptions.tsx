@@ -13,25 +13,28 @@ interface ProfileSubscriptionsProps {
 }
 
 /**
- * The discussions the user follows: the 10 most recent, with a link to the page that lists all of
+ * The discussions the user watches: the 10 most recent, with a link to the page that lists all of
  * them. Nothing is asked until the tab is open and the account is known.
  */
 export default function ProfileSubscriptions({ userId }: ProfileSubscriptionsProps) {
   const query = useMySubscriptions(userId, PROFILE_SUBSCRIPTIONS_SIZE);
 
   return (
-    <SubscriptionList
-      query={query}
-      label={PROFILE_SUBSCRIPTIONS_LABEL}
-      limit={PROFILE_SUBSCRIPTIONS_SIZE}
-      footer={
-        <Link
-          to={ALL_SUBSCRIPTIONS_LINK.to}
-          className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
-        >
-          {ALL_SUBSCRIPTIONS_LINK.label}
-        </Link>
-      }
-    />
+    <div className="flex flex-col gap-3">
+      <h2 className="text-fg font-semibold text-xl">{PROFILE_SUBSCRIPTIONS_LABEL}</h2>
+      <SubscriptionList
+        query={query}
+        label={PROFILE_SUBSCRIPTIONS_LABEL}
+        limit={PROFILE_SUBSCRIPTIONS_SIZE}
+        footer={
+          <Link
+            to={ALL_SUBSCRIPTIONS_LINK.to}
+            className="self-start text-accent hover:text-accent-hover text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            {ALL_SUBSCRIPTIONS_LINK.label}
+          </Link>
+        }
+      />
+    </div>
   );
 }

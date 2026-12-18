@@ -34,7 +34,7 @@ export const PROFILE_TABS = [
   { id: 'comments', label: 'Comments', available: true },
   { id: 'saved', label: 'Saved', available: false },
   { id: 'activity', label: 'Activity', available: true },
-  { id: 'subscriptions', label: 'Subscriptions', available: true },
+  { id: 'subscriptions', label: 'Watching', available: true },
 ] as const;
 export type ProfileTabId = (typeof PROFILE_TABS)[number]['id'];
 export const DEFAULT_PROFILE_TAB: ProfileTabId = 'posts';

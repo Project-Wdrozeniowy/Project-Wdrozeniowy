@@ -46,12 +46,16 @@ export const ACTIVITY_LINKS = [
   { label: 'Response to your posts', to: '/profile/publications' },
 ] as const;
 
-export const SUBSCRIPTIONS_TITLE = 'Posts you follow';
-export const SUBSCRIPTIONS_LOADING_LABEL = 'Loading the posts you follow';
-export const SUBSCRIPTIONS_ERROR_TEXT = 'We could not load the posts you follow. Please try again.';
-export const SUBSCRIPTIONS_EMPTY_TEXT = 'You do not follow any post.';
+export const SUBSCRIPTIONS_TITLE = 'Discussions you’re watching';
+/** How a discussion gets here and what a mute does (PWDRZ-230); the list itself is on its own page. */
+export const SUBSCRIPTIONS_NOTE =
+  'You start watching a discussion when you comment, reply or upvote in it. A muted discussion is not listed here; earlier notifications stay in your notification history.';
+export const SUBSCRIPTIONS_LOADING_LABEL = 'Loading the discussions you’re watching';
+export const SUBSCRIPTIONS_ERROR_TEXT =
+  'We could not load the discussions you’re watching. Please try again.';
+export const SUBSCRIPTIONS_EMPTY_TEXT = 'You are not watching any discussions yet.';
 export const SUBSCRIPTIONS_LINK = {
-  label: 'Manage your subscriptions',
+  label: 'Manage watched discussions',
   to: '/subscriptions',
 } as const;
 

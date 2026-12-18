@@ -246,3 +246,58 @@ describe('editing a comment (PWDRZ-193)', () => {
     expect(invalidated()[0]).toBe(true);
   });
 });
+
+describe('the notification state of the discussion (PWDRZ-230)', () => {
+  const stateKey = ['/forum/posts/hello/subscription', { viewer: 'alice' }];
+  const otherKey = ['/forum/posts/other/subscription', { viewer: 'alice' }];
+
+  it('is read again after a new comment or reply: it starts watching the discussion', async () => {
+    mock.onPost('/forum/posts/hello/comments').reply(201, { id: 1 });
+    const client = new QueryClient();
+    client.setQueryData(stateKey, { state: 'NOT_WATCHING' });
+    const { result } = renderHook(() => useComments('hello', 10), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await result.current.addComment.mutateAsync({ content: 'Hi' });
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(true);
+    client
+      .getQueryCache()
+      .find({ queryKey: stateKey })!
+      .setState({ isInvalidated: false } as never);
+
+    await result.current.addComment.mutateAsync({ content: 'A reply', parentId: 3 });
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(true);
+  });
+
+  it('is not read again when the comment was not accepted', async () => {
+    mock.onPost('/forum/posts/hello/comments').reply(500, {});
+    const client = new QueryClient();
+    client.setQueryData(stateKey, { state: 'NOT_WATCHING' });
+    const { result } = renderHook(() => useComments('hello', 10), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await result.current.addComment.mutateAsync({ content: 'Hi' }).catch(() => undefined);
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(false);
+  });
+
+  it('is read again for the discussion on screen, whichever it is', async () => {
+    mock.onPost('/forum/posts/hello/comments').reply(201, { id: 1 });
+    const client = new QueryClient();
+    client.setQueryData(otherKey, { state: 'MUTED' });
+    const { result } = renderHook(() => useComments('hello', 10), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await result.current.addComment.mutateAsync({ content: 'Hi' });
+    // Only one discussion is ever on screen, so every state is read again (cheap, and never wrong).
+    expect(client.getQueryState(otherKey)?.isInvalidated).toBe(true);
+  });
+});

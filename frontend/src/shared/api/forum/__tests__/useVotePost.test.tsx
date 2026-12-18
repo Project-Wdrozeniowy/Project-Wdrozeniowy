@@ -176,3 +176,85 @@ describe('a vote and the post page', () => {
     await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 });
+
+describe('the notification state of the discussion (PWDRZ-230)', () => {
+  const stateKey = ['/forum/posts/hello/subscription', { viewer: 'alice' }];
+  const vote = (voteType: 'UP' | 'DOWN') =>
+    mock.onPost('/forum/votes').reply(201, {
+      id: 9,
+      entityType: 'POST',
+      entityId: 5,
+      voteType,
+      newScore: voteType === 'UP' ? 4 : 2,
+    });
+
+  it('is read again after an upvote: it starts watching the discussion', async () => {
+    client.setQueryData(stateKey, { state: 'NOT_WATCHING' });
+    vote('UP');
+    const { result } = renderHook(() => useVotePost(5), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ clicked: 'UP', voteScore: 3, myVote: null });
+    });
+
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(true);
+  });
+
+  it('is not read again after a downvote: it never starts watching', async () => {
+    client.setQueryData(stateKey, { state: 'NOT_WATCHING' });
+    vote('DOWN');
+    const { result } = renderHook(() => useVotePost(5), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ clicked: 'DOWN', voteScore: 3, myVote: null });
+    });
+
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(false);
+  });
+
+  it('is not read again when a vote is taken back', async () => {
+    client.setQueryData(stateKey, { state: 'WATCHING' });
+    mock.onDelete('/forum/votes/9').reply(204);
+    const { result } = renderHook(() => useVotePost(5), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        clicked: 'UP',
+        voteScore: 4,
+        myVote: { id: 9, voteType: 'UP' },
+      });
+    });
+
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(false);
+  });
+
+  it('is read again when a downvote is changed to an upvote: that vote is an upvote', async () => {
+    client.setQueryData(stateKey, { state: 'NOT_WATCHING' });
+    vote('UP');
+    const { result } = renderHook(() => useVotePost(5), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        clicked: 'UP',
+        voteScore: 2,
+        myVote: { id: 8, voteType: 'DOWN' },
+      });
+    });
+
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(true);
+  });
+
+  it('is not read again when the vote was not accepted', async () => {
+    client.setQueryData(stateKey, { state: 'NOT_WATCHING' });
+    mock.onPost('/forum/votes').reply(500, {});
+    const { result } = renderHook(() => useVotePost(5), { wrapper });
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({ clicked: 'UP', voteScore: 3, myVote: null })
+        .catch(() => undefined);
+    });
+
+    expect(client.getQueryState(stateKey)?.isInvalidated).toBe(false);
+  });
+});
