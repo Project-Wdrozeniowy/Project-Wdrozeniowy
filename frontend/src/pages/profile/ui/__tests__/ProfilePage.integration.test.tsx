@@ -229,6 +229,17 @@ describe('when the profile or the list misbehaves', () => {
     expect(postRequests()).toHaveLength(0);
   });
 
+  it('still offers the comparison when the profile itself failed to load', async () => {
+    mock.onGet('/users/me').reply(500, { detail: 'stack trace' });
+    renderPage();
+
+    await screen.findByRole('alert');
+    expect(screen.getByRole('link', { name: 'Compare my posts' })).toHaveAttribute(
+      'href',
+      '/profile/publications'
+    );
+  });
+
   it('shows a post once, even when the next page repeats it', async () => {
     mock
       .onGet('/forum/posts')
@@ -531,22 +542,34 @@ describe('the Watching section (PWDRZ-188, PWDRZ-230)', () => {
   });
 });
 
-describe('the way to the comparison of own posts (PWDRZ-206)', () => {
-  it('is offered with the posts', async () => {
+describe('the way to the comparison of own posts (PWDRZ-206, PWDRZ-233)', () => {
+  it.each([
+    ['posts', ''],
+    ['comments', 'tab=comments'],
+    ['activity', 'tab=activity'],
+    ['subscriptions', 'tab=subscriptions'],
+  ])('is in the top card of the %s section, first among its actions', async (_, search) => {
+    mock.onGet('/forum/posts').reply(200, pageOf([30], 0, true));
+    route.search = search;
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Compare my posts' });
+    expect(link).toHaveAttribute('href', '/profile/publications');
+    // Inside the profile card, before the editor link, not in a section below the tabs.
+    expect(screen.getByRole('region', { name: 'Profile' })).toContainElement(link);
+    const links = within(screen.getByRole('region', { name: 'Profile' })).getAllByRole('link');
+    expect(links[0]).toBe(link);
+  });
+
+  it('is there once, and the Activity tab is still a link to its section', async () => {
     mock.onGet('/forum/posts').reply(200, pageOf([30], 0, true));
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Compare my posts' })).toHaveAttribute(
+    await screen.findByRole('link', { name: 'Compare my posts' });
+    expect(screen.getAllByRole('link', { name: 'Compare my posts' })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Activity' })).toHaveAttribute(
       'href',
-      '/profile/publications'
+      '/profile?tab=activity'
     );
-  });
-
-  it('is not repeated in another section', async () => {
-    route.search = 'tab=activity';
-    renderPage();
-
-    await screen.findByText('Alice');
-    expect(screen.queryByRole('link', { name: 'Compare my posts' })).not.toBeInTheDocument();
   });
 });
