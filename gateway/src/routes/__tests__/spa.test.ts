@@ -1,10 +1,14 @@
+import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { spaMiddleware, assertSpaBuild } from '../spa';
 import { createApp } from '../../app';
+import type { GatewayConfig } from '../../types';
 
 let directory: string;
 beforeEach(() => {
@@ -105,22 +109,69 @@ it('excludes non-navigation requests and non-GET methods from fallback', async (
   expect((await request(app).get('/ws-other').set('Accept', 'text/html')).status).toBe(200);
 });
 
+// Allow time for the 207 sequential HTTP requests under open-handle detection.
 it('does not consume the API quota while loading static files', async () => {
-  const app = createApp(directory);
-  for (let index = 0; index < 105; index++) {
-    expect((await request(app).get('/assets/index-abcdefgh.js')).status).toBe(200);
+  let upstreamRequests = 0;
+  const upstream = http.createServer((_req, res) => {
+    upstreamRequests++;
+    res.destroy();
+  });
+
+  try {
+    upstream.listen(0, '127.0.0.1');
+    await once(upstream, 'listening');
+    const { port } = upstream.address() as AddressInfo;
+    const config: GatewayConfig = {
+      spa: { enabled: false, directory },
+      port: 0,
+      backendUrl: `http://127.0.0.1:${String(port)}`,
+      production: false,
+      trustedProxies: [],
+      cors: { origins: [] },
+      rateLimit: { windowMs: 60_000, max: 100, loginMax: 10, csrfMax: 30 },
+      http: { maxBodyBytes: 1_048_576, upstreamTimeoutMs: 25_000, bodyTimeoutMs: 10_000 },
+      gifs: { timeoutMs: 5_000, searchMax: 30 },
+    };
+
+    await jest.isolateModulesAsync(async () => {
+      // The proxy captures its target and the limiter creates its store on import.
+      jest.doMock('../../config', () => ({ config }));
+      const { createApp: createIsolatedApp } = await import('../../app');
+      const app = createIsolatedApp(directory);
+
+      for (let index = 0; index < 105; index++) {
+        expect((await request(app).get('/assets/index-abcdefgh.js')).status).toBe(200);
+      }
+      expect(upstreamRequests).toBe(0);
+
+      const api = await request(app).get('/api/analytics/trends');
+      expect(api.status).toBe(502);
+      expect(api.headers['ratelimit-remaining']).toBe('99');
+      for (let index = 0; index < 99; index++) {
+        expect((await request(app).get('/api/analytics/trends')).status).toBe(502);
+      }
+      expect(upstreamRequests).toBe(100);
+
+      const limited = await request(app).get('/api/analytics/trends');
+      expect(limited.status).toBe(429);
+      expect(limited.headers['retry-after']).toBeDefined();
+      expect(limited.headers['ratelimit-remaining']).toBe('0');
+      expect((await request(app).get('/assets/index-abcdefgh.js')).status).toBe(200);
+      expect(upstreamRequests).toBe(100);
+    });
+  } finally {
+    jest.dontMock('../../config');
+    if (upstream.listening) {
+      await new Promise<void>((resolve, reject) => {
+        upstream.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+        upstream.closeAllConnections();
+      });
+    }
   }
-  // Authentication is Spring-owned; this request reaches the unavailable upstream.
-  const api = await request(app).get('/api/analytics/trends');
-  expect(api.status).toBe(502);
-  expect(api.headers['ratelimit-remaining']).toBe('99');
-  // The unchanged default policy still exhausts after 100 API requests.
-  for (let index = 0; index < 99; index++) {
-    expect((await request(app).get('/api/analytics/trends')).status).toBe(502);
-  }
-  const limited = await request(app).get('/api/analytics/trends');
-  expect(limited.status).toBe(429);
-  expect(limited.headers['retry-after']).toBeDefined();
-  expect(limited.headers['ratelimit-remaining']).toBe('0');
-  expect((await request(app).get('/assets/index-abcdefgh.js')).status).toBe(200);
-});
+}, 15_000);
