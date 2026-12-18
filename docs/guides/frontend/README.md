@@ -243,6 +243,39 @@ open the same page and the same persisted body. The author sees their own draft,
 - **New dependencies:** `react-markdown` and `remark-gfm` (and their unified/remark packages), only
   in the lazy post-page chunk.
 
+## GIF picker (PWDRZ-232)
+
+A **GIF** button at the end of the Markdown toolbar opens a panel under it (search, a grid of stills,
+a larger preview with a description for the alt text, Insert and Cancel; "Powered by GIPHY" in its
+footer, as decided; nothing is added beside a published GIF). The GIF is written into the text as
+`![description](https://media….giphy.com/…)`: Orbita stores only that reference and the description,
+never the file, and the existing image renderer (PWDRZ-231) shows it after saving. Only `https`
+addresses on GIPHY's media hosts are ever written (checked in the gateway and again in the page).
+
+- **Through the gateway (decision of PWDRZ-232).** The browser never talks to GIPHY: it asks
+  `GET /api/gifs/search?q=` and `GET /api/gifs/config` of our gateway (`gateway/src/routes/gifs.ts`),
+  which asks GIPHY with its own key. So no key is in the page, and GIPHY sees the gateway, not the
+  reader's address, cookies or referrer; only the typed words leave. The search asks for the family
+  rating `g` and answers 404 while no key is set, 503 when GIPHY refuses the key or quota (the picker
+  says it is unavailable, without Retry), 502 for any other failure (with Retry).
+- **Switched on by the gateway.** `GIPHY_API_KEY` in the gateway environment (see
+  `gateway/.env.example`; the project is educational, so a development key). Without it `config` says
+  `enabled: false` and the toolbar has no GIF button, exactly as before. The page asks once, when
+  the first editor shows its toolbar. The search has its own rate limit (`GIF_RATE_LIMIT_MAX`, 30 a
+  minute per address) because it spends the provider's quota; it needs no session, as the gateway
+  does not know one.
+- **Keyboard and focus.** The button is the last stop of the toolbar. Opening puts the focus in the
+  search box; the results are one list box (arrows move, Home and End go to the ends of the row,
+  Enter or Space chooses). Escape closes only the panel. Cancel and Escape return to the GIF button;
+  Insert returns to the text, after the inserted GIF, and never replaces selected text. A failed or
+  refused provider is said in the panel and never touches the draft.
+- **Motion.** The grid shows stills. The chosen GIF moves unless the person asked for less motion,
+  and has a Pause or Play button either way. A GIF in a published post or comment is not paused
+  yet (the renderer has no such control): a follow-up.
+- **Still open:** the adapter is not verified against the live GIPHY API or its terms; a privacy
+  notice (the typed words reach GIPHY through the gateway, and a reader's browser loads the GIF
+  from GIPHY's servers) is not written on the data page.
+
 ## Own profile: comparison entry (PWDRZ-233)
 
 "Compare my posts" (`/profile/publications`) is the first action of the own profile card, in every

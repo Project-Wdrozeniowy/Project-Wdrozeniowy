@@ -36,20 +36,23 @@ Unknown browser URLs get the shell and client not-found page.
 
 ## Configuration
 
-| Variable             | Default               | Meaning                                              |
-| -------------------- | --------------------- | ---------------------------------------------------- |
-| PORT                 | 3000                  | Listener                                             |
-| BACKEND_URL          | http://localhost:8080 | Fixed HTTP(S) origin; no credentials/path/query/hash |
-| CORS_ORIGINS         | http://localhost:3001 | Explicit comma-separated browser origins             |
-| TRUSTED_PROXY_CIDRS  | empty                 | Direct access by default; explicit IPs/CIDRs only    |
-| RATE_LIMIT_WINDOW_MS | 60000                 | Per-IP quota window                                  |
-| RATE_LIMIT_MAX       | 100                   | All API requests per window                          |
-| LOGIN_RATE_LIMIT_MAX | 10                    | Additional login quota                               |
-| CSRF_RATE_LIMIT_MAX  | 30                    | Additional CSRF bootstrap quota                      |
-| API_MAX_BODY_BYTES   | 1048576               | Maximum raw request bytes                            |
-| BODY_TIMEOUT_MS      | 10000                 | Request-body deadline                                |
-| UPSTREAM_TIMEOUT_MS  | 25000                 | Total upstream response deadline                     |
-| NODE_ENV             | development           | Set production for HTTPS Helmet policy               |
+| Variable                | Default               | Meaning                                              |
+| ----------------------- | --------------------- | ---------------------------------------------------- |
+| PORT                    | 3000                  | Listener                                             |
+| BACKEND_URL             | http://localhost:8080 | Fixed HTTP(S) origin; no credentials/path/query/hash |
+| CORS_ORIGINS            | http://localhost:3001 | Explicit comma-separated browser origins             |
+| TRUSTED_PROXY_CIDRS     | empty                 | Direct access by default; explicit IPs/CIDRs only    |
+| RATE_LIMIT_WINDOW_MS    | 60000                 | Per-IP quota window                                  |
+| RATE_LIMIT_MAX          | 100                   | All API requests per window                          |
+| LOGIN_RATE_LIMIT_MAX    | 10                    | Additional login quota                               |
+| CSRF_RATE_LIMIT_MAX     | 30                    | Additional CSRF bootstrap quota                      |
+| API_MAX_BODY_BYTES      | 1048576               | Maximum raw request bytes                            |
+| BODY_TIMEOUT_MS         | 10000                 | Request-body deadline                                |
+| UPSTREAM_TIMEOUT_MS     | 25000                 | Total upstream response deadline                     |
+| GIPHY_API_KEY           | empty                 | GIF picker key (PWDRZ-232); empty switches it off    |
+| GIF_RATE_LIMIT_MAX      | 30                    | GIF searches per window and address                  |
+| GIF_UPSTREAM_TIMEOUT_MS | 5000                  | Deadline of one GIF provider request                 |
+| NODE_ENV                | development           | Set production for HTTPS Helmet policy               |
 
 Budgets are positive safe integers. The 1 MiB body limit accommodates the largest
 implemented post DTO (100,000 characters, including worst-case JSON escaping),
