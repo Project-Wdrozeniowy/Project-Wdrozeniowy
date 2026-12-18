@@ -15,4 +15,5 @@ export interface GatewayConfig {
   cors: { origins: string[] };
   rateLimit: { windowMs: number; max: number; loginMax: number; csrfMax: number };
   http: { maxBodyBytes: number; upstreamTimeoutMs: number; bodyTimeoutMs: number };
+  gifs: { apiKey?: string; timeoutMs: number; searchMax: number };
 }

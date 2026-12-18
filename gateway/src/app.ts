@@ -1,9 +1,10 @@
 import express from 'express';
 import helmet from 'helmet';
 import { corsMiddleware } from './middleware/cors';
-import { csrfLimiter, loginLimiter, rateLimiter } from './middleware/rateLimiter';
+import { csrfLimiter, gifLimiter, loginLimiter, rateLimiter } from './middleware/rateLimiter';
 import { accessLogger, errorLogger } from './middleware/logger';
 import { boundedBody } from './middleware/boundedBody';
+import { createGifsRouter } from './routes/gifs';
 import { proxyMiddleware } from './routes/proxy';
 import { errorHandler, sendError } from './middleware/errorHandler';
 import { wsProxyMiddleware } from './routes/wsProxy';
@@ -37,6 +38,9 @@ export function createApp(spaDirectory?: string): express.Express {
   app.post('/api/auth/login', loginLimiter);
   app.get('/api/auth/csrf', csrfLimiter);
   app.use('/api', boundedBody);
+  // The GIF search is answered here, before the proxy: the backend knows nothing of it.
+  app.use('/api/gifs/search', gifLimiter);
+  app.use('/api/gifs', createGifsRouter(config.gifs));
   app.use(proxyMiddleware);
   app.use('/api', (req, res) => {
     sendError(res, req, 404, 'Not found');

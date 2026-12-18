@@ -23,6 +23,17 @@ export const loginLimiter = rateLimit({
   },
 });
 
+/** The GIF search spends the provider's quota: a tighter limit than the rest of the API. */
+export const gifLimiter = rateLimit({
+  windowMs: config.rateLimit.windowMs,
+  limit: config.gifs.searchMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    sendError(res, req, 429, 'Too many GIF searches');
+  },
+});
+
 export const csrfLimiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
   limit: config.rateLimit.csrfMax,

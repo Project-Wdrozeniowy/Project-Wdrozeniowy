@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
+
+// Unit tests never reach a network: a fetch nobody mocked fails at once, in every test.
+beforeEach(() => {
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('The network is off in unit tests')));
+});
 
 vi.mock('react-router', async () => (await import('./routerMock')).routerMock());
 
